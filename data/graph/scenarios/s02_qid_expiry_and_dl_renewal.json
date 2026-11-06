@@ -1,0 +1,238 @@
+{
+  "scenario": {
+    "id": "s02_qid_expiry_and_dl_renewal",
+    "query_en": "My QID expires soon and I want to renew my driving license.",
+    "query_ar": "بطاقتي الشخصية بتنتهي قريب وأبي أجدد رخصة القيادة",
+    "goal_service_ids": [
+      "svc.renew-residence-permit-for-expatriates",
+      "svc.request-to-renew-driving-license"
+    ],
+    "user_states": [
+      "state:has_valid_qid"
+    ],
+    "notes": "No official text found that makes DL renewal depend on RP renewal; they are parallel. RP renewal window: 3 months before expiry; DL renewal window: within six months before expiry (timing constraints, not dependencies).",
+    "intents_en": [
+      "renew residence permit",
+      "renew driving license"
+    ]
+  },
+  "unresolved_goal_services": [],
+  "journey": {
+    "goal_service_ids": [
+      "svc.renew-residence-permit-for-expatriates",
+      "svc.request-to-renew-driving-license"
+    ],
+    "user_states": [
+      "state:has_valid_qid"
+    ],
+    "nodes": [
+      {
+        "id": "svc.renew-residence-permit-for-expatriates",
+        "kind": "service",
+        "label": "Renew Residence Permit For Expatriates",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/renew-residence-permit-for-expatriates"
+        }
+      },
+      {
+        "id": "svc.request-to-renew-driving-license",
+        "kind": "service",
+        "label": "Request to Renew Driving License",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-renew-driving-license"
+        }
+      },
+      {
+        "id": "state:has_valid_qid",
+        "kind": "state",
+        "label": "Holds a valid Qatar ID (QID / smart card)",
+        "status": "satisfied",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "dep.svc.request-to-renew-driving-license.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-to-renew-driving-license",
+        "relationship": "conditional_prerequisite",
+        "blocking": false,
+        "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+        "condition": "when applying online through the MOI e-services portal (smart card login)",
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-renew-driving-license.en.steps.0",
+            "quote": "- Log in with your smartcard to the e-services portal of MOI."
+          },
+          {
+            "chunk_id": "ev.request-to-renew-driving-license.ar.description.0",
+            "quote": "يمكن للمواطنين القطريين والمقيمين من حاملي البطاقة الذكية تقديم طلب إلى وزارة الداخلية لتجديد رخصة القيادة الخاصة بهم أو بأحد مكفوليهم."
+          },
+          {
+            "chunk_id": "ev.request-to-renew-driving-license.ar.steps.0",
+            "quote": "- تسجيل الدخول بالبطاقة الذكية إلى بوابة الخدمات الإلكترونية لوزارة الداخلية."
+          }
+        ],
+        "verification_status": "source_extracted"
+      }
+    ],
+    "parallel_groups": [
+      [
+        "state:has_valid_qid",
+        "svc.renew-residence-permit-for-expatriates"
+      ],
+      [
+        "svc.request-to-renew-driving-license"
+      ]
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.renew-residence-permit-for-expatriates",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.renew-residence-permit-for-expatriates",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-renew-driving-license",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-renew-driving-license",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  },
+  "react_flow": {
+    "nodes": [
+      {
+        "id": "state:has_valid_qid",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Holds a valid Qatar ID (QID / smart card)",
+          "kind": "state",
+          "status": "satisfied",
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      },
+      {
+        "id": "svc.renew-residence-permit-for-expatriates",
+        "type": "default",
+        "position": {
+          "x": 0,
+          "y": 110
+        },
+        "data": {
+          "label": "Renew Residence Permit For Expatriates",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/renew-residence-permit-for-expatriates"
+        }
+      },
+      {
+        "id": "svc.request-to-renew-driving-license",
+        "type": "default",
+        "position": {
+          "x": 320,
+          "y": 0
+        },
+        "data": {
+          "label": "Request to Renew Driving License",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-renew-driving-license"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "dep.svc.request-to-renew-driving-license.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-to-renew-driving-license",
+        "label": "conditional prerequisite",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": "when applying online through the MOI e-services portal (smart card login)",
+          "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-renew-driving-license.en.steps.0",
+              "quote": "- Log in with your smartcard to the e-services portal of MOI."
+            },
+            {
+              "chunk_id": "ev.request-to-renew-driving-license.ar.description.0",
+              "quote": "يمكن للمواطنين القطريين والمقيمين من حاملي البطاقة الذكية تقديم طلب إلى وزارة الداخلية لتجديد رخصة القيادة الخاصة بهم أو بأحد مكفوليهم."
+            },
+            {
+              "chunk_id": "ev.request-to-renew-driving-license.ar.steps.0",
+              "quote": "- تسجيل الدخول بالبطاقة الذكية إلى بوابة الخدمات الإلكترونية لوزارة الداخلية."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      }
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.renew-residence-permit-for-expatriates",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.renew-residence-permit-for-expatriates",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-renew-driving-license",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-renew-driving-license",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  }
+}

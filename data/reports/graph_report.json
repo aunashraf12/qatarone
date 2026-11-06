@@ -1,0 +1,148 @@
+{
+  "generated_at": "2026-11-06T12:18:04.655647+00:00",
+  "dependencies": 2668,
+  "by_relationship": {
+    "documentary_requirement": 863,
+    "required_prerequisite": 492,
+    "unverified_possible": 1098,
+    "conditional_prerequisite": 215
+  },
+  "by_method": {
+    "pattern": 2638,
+    "curated": 30
+  },
+  "by_verification": {
+    "source_extracted": 1540,
+    "unverified": 1098,
+    "reviewed": 30
+  },
+  "blocking": 30,
+  "states": 30,
+  "states_with_producers": 18,
+  "cycles_strict": [],
+  "cycles_including_advisory": [
+    [
+      "state:has_trade_license",
+      "svc.apply-for-commercial-license-renewal",
+      "svc.apply-for-new-commercial-license"
+    ],
+    [
+      "state:has_valid_qid",
+      "svc.issue-smart-card-for-residents",
+      "svc.qatari-documents-service-for-citizens-passport-qid-card",
+      "svc.renew-residence-permit-for-expatriates",
+      "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+      "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+    ],
+    [
+      "state:has_commercial_registration",
+      "state:has_reserved_trade_name",
+      "svc.apply-for-commercial-register-renewal",
+      "svc.apply-for-reserving-trade-name",
+      "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+      "svc.apply-to-establish-limited-liability-company-with-multiple-members"
+    ],
+    [
+      "state:medical_exam_completed",
+      "svc.medical-examination-for-residence-permit",
+      "svc.medical-examination-to-transfer-from-visit-to-residence-permit"
+    ]
+  ],
+  "rejected": [],
+  "notes": {
+    "pattern": 2659,
+    "curated": 30
+  },
+  "scenarios": [
+    {
+      "id": "s01_new_job_arrival",
+      "nodes": 11,
+      "edges": 10,
+      "blocking_edges": 5,
+      "parallel_levels": 6,
+      "missing_knowledge": 10,
+      "unresolved": []
+    },
+    {
+      "id": "s02_qid_expiry_and_dl_renewal",
+      "nodes": 3,
+      "edges": 1,
+      "blocking_edges": 0,
+      "parallel_levels": 2,
+      "missing_knowledge": 4,
+      "unresolved": []
+    },
+    {
+      "id": "s03_lusail_apartment",
+      "nodes": 5,
+      "edges": 4,
+      "blocking_edges": 3,
+      "parallel_levels": 3,
+      "missing_knowledge": 7,
+      "unresolved": []
+    },
+    {
+      "id": "s04_family_sponsorship",
+      "nodes": 8,
+      "edges": 6,
+      "blocking_edges": 4,
+      "parallel_levels": 4,
+      "missing_knowledge": 6,
+      "unresolved": []
+    },
+    {
+      "id": "s05_used_car_transfer",
+      "nodes": 5,
+      "edges": 4,
+      "blocking_edges": 3,
+      "parallel_levels": 2,
+      "missing_knowledge": 2,
+      "unresolved": []
+    },
+    {
+      "id": "s06_small_business",
+      "nodes": 18,
+      "edges": 17,
+      "blocking_edges": 7,
+      "parallel_levels": 6,
+      "missing_knowledge": 11,
+      "unresolved": []
+    },
+    {
+      "id": "s07_police_clearance",
+      "nodes": 2,
+      "edges": 1,
+      "blocking_edges": 1,
+      "parallel_levels": 2,
+      "missing_knowledge": 2,
+      "unresolved": []
+    },
+    {
+      "id": "s08_address_outdated",
+      "nodes": 2,
+      "edges": 1,
+      "blocking_edges": 0,
+      "parallel_levels": 2,
+      "missing_knowledge": 2,
+      "unresolved": []
+    },
+    {
+      "id": "s09_lost_qid",
+      "nodes": 3,
+      "edges": 2,
+      "blocking_edges": 2,
+      "parallel_levels": 2,
+      "missing_knowledge": 3,
+      "unresolved": []
+    },
+    {
+      "id": "s10_cr_renewal",
+      "nodes": 1,
+      "edges": 0,
+      "blocking_edges": 0,
+      "parallel_levels": 1,
+      "missing_knowledge": 2,
+      "unresolved": []
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-11-06T12:19:04.642137+00:00",
+  "counts": {
+    "CatalogRecord": 1692,
+    "Service": 2304,
+    "Requirement": 4474,
+    "EvidenceChunk": 16923,
+    "Source": 4609,
+    "Dependency": 2668,
+    "StateNode": 30,
+    "Conflict": 214
+  },
+  "verification_status": {
+    "stale": 233,
+    "source_extracted": 2024,
+    "reviewed": 47
+  },
+  "errors": 0,
+  "warnings": 0,
+  "error_samples": [],
+  "warning_samples": [],
+  "arabic_title_coverage": 1.0,
+  "chunks_by_language": {
+    "ar": 8461,
+    "en": 8462
+  },
+  "claims_with_evidence": {
+    "fee_items": 1260,
+    "requirements": 4474,
+    "metrash_claims": 150,
+    "blocking_dependencies": 30
+  }
+}

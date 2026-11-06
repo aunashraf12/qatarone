@@ -1,0 +1,229 @@
+{
+  "scenario": {
+    "id": "s09_lost_qid",
+    "query_en": "I lost my QID.",
+    "query_ar": "ضاعت بطاقتي الشخصية",
+    "goal_service_ids": [
+      "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"
+    ],
+    "user_states": [],
+    "notes": "Requires an 'Implicit' security notification for a lost card (conditional) and being inside Qatar. Citizens use a different service (Qatari Documents Service).",
+    "intents_en": [
+      "replace lost residence permit card"
+    ]
+  },
+  "unresolved_goal_services": [],
+  "journey": {
+    "goal_service_ids": [
+      "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"
+    ],
+    "user_states": [],
+    "nodes": [
+      {
+        "id": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "kind": "service",
+        "label": "Replace Lost or Damaged Residence Permit (For Non-Qataris)",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/replace-lost-or-damaged-residence-permit-for-nonqataris"
+        }
+      },
+      {
+        "id": "state:lost_card_reported",
+        "kind": "state",
+        "label": "Loss of the QID card reported to MOI (security notification)",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "الإبلاغ عن فقدان البطاقة"
+        }
+      },
+      {
+        "id": "state:applicant_inside_qatar",
+        "kind": "state",
+        "label": "Applicant is inside Qatar",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "تواجد مقدم الطلب داخل قطر"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.replace_qid.lost_report",
+        "source": "state:lost_card_reported",
+        "target": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "relationship": "conditional_prerequisite",
+        "blocking": true,
+        "explanation": "A lost (not damaged) card must first be reported through an 'Implicit' security notification.",
+        "condition": "card is lost (not merely damaged)",
+        "evidence": [
+          {
+            "chunk_id": "ev.replace-lost-or-damaged-residence-permit-for-nonqataris.en.additional.0",
+            "quote": "If you need to replace a lost QID card, you must submit an \"Implicit\" security notification for the lost card."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.replace_qid.inside",
+        "source": "state:applicant_inside_qatar",
+        "target": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "Replacement requires the applicant to be inside Qatar.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.replace-lost-or-damaged-residence-permit-for-nonqataris.en.additional.0",
+            "quote": "Applicants must be inside the country."
+          }
+        ],
+        "verification_status": "reviewed"
+      }
+    ],
+    "parallel_groups": [
+      [
+        "state:applicant_inside_qatar",
+        "state:lost_card_reported"
+      ],
+      [
+        "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"
+      ]
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "state": "state:applicant_inside_qatar",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      }
+    ]
+  },
+  "react_flow": {
+    "nodes": [
+      {
+        "id": "state:applicant_inside_qatar",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Applicant is inside Qatar",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "تواجد مقدم الطلب داخل قطر"
+        }
+      },
+      {
+        "id": "state:lost_card_reported",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 110
+        },
+        "data": {
+          "label": "Loss of the QID card reported to MOI (security notification)",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "الإبلاغ عن فقدان البطاقة"
+        }
+      },
+      {
+        "id": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "type": "default",
+        "position": {
+          "x": 320,
+          "y": 0
+        },
+        "data": {
+          "label": "Replace Lost or Damaged Residence Permit (For Non-Qataris)",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/replace-lost-or-damaged-residence-permit-for-nonqataris"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.replace_qid.lost_report",
+        "source": "state:lost_card_reported",
+        "target": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "label": "conditional prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": "card is lost (not merely damaged)",
+          "explanation": "A lost (not damaged) card must first be reported through an 'Implicit' security notification.",
+          "evidence": [
+            {
+              "chunk_id": "ev.replace-lost-or-damaged-residence-permit-for-nonqataris.en.additional.0",
+              "quote": "If you need to replace a lost QID card, you must submit an \"Implicit\" security notification for the lost card."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.replace_qid.inside",
+        "source": "state:applicant_inside_qatar",
+        "target": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "Replacement requires the applicant to be inside Qatar.",
+          "evidence": [
+            {
+              "chunk_id": "ev.replace-lost-or-damaged-residence-permit-for-nonqataris.en.additional.0",
+              "quote": "Applicants must be inside the country."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      }
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "state": "state:applicant_inside_qatar",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      }
+    ]
+  }
+}

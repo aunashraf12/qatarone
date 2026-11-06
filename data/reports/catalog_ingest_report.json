@@ -1,0 +1,351 @@
+{
+  "generated_at": "2026-11-06T12:17:56.970000+00:00",
+  "dataset": {
+    "source_id": "src.datagovqa.eservices_directory",
+    "url": "https://www.data.gov.qa/explore/dataset/government-e-services-directory-with-usage-statistics/",
+    "title": "Government E-Services Directory with Usage Statistics",
+    "publisher": "Ministry of Communications and Technology",
+    "language": null,
+    "source_type": "open_dataset",
+    "license_class": "open_data_cc_by",
+    "license": "CC BY",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Government E-Services Directory with Usage Statistics - Ministry of Communications and Technology, Qatar Open Data Portal (data.gov.qa), CC BY",
+    "retrieved_at": "2026-11-06T10:55:54.439000Z",
+    "published_at": null,
+    "source_updated_at": "2025-06-10T09:19:24.018000Z",
+    "content_sha256": "5187d34657f1bd54a2c0e1ee5eb1917892afe0dbf6e12c12d3d302165743623f",
+    "http_status": null,
+    "retrieval_status": "ok",
+    "retrieval_method": "Opendatasoft Explore API v2.1 exports/json via user-directed browser session",
+    "notes": "export endpoint: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/government-e-services-directory-with-usage-statistics/exports/json; records: 1692"
+  },
+  "api_total_count_reported": 1692,
+  "original_rows": 1692,
+  "imported_rows": 1692,
+  "rejected_rows": 0,
+  "unique_services_after_dedup": 1692,
+  "duplicate_groups": {},
+  "providers": [
+    [
+      "Ministry of Interior",
+      239
+    ],
+    [
+      "Ministry of Justice",
+      151
+    ],
+    [
+      "Ministry of Commerce and Industry",
+      133
+    ],
+    [
+      "Ministry of Municipality",
+      100
+    ],
+    [
+      "Ministry of Labour",
+      77
+    ],
+    [
+      "Ministry of Public Health",
+      74
+    ],
+    [
+      "Ministry of Education and Higher Education",
+      68
+    ],
+    [
+      "General Tax Authority",
+      67
+    ],
+    [
+      "Public Prosecution",
+      58
+    ],
+    [
+      "General Retirement and Social Insurance Authority",
+      58
+    ],
+    [
+      "Qatar General Electricity and Water Corporation (KAHRAMAA)",
+      55
+    ],
+    [
+      "Qatar Tourism",
+      51
+    ],
+    [
+      "Ministry of Endowments and Islamic Affairs",
+      50
+    ],
+    [
+      "Supreme Judiciary Council",
+      44
+    ],
+    [
+      "Ministry of Transport",
+      39
+    ],
+    [
+      "Public Works Authority (Ashghal)",
+      34
+    ],
+    [
+      "Ministry of Culture",
+      32
+    ],
+    [
+      "Ministry of Finance",
+      28
+    ],
+    [
+      "Ministry of Social Development and Family",
+      28
+    ],
+    [
+      "Qatar University",
+      26
+    ],
+    [
+      "Ministry of Communications and Information Technology",
+      23
+    ],
+    [
+      "Ministry of Environment and Climate Change",
+      20
+    ],
+    [
+      "Ministry of Sports and Youth",
+      16
+    ],
+    [
+      "Civil Service and Government Development Bureau",
+      15
+    ],
+    [
+      "General Authority of Customs",
+      14
+    ],
+    [
+      "Qatar Postal Services Company (Qatar Post)",
+      14
+    ],
+    [
+      "Qatar Development Bank",
+      13
+    ],
+    [
+      "Hamad Medical Corporation",
+      13
+    ],
+    [
+      "Qatar National Library",
+      12
+    ],
+    [
+      "Qatar Financial Markets Authority",
+      11
+    ],
+    [
+      "General Authority for Minors Affairs",
+      11
+    ],
+    [
+      "Qatar Foundation for Education Science and Community Development",
+      10
+    ],
+    [
+      "National Planning Council",
+      10
+    ],
+    [
+      "Qatar Museums",
+      9
+    ],
+    [
+      "Community College of Qatar",
+      7
+    ],
+    [
+      "Qatar Chamber",
+      6
+    ],
+    [
+      "Qatar Voluntary",
+      6
+    ],
+    [
+      "Primary Health Care Corporation",
+      6
+    ],
+    [
+      "National Cyber Security Agency (NCSA)",
+      5
+    ],
+    [
+      "Mowasalat",
+      5
+    ],
+    [
+      "Civil Aviation Authority",
+      5
+    ],
+    [
+      "Administrative Control and Transparency Authority",
+      4
+    ],
+    [
+      "Communications Regulatory Authority",
+      4
+    ],
+    [
+      "Aspire Zone Foundation",
+      3
+    ],
+    [
+      "Qatar Aeronautical Academy (QAA)",
+      3
+    ],
+    [
+      "Qatar Diabetes Association",
+      3
+    ],
+    [
+      "Cultural village foundation Katara",
+      3
+    ],
+    [
+      "Qatar Ports Management Company",
+      3
+    ],
+    [
+      "Audit Bureau Qatar",
+      3
+    ],
+    [
+      "Bedaya Center for Entrepreneurship and Career Development",
+      2
+    ],
+    [
+      "Supreme Committee for Delivery and Legacy",
+      2
+    ],
+    [
+      "Qatar Red Crescent",
+      2
+    ],
+    [
+      "Social Development Center (Nama)",
+      2
+    ],
+    [
+      "Hamad bin Khalifa University",
+      2
+    ],
+    [
+      "Qatar Financial Centre",
+      2
+    ],
+    [
+      "Center for Empowerment and Care of the Elderly (Ehsan)",
+      2
+    ],
+    [
+      "Family Consulting Center",
+      1
+    ],
+    [
+      "Silatech",
+      1
+    ],
+    [
+      "Qatar Olympic Committee",
+      1
+    ],
+    [
+      "National Human Rights Committee",
+      1
+    ],
+    [
+      "Qatar Financial Centre Regulatory Authority",
+      1
+    ],
+    [
+      "Sheikh Abdullah bin Zaid Al Mahmoud Islamic Cultural Center",
+      1
+    ],
+    [
+      "Ministry of Administrative Development Labor and Social Affairs",
+      1
+    ],
+    [
+      "Qatar Cancer Society",
+      1
+    ],
+    [
+      "Ministry of Foreign Affairs",
+      1
+    ]
+  ],
+  "service_modes": [
+    [
+      "Online",
+      938
+    ],
+    [
+      "Hybrid (Online and Offline)",
+      748
+    ],
+    [
+      null,
+      5
+    ],
+    [
+      "Offline",
+      1
+    ]
+  ],
+  "flags": [
+    [
+      "non_https_external_url",
+      133
+    ],
+    [
+      "text_repaired_mojibake_or_escape",
+      86
+    ],
+    [
+      "external_url_is_hukoomi",
+      58
+    ],
+    [
+      "legacy_metrash2_reference",
+      47
+    ],
+    [
+      "external_url_missing",
+      41
+    ],
+    [
+      "legacy_moi_portal_url",
+      20
+    ],
+    [
+      "nonstandard_port_external_url",
+      15
+    ],
+    [
+      "service_mode_missing",
+      5
+    ]
+  ],
+  "tiers": {
+    "2": 868,
+    "1": 239,
+    "3": 585
+  },
+  "moi_services": 239,
+  "health_services": 98,
+  "arabic_title_coverage": 1.0
+}

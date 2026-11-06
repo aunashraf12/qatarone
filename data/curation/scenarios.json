@@ -1,0 +1,161 @@
+[
+ {
+  "id": "s01_new_job_arrival",
+  "query_en": "I moved to Qatar for a new job. What government registrations do I need?",
+  "query_ar": "انتقلت إلى قطر لوظيفة جديدة، ما هي التسجيلات الحكومية التي أحتاجها؟",
+  "goal_service_ids": [
+   "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+   "svc.medical-examination-for-residence-permit",
+   "svc.request-to-add-or-update-national-address-for-individuals",
+   "svc.customers-registration-in-kahramaa-website"
+  ],
+  "user_states": [],
+  "notes": "RP issuance is submitted by the employer/sponsor; medical exam + fingerprints are reviewed prerequisites. National address and KAHRAMAA registration are parallel, independent branches (no official evidence links them to the RP).",
+  "intents_en": [
+   "issue residence permit for new employee",
+   "medical examination for residence permit",
+   "register national address",
+   "register KAHRAMAA electricity and water account"
+  ]
+ },
+ {
+  "id": "s02_qid_expiry_and_dl_renewal",
+  "query_en": "My QID expires soon and I want to renew my driving license.",
+  "query_ar": "بطاقتي الشخصية بتنتهي قريب وأبي أجدد رخصة القيادة",
+  "goal_service_ids": [
+   "svc.renew-residence-permit-for-expatriates",
+   "svc.request-to-renew-driving-license"
+  ],
+  "user_states": [
+   "state:has_valid_qid"
+  ],
+  "notes": "No official text found that makes DL renewal depend on RP renewal; they are parallel. RP renewal window: 3 months before expiry; DL renewal window: within six months before expiry (timing constraints, not dependencies).",
+  "intents_en": [
+   "renew residence permit",
+   "renew driving license"
+  ]
+ },
+ {
+  "id": "s03_lusail_apartment",
+  "query_en": "I rented a new apartment in Lusail. Which administrative services should I check?",
+  "query_ar": "استأجرت شقة جديدة في لوسيل، ما الخدمات الإدارية التي يجب أن أتحقق منها؟",
+  "goal_service_ids": [
+   "svc.request-registration-of-real-estate-lease-contracts",
+   "svc.request-to-add-or-update-national-address-for-individuals",
+   "svc.activate-your-kahramaa-account"
+  ],
+  "user_states": [
+   "state:has_valid_qid"
+  ],
+  "notes": "Related but independent services; only the KAHRAMAA activation -> online registration edge is evidenced. Nothing Lusail-specific is published in the sources.",
+  "intents_en": [
+   "register lease contract",
+   "update national address",
+   "activate KAHRAMAA account"
+  ]
+ },
+ {
+  "id": "s04_family_sponsorship",
+  "query_en": "I want to sponsor my wife and children to live in Qatar.",
+  "query_ar": "أبي أكفل زوجتي وعيالي عشان يعيشون معي في قطر",
+  "goal_service_ids": [
+   "svc.family-applications-service",
+   "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+  ],
+  "user_states": [
+   "state:has_valid_qid",
+   "state:has_metrash_account"
+  ],
+  "notes": "The Hukoomi 'family applications' page covers family VISIT visas and its Steps section contains unrelated (Mawared) content - flagged. Family residence eligibility (salary thresholds, documents) is NOT published in the accessible sources: reported as unknown, never inferred.",
+  "intents_en": [
+   "family visa application",
+   "issue residence permit by visa number"
+  ]
+ },
+ {
+  "id": "s05_used_car_transfer",
+  "query_en": "I bought a second-hand car and need to transfer ownership.",
+  "query_ar": "اشتريت سيارة مستعملة وأبي أنقل ملكيتها",
+  "goal_service_ids": [
+   "svc.request-vehicle-ownership-transfer"
+  ],
+  "user_states": [
+   "state:has_valid_qid"
+  ],
+  "notes": "Conditional prerequisites: mortgagee approval (mortgaged vehicles), insurance in buyer's name + original registration (offline route). EN/AR fee conflict (QR100 vs QR200) is surfaced, not resolved.",
+  "intents_en": [
+   "vehicle ownership transfer"
+  ]
+ },
+ {
+  "id": "s06_small_business",
+  "query_en": "I want to open a small business in Qatar.",
+  "query_ar": "أبي أفتح مشروع تجاري صغير في قطر",
+  "goal_service_ids": [
+   "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+   "svc.apply-for-new-commercial-license",
+   "svc.issuing-establishment-card-main-branch-through-metrash2",
+   "svc.request-registration-of-record-data-for-new-establishment"
+  ],
+  "user_states": [],
+  "notes": "Trade-name reservation is an evidenced prerequisite of LLC establishment. Order between CR, commercial licence, establishment card and MOL record is not stated explicitly in the sources (kept as parallel).",
+  "intents_en": [
+   "establish limited liability company",
+   "new commercial license",
+   "issue establishment card",
+   "register establishment at Ministry of Labour"
+  ]
+ },
+ {
+  "id": "s07_police_clearance",
+  "query_en": "I need a police clearance certificate.",
+  "query_ar": "أحتاج شهادة حسن سيرة وسلوك",
+  "goal_service_ids": [
+   "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
+  ],
+  "user_states": [],
+  "notes": "Smart card required only for the online route (conditional).",
+  "intents_en": [
+   "good conduct certificate"
+  ]
+ },
+ {
+  "id": "s08_address_outdated",
+  "query_en": "I changed my residence and my registered address is outdated.",
+  "query_ar": "غيرت سكني والعنوان المسجل عندي قديم",
+  "goal_service_ids": [
+   "svc.request-to-add-or-update-national-address-for-individuals"
+  ],
+  "user_states": [
+   "state:has_valid_qid"
+  ],
+  "intents_en": [
+   "update national address"
+  ]
+ },
+ {
+  "id": "s09_lost_qid",
+  "query_en": "I lost my QID.",
+  "query_ar": "ضاعت بطاقتي الشخصية",
+  "goal_service_ids": [
+   "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"
+  ],
+  "user_states": [],
+  "notes": "Requires an 'Implicit' security notification for a lost card (conditional) and being inside Qatar. Citizens use a different service (Qatari Documents Service).",
+  "intents_en": [
+   "replace lost residence permit card"
+  ]
+ },
+ {
+  "id": "s10_cr_renewal",
+  "query_en": "I need to renew my commercial registration.",
+  "query_ar": "أبي أجدد السجل التجاري",
+  "goal_service_ids": [
+   "svc.apply-for-commercial-register-renewal"
+  ],
+  "user_states": [],
+  "intents_en": [
+   "renew commercial register"
+  ]
+ }
+]

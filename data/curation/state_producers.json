@@ -1,0 +1,165 @@
+{
+ "state:medical_exam_completed": {
+  "services": [
+   "svc.medical-examination-for-residence-permit",
+   "svc.medical-examination-to-transfer-from-visit-to-residence-permit"
+  ],
+  "rationale": "Official MOPH pages: 'People who wish to obtain a residence permit in Qatar shall visit the Medical Commission ... to undergo a medical examination' and 'The result of the medical examination shall be sent electronically to the residency system of the Ministry of Interior.'"
+ },
+ "state:fingerprints_registered": {
+  "services": [],
+  "rationale": "MOI pages require fingerprints for RP issuance but no Hukoomi service page describes how/where fingerprints are taken. Left without a producer on purpose (reported as missing knowledge)."
+ },
+ "state:has_metrash_account": {
+  "services": [
+   "svc.metrash2"
+  ],
+  "rationale": "Hukoomi page for the Metrash mobile app (catalog entry 'metrash2'). Registration happens in the app."
+ },
+ "state:has_valid_qid": {
+  "services": [
+   "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+   "svc.renew-residence-permit-for-expatriates",
+   "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+   "svc.qatari-documents-service-for-citizens-passport-qid-card",
+   "svc.issue-smart-card-for-residents"
+  ],
+  "rationale": "Services whose official description issues, renews or replaces the residence permit / QID card (residents) or the QID card (citizens)."
+ },
+ "state:has_valid_residence_permit": {
+  "services": [
+   "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+   "svc.renew-residence-permit-for-expatriates"
+  ],
+  "rationale": "Official MOI services that issue a new RP or renew an existing RP."
+ },
+ "state:national_address_registered": {
+  "services": [
+   "svc.request-to-add-or-update-national-address-for-individuals"
+  ],
+  "rationale": "MOI service 'enables individuals to add or update a home address to themselves or their family members'."
+ },
+ "state:no_outstanding_traffic_violations": {
+  "services": [
+   "svc.view-and-pay-traffic-violations"
+  ],
+  "rationale": "MOI service 'Motorists may use this service to view and pay their traffic violations'."
+ },
+ "state:has_valid_driving_license": {
+  "services": [
+   "svc.apply-for-new-driving-license",
+   "svc.request-to-renew-driving-license"
+  ],
+  "rationale": "MOI services issuing or renewing a driving licence."
+ },
+ "state:passed_driving_test": {
+  "label_en": "Passed the official driving test",
+  "label_ar": "اجتياز اختبار القيادة",
+  "services": [
+   "svc.request-to-book-driving-test-appointment"
+  ],
+  "rationale": "MOI service to book the driving test appointment; the test itself is taken at the Traffic Department / driving school."
+ },
+ "state:has_vehicle_registration": {
+  "services": [
+   "svc.request-to-renew-vehicle-registration"
+  ],
+  "rationale": "MOI service to renew vehicle registration (Istimara)."
+ },
+ "state:vehicle_insured": {
+  "services": [],
+  "rationale": "Vehicle insurance is bought from private insurers; no government service produces it. Reported as missing producer."
+ },
+ "state:vehicle_passed_inspection": {
+  "services": [],
+  "rationale": "Inspection is performed by WOQOD FAHES (not a Hukoomi e-service in this dataset). Reported as missing producer."
+ },
+ "state:has_establishment_card": {
+  "services": [
+   "svc.issuing-establishment-card-main-branch-through-metrash2",
+   "svc.renew-establishment-id-application"
+  ],
+  "rationale": "MOI services issuing or renewing the establishment (computer) card / establishment ID."
+ },
+ "state:has_commercial_registration": {
+  "services": [
+   "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+   "svc.apply-to-establish-limited-liability-company-with-multiple-members",
+   "svc.apply-for-commercial-register-renewal"
+  ],
+  "rationale": "MOCI pages: establishing an LLC ends with 'commercial register and Qatar Chamber membership issued'; renewal renews the register."
+ },
+ "state:has_trade_license": {
+  "services": [
+   "svc.apply-for-new-commercial-license",
+   "svc.apply-for-commercial-license-renewal"
+  ],
+  "rationale": "MOCI services issuing or renewing the commercial licence."
+ },
+ "state:has_reserved_trade_name": {
+  "label_en": "Has a reserved trade name",
+  "label_ar": "حجز الاسم التجاري",
+  "services": [
+   "svc.apply-for-reserving-trade-name"
+  ],
+  "rationale": "MOCI service for reserving a trade name."
+ },
+ "state:has_kahramaa_account": {
+  "services": [
+   "svc.customers-registration-in-kahramaa-website",
+   "svc.activate-your-kahramaa-account"
+  ],
+  "rationale": "KAHRAMAA online registration and account activation services."
+ },
+ "state:kahramaa_online_registration_done": {
+  "label_en": "Completed KAHRAMAA online customer registration",
+  "label_ar": "إتمام التسجيل الإلكتروني في كهرماء",
+  "services": [
+   "svc.customers-registration-in-kahramaa-website"
+  ],
+  "rationale": "'Subscribers should register online via ... KAHRAMAA website'."
+ },
+ "state:has_lease_contract": {
+  "services": [
+   "svc.request-registration-of-real-estate-lease-contracts",
+   "svc.authenticate-a-property-rental-contract"
+  ],
+  "rationale": "Ministry of Municipality lease registration and Ministry of Justice rental-contract authentication services."
+ },
+ "state:has_employment_contract": {
+  "services": [
+   "svc.attestation-of-work-contracts-inside-qatar"
+  ],
+  "rationale": "MOL service to attest work contracts inside Qatar."
+ },
+ "state:has_nas_account": {
+  "services": [],
+  "rationale": "Tawtheeq (National Authentication System) registration is referenced by several services but has no dedicated service page in this dataset."
+ },
+ "state:entry_visa_valid_and_in_qatar": {
+  "label_en": "Holds a valid entry visa and is inside Qatar",
+  "label_ar": "حيازة تأشيرة دخول سارية والتواجد داخل قطر",
+  "services": [],
+  "rationale": "Work/family entry visas are issued via employer/sponsor visa services; which one applies depends on the visa type (not modelled as a single producer)."
+ },
+ "state:lost_card_reported": {
+  "label_en": "Loss of the QID card reported to MOI (security notification)",
+  "label_ar": "الإبلاغ عن فقدان البطاقة",
+  "services": [],
+  "rationale": "MOI requires an 'Implicit' security notification for a lost card; no Hukoomi page in the dataset is confirmed to be that notification service."
+ },
+ "state:applicant_inside_qatar": {
+  "label_en": "Applicant is inside Qatar",
+  "label_ar": "تواجد مقدم الطلب داخل قطر",
+  "services": [],
+  "rationale": "Physical-presence condition; not produced by a service."
+ },
+ "state:mortgagee_transfer_approval": {
+  "label_en": "Mortgagee approved the ownership transfer (mortgaged vehicles)",
+  "label_ar": "موافقة الجهة المرتهنة على نقل الملكية",
+  "services": [
+   "svc.request-approval-for-mortgaged-vehicle-transfer"
+  ],
+  "rationale": "MOI service 'Request Approval for Mortgaged Vehicle Transfer'."
+ }
+}

@@ -1,0 +1,1109 @@
+{
+  "summary": {
+    "scenarios": 10,
+    "mean_recall@10_en": 0.6,
+    "mean_recall@10_ar": 0.425,
+    "mean_recall@5_with_intents": 0.975
+  },
+  "scenarios": [
+    {
+      "id": "s01_new_job_arrival",
+      "query_en": "I moved to Qatar for a new job. What government registrations do I need?",
+      "query_ar": "انتقلت إلى قطر لوظيفة جديدة، ما هي التسجيلات الحكومية التي أحتاجها؟",
+      "found_en": [],
+      "recall@10_en": 0.0,
+      "top5_en": [
+        "svc.register-moving-to-new-premises",
+        "svc.transfer-students-from-one-government-school-to-another",
+        "svc.request-new-labour-fast-track",
+        "svc.government-services-complex",
+        "svc.submit-requests-for-recruiting-new-labor-with-different-nationalities"
+      ],
+      "found_ar": [],
+      "recall@10_ar": 0.0,
+      "top5_ar": [
+        "svc.apply-for-a-job-at-qnl",
+        "svc.search-for-schools-by-the-electricity-number",
+        "svc.apply-for-job-in-kahramaa",
+        "svc.qu-core-curriculum-program",
+        "svc.apply-for-a-job-in-the-permanent-population-committee"
+      ],
+      "found_with_intents": [
+        "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "svc.medical-examination-for-residence-permit",
+        "svc.request-to-add-or-update-national-address-for-individuals"
+      ],
+      "recall@5_with_intents": 0.75,
+      "services": [
+        {
+          "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+          "title_en": "Request to Issue or Reactivate Residence Permit by Visa Number",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/request-to-issue-or-reactivate-residence-permit-by-visa-number",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/pages/serviceGroups.xhtml",
+          "metrash": "explicitly_supported",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 4
+        },
+        {
+          "service_id": "svc.medical-examination-for-residence-permit",
+          "title_en": "Medical Examination for Residence Permit",
+          "provider": "Ministry of Public Health",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/medical-examination-for-residence-permit",
+          "apply_url": null,
+          "metrash": "not_stated",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 2
+        },
+        {
+          "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+          "title_en": "Request to Add or Update National Address for Individuals",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/request-to-add-or-update-national-address-for-individuals",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/",
+          "metrash": "explicitly_supported",
+          "fees": "not_applicable",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 2
+        },
+        {
+          "service_id": "svc.customers-registration-in-kahramaa-website",
+          "title_en": "Customers' Registration in KAHRAMAA Website",
+          "provider": "Qatar General Electricity and Water Corporation (KAHRAMAA)",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/customers-registration-in-kahramaa-website",
+          "apply_url": "http://www.km.com.qa/CustomerService/Pages/CustomerRegistration.aspx",
+          "metrash": "not_stated",
+          "fees": "not_applicable",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 1
+        }
+      ],
+      "journey": {
+        "nodes": 11,
+        "edges": 10,
+        "blocking_edges": [
+          "cur.rp_issue.visa",
+          "cur.rp_issue.fingerprint",
+          "cur.rp_issue.metrash",
+          "cur.rp_issue.medical",
+          "cur.km_register.qid"
+        ],
+        "advisory_edges": 5,
+        "parallel_groups": [
+          [
+            "state:entry_visa_valid_and_in_qatar",
+            "state:fingerprints_registered",
+            "state:has_valid_passport",
+            "svc.metrash2"
+          ],
+          [
+            "state:has_metrash_account",
+            "svc.medical-examination-for-residence-permit"
+          ],
+          [
+            "state:medical_exam_completed"
+          ],
+          [
+            "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+          ],
+          [
+            "state:has_valid_qid"
+          ],
+          [
+            "svc.customers-registration-in-kahramaa-website",
+            "svc.request-to-add-or-update-national-address-for-individuals"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "state": "state:entry_visa_valid_and_in_qatar",
+            "field": "producer",
+            "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+          },
+          {
+            "state": "state:fingerprints_registered",
+            "field": "producer",
+            "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+          },
+          {
+            "service_id": "svc.medical-examination-for-residence-permit",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.medical-examination-for-residence-permit",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.customers-registration-in-kahramaa-website",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.customers-registration-in-kahramaa-website",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s02_qid_expiry_and_dl_renewal",
+      "query_en": "My QID expires soon and I want to renew my driving license.",
+      "query_ar": "بطاقتي الشخصية بتنتهي قريب وأبي أجدد رخصة القيادة",
+      "found_en": [
+        "svc.renew-residence-permit-for-expatriates",
+        "svc.request-to-renew-driving-license"
+      ],
+      "recall@10_en": 1.0,
+      "top5_en": [
+        "svc.request-to-renew-health-card",
+        "svc.request-to-renew-driving-license",
+        "svc.reactivate-residence-permit-based-on-qid",
+        "svc.request-to-renew-temporary-driving-licens",
+        "svc.qatari-documents-service-for-citizens-passport-qid-card"
+      ],
+      "found_ar": [
+        "svc.request-to-renew-driving-license"
+      ],
+      "recall@10_ar": 0.5,
+      "top5_ar": [
+        "svc.request-to-activate-eservices-on-smart-qi",
+        "svc.query-for-driving-license",
+        "svc.qatari-documents-service-for-citizens-passport-qid-card",
+        "svc.request-driving-license-certificate",
+        "svc.issue-smart-card-for-residents"
+      ],
+      "found_with_intents": [
+        "svc.renew-residence-permit-for-expatriates",
+        "svc.request-to-renew-driving-license"
+      ],
+      "recall@5_with_intents": 1.0,
+      "services": [
+        {
+          "service_id": "svc.renew-residence-permit-for-expatriates",
+          "title_en": "Renew Residence Permit For Expatriates",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/renew-residence-permit-for-expatriates",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/",
+          "metrash": "explicitly_supported",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 1
+        },
+        {
+          "service_id": "svc.request-to-renew-driving-license",
+          "title_en": "Request to Renew Driving License",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/request-to-renew-driving-license",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/pages/services.xhtml",
+          "metrash": "explicitly_supported",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 1
+        }
+      ],
+      "journey": {
+        "nodes": 3,
+        "edges": 1,
+        "blocking_edges": [],
+        "advisory_edges": 1,
+        "parallel_groups": [
+          [
+            "state:has_valid_qid",
+            "svc.renew-residence-permit-for-expatriates"
+          ],
+          [
+            "svc.request-to-renew-driving-license"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.renew-residence-permit-for-expatriates",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.renew-residence-permit-for-expatriates",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-renew-driving-license",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-renew-driving-license",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s03_lusail_apartment",
+      "query_en": "I rented a new apartment in Lusail. Which administrative services should I check?",
+      "query_ar": "استأجرت شقة جديدة في لوسيل، ما الخدمات الإدارية التي يجب أن أتحقق منها؟",
+      "found_en": [],
+      "recall@10_en": 0.0,
+      "top5_en": [
+        "svc.apply-to-document-car-rental-contract",
+        "svc.excise-tax-return-amendment",
+        "svc.vacant-units-service",
+        "svc.check-qfc-tax-system",
+        "svc.receive-rent-from-tenant-and-disburse-to-landlord"
+      ],
+      "found_ar": [],
+      "recall@10_ar": 0.0,
+      "top5_ar": [
+        "svc.apply-for-new-commercial-license",
+        "svc.send-complaints-on-acts-involving-corruption-and-dishonesty",
+        "svc.request-newseparate-electricity-service-connection",
+        "svc.government-services-complex",
+        "svc.register-new-company-public-prosecution"
+      ],
+      "found_with_intents": [
+        "svc.request-registration-of-real-estate-lease-contracts",
+        "svc.request-to-add-or-update-national-address-for-individuals",
+        "svc.activate-your-kahramaa-account"
+      ],
+      "recall@5_with_intents": 1.0,
+      "services": [
+        {
+          "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+          "title_en": "Request Registration of Real Estate Lease Contracts",
+          "provider": "Ministry of Municipality",
+          "verification": "stale",
+          "page_url": "https://hukoomi.gov.qa/en/services/request-registration-of-real-estate-lease-contracts",
+          "apply_url": "http://www.mme.gov.qa/cui/index.dox",
+          "metrash": "not_stated",
+          "fees": "unknown",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "unknown",
+          "requirements": 0
+        },
+        {
+          "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+          "title_en": "Request to Add or Update National Address for Individuals",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/request-to-add-or-update-national-address-for-individuals",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/",
+          "metrash": "explicitly_supported",
+          "fees": "not_applicable",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 2
+        },
+        {
+          "service_id": "svc.activate-your-kahramaa-account",
+          "title_en": "Activate Your KAHRAMAA Account",
+          "provider": "Qatar General Electricity and Water Corporation (KAHRAMAA)",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/activate-your-kahramaa-account",
+          "apply_url": "https://km.qa/Pages/CustomerRegistration.aspx",
+          "metrash": "not_stated",
+          "fees": "not_applicable",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 2
+        }
+      ],
+      "journey": {
+        "nodes": 5,
+        "edges": 4,
+        "blocking_edges": [
+          "cur.km_activate.qid",
+          "cur.km_activate.registration",
+          "cur.km_register.qid"
+        ],
+        "advisory_edges": 1,
+        "parallel_groups": [
+          [
+            "state:has_valid_qid",
+            "svc.request-registration-of-real-estate-lease-contracts"
+          ],
+          [
+            "svc.customers-registration-in-kahramaa-website",
+            "svc.request-to-add-or-update-national-address-for-individuals"
+          ],
+          [
+            "svc.activate-your-kahramaa-account"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+            "field": "fees",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.activate-your-kahramaa-account",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.activate-your-kahramaa-account",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s04_family_sponsorship",
+      "query_en": "I want to sponsor my wife and children to live in Qatar.",
+      "query_ar": "أبي أكفل زوجتي وعيالي عشان يعيشون معي في قطر",
+      "found_en": [],
+      "recall@10_en": 0.0,
+      "top5_en": [
+        "svc.issue-newborn-visa-inside-the-country-via-metrash2",
+        "svc.changing-family-sponsor-through-metrash2",
+        "svc.request-housing-under-a-loan-for-a-qatari-married-manbreadwinner-of-children",
+        "svc.query-and-pay-sponsors-visas-fee",
+        "svc.request-to-benefit-from-housing-under-loan-for-divorced-woman-with-her-children"
+      ],
+      "found_ar": [
+        "svc.family-applications-service"
+      ],
+      "recall@10_ar": 0.5,
+      "top5_ar": [
+        "svc.issue-newborn-visa-inside-the-country-via-metrash2",
+        "svc.changing-family-sponsor-through-metrash2",
+        "svc.family-applications-service",
+        "svc.personal-development-and-family-support-programs",
+        "svc.request-to-join-the-labour-market-for-residents-without-the-purpose-of-work-family-residency"
+      ],
+      "found_with_intents": [
+        "svc.family-applications-service",
+        "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+      ],
+      "recall@5_with_intents": 1.0,
+      "services": [
+        {
+          "service_id": "svc.family-applications-service",
+          "title_en": "Submit and Follow up on Family Visa Applications",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/family-applications-service",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/",
+          "metrash": "not_stated",
+          "fees": "not_applicable",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "unknown",
+          "requirements": 0
+        },
+        {
+          "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+          "title_en": "Request to Issue or Reactivate Residence Permit by Visa Number",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/request-to-issue-or-reactivate-residence-permit-by-visa-number",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/pages/serviceGroups.xhtml",
+          "metrash": "explicitly_supported",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 4
+        }
+      ],
+      "journey": {
+        "nodes": 8,
+        "edges": 6,
+        "blocking_edges": [
+          "cur.rp_issue.visa",
+          "cur.rp_issue.fingerprint",
+          "cur.rp_issue.metrash",
+          "cur.rp_issue.medical"
+        ],
+        "advisory_edges": 2,
+        "parallel_groups": [
+          [
+            "state:entry_visa_valid_and_in_qatar",
+            "state:fingerprints_registered",
+            "state:has_metrash_account",
+            "state:has_valid_passport",
+            "svc.family-applications-service"
+          ],
+          [
+            "svc.medical-examination-for-residence-permit"
+          ],
+          [
+            "state:medical_exam_completed"
+          ],
+          [
+            "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.family-applications-service",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.family-applications-service",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "state": "state:entry_visa_valid_and_in_qatar",
+            "field": "producer",
+            "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+          },
+          {
+            "state": "state:fingerprints_registered",
+            "field": "producer",
+            "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s05_used_car_transfer",
+      "query_en": "I bought a second-hand car and need to transfer ownership.",
+      "query_ar": "اشتريت سيارة مستعملة وأبي أنقل ملكيتها",
+      "found_en": [
+        "svc.request-vehicle-ownership-transfer"
+      ],
+      "recall@10_en": 1.0,
+      "top5_en": [
+        "svc.apply-to-document-car-rental-contract",
+        "svc.request-to-transfer-ownership-by-inheritance",
+        "svc.request-preliminary-approval-for-renting-cars-and-limousin",
+        "svc.request-to-transfer-ownership-of-vehicles-significant-plate-number",
+        "svc.request-to-demolish-and-reconstruct-prefabricated-houses-phase-ii"
+      ],
+      "found_ar": [],
+      "recall@10_ar": 0.0,
+      "top5_ar": [
+        "svc.request-vehicle-registration-and-licensing",
+        "svc.request-certificate-of-previously-owned-vehicles",
+        "svc.apply-to-document-car-rental-contract",
+        "svc.request-vehicle-ownership-transfer-certificat",
+        "svc.redeem-abandoned-vehicles"
+      ],
+      "found_with_intents": [
+        "svc.request-vehicle-ownership-transfer"
+      ],
+      "recall@5_with_intents": 1.0,
+      "services": [
+        {
+          "service_id": "svc.request-vehicle-ownership-transfer",
+          "title_en": "Request Vehicle Ownership Transfer",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/request-vehicle-ownership-transfer",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/",
+          "metrash": "explicitly_supported",
+          "fees": "conflicting",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 4
+        }
+      ],
+      "journey": {
+        "nodes": 5,
+        "edges": 4,
+        "blocking_edges": [
+          "cur.veh_transfer.registration",
+          "cur.veh_transfer.mortgage",
+          "cur.veh_transfer.insurance"
+        ],
+        "advisory_edges": 1,
+        "parallel_groups": [
+          [
+            "state:has_valid_qid",
+            "state:has_vehicle_registration",
+            "state:mortgagee_transfer_approval",
+            "state:vehicle_insured"
+          ],
+          [
+            "svc.request-vehicle-ownership-transfer"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.request-vehicle-ownership-transfer",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-vehicle-ownership-transfer",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s06_small_business",
+      "query_en": "I want to open a small business in Qatar.",
+      "query_ar": "أبي أفتح مشروع تجاري صغير في قطر",
+      "found_en": [],
+      "recall@10_en": 0.0,
+      "top5_en": [
+        "svc.license-request-to-operate-small-printing-house",
+        "svc.request-to-open-commercial-representative-office",
+        "svc.apply-to-open-private-educational-facility",
+        "svc.apply-for-opening-branch-of-private-school-or-kindergarten",
+        "svc.request-nursery-permit-for-govt-and-semi-govt-entities"
+      ],
+      "found_ar": [
+        "svc.apply-to-establish-limited-liability-company-owned-by-one-person"
+      ],
+      "recall@10_ar": 0.25,
+      "top5_ar": [
+        "svc.change-firm-location-service",
+        "svc.apply-for-establishing-joint-stock-company",
+        "svc.apply-for-establishing-private-joint-stock-company",
+        "svc.register-company",
+        "svc.apply-to-establish-limited-liability-company-with-multiple-members"
+      ],
+      "found_with_intents": [
+        "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "svc.apply-for-new-commercial-license",
+        "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "svc.request-registration-of-record-data-for-new-establishment"
+      ],
+      "recall@5_with_intents": 1.0,
+      "services": [
+        {
+          "service_id": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+          "title_en": "Apply to Establish Limited Liability Company Owned by One Person",
+          "provider": "Ministry of Commerce and Industry",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/apply-to-establish-limited-liability-company-owned-by-one-person",
+          "apply_url": "https://services.moci.gov.qa/landing/en.htm",
+          "metrash": "not_stated",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 1
+        },
+        {
+          "service_id": "svc.apply-for-new-commercial-license",
+          "title_en": "Apply for New Commercial License",
+          "provider": "Ministry of Commerce and Industry",
+          "verification": "source_extracted",
+          "page_url": "https://hukoomi.gov.qa/en/services/apply-for-new-commercial-license",
+          "apply_url": "https://services.moci.gov.qa/landing/en.htm",
+          "metrash": "not_stated",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 2
+        },
+        {
+          "service_id": "svc.issuing-establishment-card-main-branch-through-metrash2",
+          "title_en": "Request to Issue Establishment Card (Main - Branch) through Metrash",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/issuing-establishment-card-main-branch-through-metrash",
+          "apply_url": "https://hukoomi.gov.qa/en/mobile-apps/search/metrash",
+          "metrash": "explicitly_supported",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 4
+        },
+        {
+          "service_id": "svc.request-registration-of-record-data-for-new-establishment",
+          "title_en": "Request Registration of Record Data for New Establishment",
+          "provider": "Ministry of Labour",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/request-registration-of-record-data-for-new-establishment",
+          "apply_url": "https://www.mol.gov.qa/En/Services/Pages/ServiceDetails.aspx?itemid=92",
+          "metrash": "not_stated",
+          "fees": "not_applicable",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 4
+        }
+      ],
+      "journey": {
+        "nodes": 18,
+        "edges": 17,
+        "blocking_edges": [
+          "cur.llc.trade_name",
+          "cur.mol_est_record.nas",
+          "cur.mol_est_record.qid",
+          "cur.rp_issue.visa",
+          "cur.rp_issue.fingerprint",
+          "cur.rp_issue.metrash",
+          "cur.rp_issue.medical"
+        ],
+        "advisory_edges": 10,
+        "parallel_groups": [
+          [
+            "state:entry_visa_valid_and_in_qatar",
+            "state:fingerprints_registered",
+            "state:has_commercial_registration",
+            "state:has_nas_account",
+            "state:has_trade_license",
+            "state:has_valid_passport",
+            "svc.apply-for-new-commercial-license",
+            "svc.apply-for-reserving-trade-name",
+            "svc.metrash2"
+          ],
+          [
+            "state:has_metrash_account",
+            "state:has_reserved_trade_name",
+            "svc.medical-examination-for-residence-permit"
+          ],
+          [
+            "state:medical_exam_completed",
+            "svc.apply-to-establish-limited-liability-company-owned-by-one-person"
+          ],
+          [
+            "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+          ],
+          [
+            "state:has_valid_qid"
+          ],
+          [
+            "svc.issuing-establishment-card-main-branch-through-metrash2",
+            "svc.request-registration-of-record-data-for-new-establishment"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.apply-for-new-commercial-license",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.apply-for-new-commercial-license",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.issuing-establishment-card-main-branch-through-metrash2",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.issuing-establishment-card-main-branch-through-metrash2",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-registration-of-record-data-for-new-establishment",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-registration-of-record-data-for-new-establishment",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "state": "state:has_nas_account",
+            "field": "producer",
+            "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+          },
+          {
+            "state": "state:entry_visa_valid_and_in_qatar",
+            "field": "producer",
+            "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+          },
+          {
+            "state": "state:fingerprints_registered",
+            "field": "producer",
+            "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s07_police_clearance",
+      "query_en": "I need a police clearance certificate.",
+      "query_ar": "أحتاج شهادة حسن سيرة وسلوك",
+      "found_en": [
+        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
+      ],
+      "recall@10_en": 1.0,
+      "top5_en": [
+        "svc.request-vehicle-clearance-certificate",
+        "svc.request-customs-clearance-certificate",
+        "svc.query-for-good-conduct-certificate",
+        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "svc.request-for-no-objection-certificate-change-of-ownership-clearance"
+      ],
+      "found_ar": [
+        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
+      ],
+      "recall@10_ar": 1.0,
+      "top5_ar": [
+        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "svc.query-for-good-conduct-certificate",
+        "svc.apply-for-certificate-of-good-standing-for-medical-licensing",
+        "svc.issuance-of-good-conduct-certificate-through-foreign-ministry",
+        "svc.electronic-document-attestation-service-via-mofa"
+      ],
+      "found_with_intents": [
+        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
+      ],
+      "recall@5_with_intents": 1.0,
+      "services": [
+        {
+          "service_id": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+          "title_en": "Apply for Good Conduct Certificate at Ministry of Interior",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/apply-for-good-conduct-certificate-at-ministry-of-interior",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal",
+          "metrash": "explicitly_supported",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 1
+        }
+      ],
+      "journey": {
+        "nodes": 2,
+        "edges": 1,
+        "blocking_edges": [
+          "cur.gcc.smartcard"
+        ],
+        "advisory_edges": 0,
+        "parallel_groups": [
+          [
+            "state:has_valid_qid"
+          ],
+          [
+            "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s08_address_outdated",
+      "query_en": "I changed my residence and my registered address is outdated.",
+      "query_ar": "غيرت سكني والعنوان المسجل عندي قديم",
+      "found_en": [
+        "svc.request-to-add-or-update-national-address-for-individuals"
+      ],
+      "recall@10_en": 1.0,
+      "top5_en": [
+        "svc.residence-permit-application-tracking",
+        "svc.request-to-add-or-update-national-address-for-establishments",
+        "svc.residence-permit-renewal-tracking",
+        "svc.request-national-address-certificate-for-establishments",
+        "svc.request-to-cancel-residence-permit"
+      ],
+      "found_ar": [
+        "svc.request-to-add-or-update-national-address-for-individuals"
+      ],
+      "recall@10_ar": 1.0,
+      "top5_ar": [
+        "svc.submit-housing-request-for-a-person-in-need",
+        "svc.request-to-add-or-update-national-address-for-establishments",
+        "svc.unclog-drains-inside-housing-units",
+        "svc.request-national-address-certificate-for-establishments",
+        "svc.apply-for-change-of-use-of-residential-plot"
+      ],
+      "found_with_intents": [
+        "svc.request-to-add-or-update-national-address-for-individuals"
+      ],
+      "recall@5_with_intents": 1.0,
+      "services": [
+        {
+          "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+          "title_en": "Request to Add or Update National Address for Individuals",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/request-to-add-or-update-national-address-for-individuals",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/",
+          "metrash": "explicitly_supported",
+          "fees": "not_applicable",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 2
+        }
+      ],
+      "journey": {
+        "nodes": 2,
+        "edges": 1,
+        "blocking_edges": [],
+        "advisory_edges": 1,
+        "parallel_groups": [
+          [
+            "state:has_valid_qid"
+          ],
+          [
+            "svc.request-to-add-or-update-national-address-for-individuals"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s09_lost_qid",
+      "query_en": "I lost my QID.",
+      "query_ar": "ضاعت بطاقتي الشخصية",
+      "found_en": [
+        "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"
+      ],
+      "recall@10_en": 1.0,
+      "top5_en": [
+        "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "svc.qatari-documents-service-for-citizens-passport-qid-card",
+        "svc.issuing-a-replacement",
+        "svc.reactivate-residence-permit-based-on-qid",
+        "svc.request-to-replace-lost-or-damaged-vehicle-plate"
+      ],
+      "found_ar": [],
+      "recall@10_ar": 0.0,
+      "top5_ar": [
+        "svc.qatari-documents-service-for-citizens-passport-qid-card",
+        "svc.request-to-reissue-lost-or-damaged-ration-card-or-reissue-card-in-case-of-divorce-or-death",
+        "svc.request-to-activate-eservices-on-smart-qi",
+        "svc.request-to-reprint-lost-or-damaged-health-card",
+        "svc.request-to-reissue-lost-or-damaged-fish-export-card"
+      ],
+      "found_with_intents": [
+        "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"
+      ],
+      "recall@5_with_intents": 1.0,
+      "services": [
+        {
+          "service_id": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+          "title_en": "Replace Lost or Damaged Residence Permit (For Non-Qataris)",
+          "provider": "Ministry of Interior",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/replace-lost-or-damaged-residence-permit-for-nonqataris",
+          "apply_url": "https://eservices.moi.gov.qa/eservices-portal/",
+          "metrash": "explicitly_supported",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 1
+        }
+      ],
+      "journey": {
+        "nodes": 3,
+        "edges": 2,
+        "blocking_edges": [
+          "cur.replace_qid.lost_report",
+          "cur.replace_qid.inside"
+        ],
+        "advisory_edges": 0,
+        "parallel_groups": [
+          [
+            "state:applicant_inside_qatar",
+            "state:lost_card_reported"
+          ],
+          [
+            "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "state": "state:applicant_inside_qatar",
+            "field": "producer",
+            "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s10_cr_renewal",
+      "query_en": "I need to renew my commercial registration.",
+      "query_ar": "أبي أجدد السجل التجاري",
+      "found_en": [
+        "svc.apply-for-commercial-register-renewal"
+      ],
+      "recall@10_en": 1.0,
+      "top5_en": [
+        "svc.renew-establishment-id-application",
+        "svc.apply-for-commercial-register-renewal",
+        "svc.apply-for-commercial-license-renewal",
+        "svc.renew-registration-of-commercial-agency",
+        "svc.request-to-extend-activity-period-for-foreign-companies"
+      ],
+      "found_ar": [
+        "svc.apply-for-commercial-register-renewal"
+      ],
+      "recall@10_ar": 1.0,
+      "top5_ar": [
+        "svc.apply-for-establishing-joint-stock-company",
+        "svc.apply-for-establishing-private-joint-stock-company",
+        "svc.apply-to-establish-limited-liability-company-with-multiple-members",
+        "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "svc.apply-for-commercial-register-renewal"
+      ],
+      "found_with_intents": [
+        "svc.apply-for-commercial-register-renewal"
+      ],
+      "recall@5_with_intents": 1.0,
+      "services": [
+        {
+          "service_id": "svc.apply-for-commercial-register-renewal",
+          "title_en": "Apply for Commercial Register Renewal",
+          "provider": "Ministry of Commerce and Industry",
+          "verification": "reviewed",
+          "page_url": "https://hukoomi.gov.qa/en/services/apply-for-commercial-register-renewal",
+          "apply_url": "https://services.moci.gov.qa/landing/en.htm",
+          "metrash": "not_stated",
+          "fees": "known",
+          "documents": "unknown",
+          "eligibility": "unknown",
+          "steps": "known",
+          "requirements": 1
+        }
+      ],
+      "journey": {
+        "nodes": 1,
+        "edges": 0,
+        "blocking_edges": [],
+        "advisory_edges": 0,
+        "parallel_groups": [
+          [
+            "svc.apply-for-commercial-register-renewal"
+          ]
+        ],
+        "missing_knowledge": [
+          {
+            "service_id": "svc.apply-for-commercial-register-renewal",
+            "field": "documents",
+            "note": "not published in the accessible official source"
+          },
+          {
+            "service_id": "svc.apply-for-commercial-register-renewal",
+            "field": "eligibility",
+            "note": "not published in the accessible official source"
+          }
+        ]
+      }
+    }
+  ]
+}
