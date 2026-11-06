@@ -58,6 +58,9 @@ python scripts/live_smoke.py      # health check + 3 real extraction calls, safe
 python app.py
 ```
 
+When the saved records cannot answer, the assistant looks the request up on the official government portal, live
+(allow-listed domains only, cached, cited): see [docs/WEB_RAG.md](docs/WEB_RAG.md). `QATARONE_WEB_RAG=0` switches it off.
+
 All settings are listed in [.env.example](.env.example). The status badge shows **Live AI**, **Offline mode**
 (not configured) or **Offline fallback** (configured but failing, with the reason: 401, 403, 429, timeout,
 model unavailable). A failed call is never presented as an AI answer.

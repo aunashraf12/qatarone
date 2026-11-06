@@ -145,10 +145,14 @@ def extract_from_next_data(nd: dict, url: str) -> Dict[str, Any]:
                 pass
             return
         out = {"texts": [], "links": []}
-        for k, v in (c.get("fields") or {}).items():
-            if k in SKIP_FIELDS:
-                continue
-            _collect(v, out, k)
+        fields = c.get("fields") or {}
+        if isinstance(fields, dict):
+            for k, v in fields.items():
+                if k in SKIP_FIELDS:
+                    continue
+                _collect(v, out, k)
+        else:                                   # some live components publish "fields" as a list of items
+            _collect(fields, out, None)
         for arr in (c.get("placeholders") or {}).values():
             for x in arr or []:
                 comps(x, sec_title)

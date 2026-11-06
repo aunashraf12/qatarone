@@ -64,7 +64,7 @@ def build_graph(state: dict):
     provider = planner().provider
     known = {k: v for k, v in state.get("facts", {}).items() if provider.get_fact_definition(k) is not None}
     return planner().create_journey([intent_of(s) for s in journey_service_ids(state)], known,
-                                    list(state.get("completed", {})))
+                                    [t for t in state.get("completed", {}) if not is_web_task(t)])
 
 
 @lru_cache(maxsize=1)
@@ -136,23 +136,6 @@ def service_detail(service_id: str) -> dict[str, Any]:
     other = [t for t in _dedupe_texts(other) if t not in steps]
     doc_types = list(dict.fromkeys(dt for text in documents for dt in F.doc_types_in(text)))
     fees = record.get("fees") or {}
-    fee_text = None
-    if fees.get("status") == "known":
-        if fees.get("is_free"):
-            fee_text = "The official page states there is no fee."
-        elif fees.get("items"):
-            parts = []
-            for item in fees["items"][:4]:
-                amount = item.get("amount_qar")
-                text = (item.get("description") or "").strip().lstrip("-• ").rstrip(".")
-                if amount is not None and not re.search(r"\b(QR|QAR)\s?\d", text):
-                    text = f"QAR {amount:g} ({text})" if text else f"QAR {amount:g}"
-                parts.append(text)
-            fee_text = "; ".join(p for p in parts if p)
-        elif fees.get("raw_en"):
-            fee_text = fees["raw_en"].strip()[:300]
-        else:
-            fee_text = "A fee applies; the amount is on the official page."
     ptime = record.get("processing_time") or {}
     time_text = None
     if ptime.get("status") == "known":
@@ -168,16 +151,60 @@ def service_detail(service_id: str) -> dict[str, Any]:
     return {"id": service_id, "title": record.get("title_en") or record.get("title_ar"), "title_ar": record.get("title_ar"),
             "provider": record.get("provider_en"), "summary": (record.get("description_en") or {}).get("value_en") or "",
             "steps": steps[:8], "documents": documents[:8], "other_requirements": other[:6], "doc_types": doc_types,
-            "fees": fee_text, "fee_is_paid": fees.get("is_paid") if fees.get("status") == "known" else None,
+            "fees": fee_text(fees), "fee_is_paid": fees.get("is_paid") if fees.get("status") == "known" else None,
             "processing_time": time_text, "channels": channels, "page_url": app.get("source_url"),
             "apply_url": app.get("service_url"), "verification": status, "metrash": record.get("metrash"),
             "unknown": list(record.get("unknown_fields") or []), "caveats": [c for c in app.get("caveats", []) if "disagree" in c],
             "verified_on": (record.get("last_verified_at") or "")[:10] or None}
 
 
+def fee_text(fees: dict) -> Optional[str]:
+    """Display text for a fee record (knowledge-base or live page). None when no fee fact is published."""
+    if fees.get("status") != "known" and not fees.get("is_free"):
+        return None
+    if fees.get("is_free"):
+        return "The official page states there is no fee."
+    if fees.get("items"):
+        parts = []
+        for item in fees["items"][:4]:
+            amount = item.get("amount_qar")
+            text = (item.get("description") or "").strip().lstrip("-• ").rstrip(".")
+            if amount is not None and not re.search(r"\b(QR|QAR)\s?\d", text):
+                text = f"QAR {amount:g} ({text})" if text else f"QAR {amount:g}"
+            parts.append(text)
+        return "; ".join(p for p in parts if p)
+    if fees.get("raw_en"):
+        return fees["raw_en"].strip()[:300]
+    return "A fee applies; the amount is on the official page."
+
+
 def verification_label(detail: dict) -> str:
     return {"reviewed": "Reviewed against the official page", "source_extracted": "Extracted from the official page",
-            "curated": "Hand-checked agency source"}.get(detail.get("verification"), "Catalogue listing only")
+            "curated": "Hand-checked agency source",
+            "web_live": "Retrieved live from the official page · not yet reviewed"}.get(detail.get("verification"), "Catalogue listing only")
+
+
+def is_web_task(task_id: str) -> bool:
+    return str(task_id).startswith("web:")
+
+
+def _web_views(state: dict) -> list[dict]:
+    """Tasks that came from the live official-web fallback. They stand alone: no prerequisite is inferred."""
+    completed = state.get("completed", {})
+    views = []
+    for goal in state.get("goals", []):
+        if goal.get("status") != "web":
+            continue
+        detail = goal["web"]
+        record = state.get("execution", {}).get(detail["id"]) or {}
+        done = detail["id"] in completed
+        status = "done" if done else record.get("status") if record.get("status") in ("waiting_you", "in_progress") else "ready"
+        views.append({"id": detail["id"], "title": detail["title"], "provider": detail["provider"], "status": status,
+                      "engine_status": "completed" if done else "ready", "goals": [goal["label"]], "is_goal": True,
+                      "blockers": [], "needs": [], "advisories": [], "after": [], "after_ids": [], "order_facts": [],
+                      "detail": detail, "completion": (completed.get(detail["id"]) or {}).get("mode"),
+                      "stage": 10 ** 6, "execution": record})
+    return views
 
 
 def _sources(source_ids) -> list[dict]:
@@ -268,6 +295,7 @@ def task_views(state: dict, graph=None) -> list[dict]:
             "detail": detail, "completion": (completed.get(node.id) or {}).get("mode"),
             "stage": node.stage, "execution": record,
         })
+    views.extend(_web_views(state))
     rank = {"done": 9}
     views.sort(key=lambda v: (rank.get(v["status"], 0), len(v["after_ids"]) > 0, v["stage"]))
     return views
