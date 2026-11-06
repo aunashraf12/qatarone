@@ -13,6 +13,9 @@ Configuration (environment):
     HF_TIMEOUT          seconds per attempt, default 25
     HF_MAX_RETRIES      extra attempts for transient failures, default 2
     HF_JSON_MODE        ``1`` to send ``response_format={"type": "json_object"}``
+    HF_REASONING_EFFORT ``none`` (default) | ``low`` | ``medium`` | ``high`` | ``default`` (send nothing).
+                        Qwen is a reasoning model: left on, hidden reasoning eats the token budget
+                        (empty or cut-off answers) and takes 10-90 s per call instead of 2-4 s.
     QATARONE_OFFLINE    ``1`` to disable inference entirely
     QATARONE_AI_REPLIES ``0`` to keep template replies (the model then only understands messages)
 
@@ -25,11 +28,15 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+import envfile
+
+envfile.load()                       # a local, gitignored .env may hold HF_TOKEN; real environment variables win
 log = logging.getLogger("qatarone.llm")
 
 DEFAULT_MODEL = "Qwen/Qwen3.8-27B"
@@ -59,7 +66,8 @@ class LLMConfig:
     max_retries: int = 2
     json_mode: bool = False
     max_tokens: int = 1500           # budget for structured calls; reasoning models spend part of it thinking
-    extra_body: Optional[dict] = None   # provider-specific options, e.g. to switch reasoning off
+    extra_body: Optional[dict] = None   # provider-specific options
+    reasoning_effort: str = "none"      # sent as extra_body.reasoning_effort unless "default"
     token: Optional[str] = field(default=None, repr=False)   # repr=False: never printed
     disabled: bool = False
 
@@ -77,6 +85,7 @@ class LLMConfig:
         return cls(
             max_tokens=max(300, min(8000, number("HF_MAX_TOKENS", "1500", int))),
             extra_body=extra if isinstance(extra, dict) else None,
+            reasoning_effort=(os.getenv("HF_REASONING_EFFORT") or "none").strip().lower() or "none",
             model=os.getenv("HF_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL,
             provider=os.getenv("HF_PROVIDER", "auto").strip() or "auto",
             timeout=max(3.0, number("HF_TIMEOUT", "25", float)),
@@ -180,6 +189,9 @@ class QwenClient:
         self.config = config or LLMConfig.from_env()
         self._sleep = sleep
         self._client = None
+        self._clients: dict[float, Any] = {}        # one HTTP client per timeout value
+        self._call = threading.local()
+        self._plain = False               # True once a provider rejected the reasoning option
         self.last: Optional[LLMResult] = None
         self.health: Optional[LLMResult] = None
 
@@ -200,18 +212,32 @@ class QwenClient:
         return result
 
     def _raw_client(self):
-        if self._client is None:
+        timeout = getattr(self._call, "timeout", None) or self.config.timeout
+        if self._client is not None:                 # injected (tests) or the default-timeout client
+            if timeout == self.config.timeout or not self._clients:
+                return self._client
+        if timeout not in self._clients:
             from huggingface_hub import InferenceClient
-            self._client = InferenceClient(provider=self.config.provider, api_key=self.config.token,
-                                           timeout=self.config.timeout)
-        return self._client
+            self._clients[timeout] = InferenceClient(provider=self.config.provider, api_key=self.config.token, timeout=timeout)
+            if timeout == self.config.timeout:
+                self._client = self._clients[timeout]
+        return self._clients[timeout]
+
+    def quick_timeout(self) -> Optional[float]:
+        """Per-attempt limit for short answers. With reasoning off a healthy call takes 1-5 s, so a call that
+        hangs is abandoned early and retried instead of holding the user for the full timeout."""
+        fast = self.config.reasoning_effort == "none" and not self._plain
+        return min(self.config.timeout, 12.0) if fast else None
 
     def _complete(self, messages: list[dict], max_tokens: int, json_mode: bool) -> str:
         kwargs: dict[str, Any] = dict(model=self.config.model, messages=messages, temperature=0, max_tokens=max_tokens)
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
-        if self.config.extra_body:
-            kwargs["extra_body"] = self.config.extra_body
+        extra = dict(self.config.extra_body or {})
+        if self.config.reasoning_effort != "default" and not self._plain:
+            extra.setdefault("reasoning_effort", self.config.reasoning_effort)
+        if extra:
+            kwargs["extra_body"] = extra
         response = self._raw_client().chat.completions.create(**kwargs)
         choice = response.choices[0]
         self._finish_reason = getattr(choice, "finish_reason", None)
@@ -219,7 +245,7 @@ class QwenClient:
 
     # ------------------------------------------------------------------ public API
     def chat(self, messages: list[dict], max_tokens: int = 500, json_mode: bool = False,
-             request_id: Optional[str] = None, max_retries: Optional[int] = None) -> LLMResult:
+             request_id: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None) -> LLMResult:
         """One completion with bounded retry + exponential backoff for transient failures."""
         retries = self.config.max_retries if max_retries is None else max_retries
         request_id = request_id or uuid.uuid4().hex[:12]
@@ -230,10 +256,12 @@ class QwenClient:
         started = time.monotonic()
         category, status, attempts = "unknown", None, 0
         use_json = json_mode
-        for attempt in range(retries + 1):
-            attempts = attempt + 1
+        attempt = 0                       # counts transient failures only; dropping an unsupported option is free
+        while True:
+            attempts += 1
             try:
                 self._finish_reason = None
+                self._call.timeout = timeout
                 text = self._complete(messages, max_tokens, use_json)
                 return self._result(ok=True, text=text, attempts=attempts, request_id=request_id,
                                     finish_reason=self._finish_reason, output_chars=len(text),
@@ -243,9 +271,14 @@ class QwenClient:
                 if category == "bad_request" and use_json:
                     use_json = False          # provider may not support response_format; retry once without it
                     continue
+                if category == "bad_request" and self.config.reasoning_effort != "default" and not self._plain:
+                    self._plain = True        # this provider does not accept reasoning_effort; go on without it
+                    log.warning("llm_option_rejected option=reasoning_effort request_id=%s", request_id)
+                    continue
                 if category not in TRANSIENT or attempt >= retries:
                     break
                 self._sleep(min(8.0, 0.6 * (2 ** attempt)))
+                attempt += 1
         return self._result(ok=False, category=category, http_status=status, attempts=attempts,
                             request_id=request_id, latency_ms=int((time.monotonic() - started) * 1000))
 
@@ -276,7 +309,7 @@ class QwenClient:
         request_id = request_id or uuid.uuid4().hex[:12]
         max_tokens = max_tokens or self.config.max_tokens
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        result = self.chat(messages, max_tokens=max_tokens, json_mode=self.config.json_mode, request_id=request_id)
+        result = self.chat(messages, max_tokens=max_tokens, json_mode=self.config.json_mode, timeout=self.quick_timeout(), request_id=request_id)
         if not result.ok:
             return result
         total_latency, attempts = result.latency_ms, result.attempts
@@ -286,14 +319,14 @@ class QwenClient:
         log.warning("llm_retry request_id=%s detail=%s finish=%s output_chars=%s", request_id, detail,
                     result.finish_reason, result.output_chars)
         if detail in ("truncated", "empty"):
-            second = self.chat(messages, max_tokens=min(8000, max_tokens * 3), json_mode=self.config.json_mode,
+            second = self.chat(messages, max_tokens=min(8000, max_tokens * 3), json_mode=self.config.json_mode, timeout=self.quick_timeout(),
                                request_id=request_id)
         else:
             repair = messages + [
                 {"role": "assistant", "content": result.text[:2000]},
                 {"role": "user", "content": "Your previous reply was not valid for the required JSON schema "
                                             f"({reason}). Reply again with ONLY the corrected JSON object."}]
-            second = self.chat(repair, max_tokens=max_tokens, json_mode=self.config.json_mode, request_id=request_id)
+            second = self.chat(repair, max_tokens=max_tokens, json_mode=self.config.json_mode, timeout=self.quick_timeout(), request_id=request_id)
         second.latency_ms += total_latency
         second.attempts += attempts
         if not second.ok:

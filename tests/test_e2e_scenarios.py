@@ -338,7 +338,8 @@ def test_16b_live_model_path_with_mocked_qwen(offline_app, monkeypatch):
     monkeypatch.setattr(client, "_complete", fake)
     llm.set_client(client)
     state = say(offline_app, None, "my iqama ran out last month, need that sorted plus the hamad card, QID 29860812345")
-    assert state["ai"]["status"] == "live" and "Live AI" in offline_app.model_badge(state)
+    assert state["ai"]["status"] == "live" and state["ai"]["understanding"] == "model"
+    assert state["ai"]["reply"] == "fallback" and "AI understood your message" in offline_app.model_badge(state)   # wording call returned junk
     assert service_ids(state) == {RP_RENEW, HEALTH_RENEW} and state["facts"]["kb.has_valid_qid"] is False
     assert "29860812345" not in seen[0] and "29860812345" not in state["history"][0]["content"]      # redacted before model + storage
     assert "fake-token-for-tests" not in repr(client.config) and "fake-token-for-tests" not in str(state["ai"])

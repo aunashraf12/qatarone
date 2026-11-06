@@ -337,7 +337,9 @@ def fetch_evidence(url: str) -> tuple[Optional[dict], dict]:
         return True, facts
     if not url.startswith("https://") or not domain_allowed(url):
         return None, {"cache": "miss", "error": "domain_not_allowlisted"}
-    return _cached("page:" + url, _ttl(), produce)
+    evidence, info = _cached("page:" + url, _ttl(), produce)
+    log.info("web_rag_fetch host=%s cache=%s ok=%s error=%s", url.split("/")[2], info.get("cache"), evidence is not None, info.get("error") or "-")
+    return evidence, info
 
 
 def _fee_text(fees: dict) -> Optional[str]:
@@ -485,6 +487,12 @@ def refresh(detail: dict) -> Optional[dict]:
                      "fees": {"items": [{"amount_qar": a} for a in amounts], "is_free": "no fee" in detail["fees"].lower()}}
     arabic_url = _arabic_url(english["url"])
     return _detail(english, fetch_evidence(arabic_url)[0] if arabic_url else None, cache, local_fee)
+
+
+def can_refresh(detail: dict) -> bool:
+    """True when ``refresh`` would attempt a live check for this saved record."""
+    url = detail.get("page_url") or ""
+    return enabled() and url.startswith("https://") and domain_allowed(url)
 
 
 def is_official(url: str) -> bool:

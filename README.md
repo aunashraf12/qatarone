@@ -61,6 +61,9 @@ python app.py
 When the saved records cannot answer, the assistant looks the request up on the official government portal, live
 (allow-listed domains only, cached, cited): see [docs/WEB_RAG.md](docs/WEB_RAG.md). `QATARONE_WEB_RAG=0` switches it off.
 
+`HF_TOKEN` can also go in a gitignored `.env` file next to `app.py`. How messages are routed, how replies are
+generated and what the status badge means: [docs/CONVERSATION.md](docs/CONVERSATION.md). Live check: `python scripts/live_conversation.py`.
+
 All settings are listed in [.env.example](.env.example). The status badge shows **Live AI**, **Offline mode**
 (not configured) or **Offline fallback** (configured but failing, with the reason: 401, 403, 429, timeout,
 model unavailable). A failed call is never presented as an AI answer.
