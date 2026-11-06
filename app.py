@@ -308,6 +308,25 @@ def form_download(state, service_id, reviewed):
     return gr.update(value=path, visible=bool(path)), note
 
 
+# Enter sends the message; Shift+Enter (or Enter while an IME is composing) adds a new line.
+# Enter sends the message; Shift+Enter (or Enter while an IME is composing) adds a new line.
+# Runs via launch(js=...): scripts placed in `head` are inserted as HTML and never execute.
+# Gradio's multi-line textbox normally does the opposite, so its handlers never see Enter here.
+ENTER_TO_SEND = """() => {
+  const inBox = (event) => event.target.closest && event.target.closest("#message-input textarea");
+  const handle = (event) => {
+    const box = inBox(event);
+    if (!box || event.key !== "Enter" || event.isComposing) return;
+    event.stopPropagation();          // keep Gradio's own Enter/Shift+Enter handling out
+    if (event.shiftKey) return;       // browser inserts the new line natively
+    event.preventDefault();
+    if (event.type === "keydown" && box.value.trim()) document.querySelector("#send-button")?.click();
+  };
+  document.addEventListener("keydown", handle, true);
+  document.addEventListener("keypress", handle, true);
+}"""
+
+
 SCENARIOS = [
     ("01   Moving home  ↗", "I'm moving into a rented apartment in Lusail. What services should I update?"),
     ("02   Getting a health card  ↗", "I want to apply for a new PHCC health card."),
@@ -438,4 +457,4 @@ with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60
 
 if __name__ == "__main__":
     demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[], max_file_size=MAX_FILE_BYTES,
-                head="<style>.gradio-container > .main { padding: 0 !important; }</style>")
+                head="<style>.gradio-container > .main { padding: 0 !important; }</style>", js=ENTER_TO_SEND)
