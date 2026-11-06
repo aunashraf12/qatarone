@@ -329,7 +329,7 @@ ready now (parallel): syn.residency.permit_issuance, syn.vehicle.insurance
       "verification_status": "synthetic"
     }],
     "warnings": [{"code": "unverified_dependency",
-                  "message": "Advisory (unverified): Possibly a Qatar driving licence is needed (UNVERIFIED example — never blocks)."}],
+                  "message": "Advisory (unverified, not enforced): Possibly a Qatar driving licence is needed (UNVERIFIED example — never blocks)."}],
     "actions": ["complete_task"]
   }
 }

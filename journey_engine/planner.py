@@ -296,7 +296,7 @@ class JourneyPlanner:
                         missing.update(app.missing_facts)
                     else:
                         warnings.append(JourneyWarning(code="unverified_applicability", task_id=task_id,
-                                                       message=f"An unverified rule suggests '{task.title}' may not apply."))
+                                                       message=f"A {task.verification_status.value}, non-enforced rule suggests '{task.title}' may not apply."))
                         need(app.missing_facts, task_id, False)
                 for dep in deps_by_target[task_id]:
                     evaluation, reason, dep_missing = self._evaluate_dependency(dep, cond_of[dep.id], context, status, tasks, cyclic_pairs)
@@ -312,7 +312,7 @@ class JourneyPlanner:
                     else:
                         need(dep_missing, task_id, False)
                         warnings.append(JourneyWarning(code="unverified_dependency", task_id=task_id, dependency_id=dep.id,
-                                                       message=f"Advisory (unverified): {dep.explanation}"))
+                                                       message=f"Advisory ({dep.verification_status.value}, not enforced): {dep.explanation}"))
                 if task_id in completed:
                     state = TaskStatus.COMPLETED
                     if reasons:

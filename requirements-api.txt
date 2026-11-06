@@ -1,0 +1,6 @@
+# API-only dependencies (install alongside requirements.txt):
+#   pip install -r requirements.txt -r requirements-api.txt
+# Versions are compatible with the Pydantic v2 / Python 3.12 environment used by Gradio 6.
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+httpx>=0.27,<1
