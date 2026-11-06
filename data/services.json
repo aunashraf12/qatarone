@@ -1,0 +1,46 @@
+[
+  {
+    "id": "moi_national_address",
+    "title": "Register or change your National Address",
+    "agency": "Qatar Ministry of Interior (MOI)",
+    "summary": "Individuals can register a new National Address or change an existing address. The official individual form covers residential address, electricity number, and optional unit information.",
+    "source_url": "https://portal.moi.gov.qa/wps/wcm/connect/1cb9249d-b302-4095-9760-f80ba423b898/National_Address_%2BIndividuals.pdf?MOD=AJPERES",
+    "service_url": "https://portal.moi.gov.qa/",
+    "requirements": ["Confirm the new residential address, including the applicable building, street, zone and unit information", "Follow the current MOI guidance for registering or changing your National Address"],
+    "verified_on": "2026-11-06",
+    "keywords": ["move", "moving", "apartment", "address", "lusail", "pearl", "relocate", "moi", "metr ash", "metrash", "عنوان", "السكن", "انتقال"]
+  },
+  {
+    "id": "kahramaa_moving",
+    "title": "Move to new premises / electricity and water account",
+    "agency": "Kahramaa",
+    "summary": "Kahramaa provides a moving-to-new-premises service. The official form lists rental details, an authenticated rental agreement for renter cases and other documents depending on user type.",
+    "source_url": "https://www.km.qa/CustomerService/Pages/MoveToNewPremises.aspx",
+    "service_url": "https://www.km.qa/CustomerService/Pages/MoveToNewPremises.aspx",
+    "requirements": ["Check whether utilities for the new premises are already arranged", "If applying as a renter, review authenticated lease and ID requirements on the current Kahramaa form", "Requirements depend on customer type and case"],
+    "verified_on": "2026-11-06",
+    "keywords": ["moving", "move", "apartment", "electricity", "water", "kahramaa", "lease", "tenancy", "utility", "عداد", "الكهرباء", "مياه"]
+  },
+  {
+    "id": "phcc_health_card",
+    "title": "Request a new PHCC health card",
+    "agency": "Primary Health Care Corporation (PHCC)",
+    "summary": "PHCC's Nar'aakom service allows eligible Qatar residents and citizens to request a health card. The official page says users need a QID valid for at least one year for the e-service. The card is collected at a health center after issuance.",
+    "source_url": "https://www.phcc.gov.qa/patients-clients/eservice-guestpage/register-new-health-card",
+    "service_url": "https://www.phcc.gov.qa/patients-clients/eservice-guestpage/register-new-health-card",
+    "requirements": ["For the listed Nar'aakom e-service, check whether your QID is valid for at least one year", "Review PHCC's authentication and health-card collection instructions", "Verify current documents, fees and eligibility with PHCC"],
+    "verified_on": "2026-11-06",
+    "keywords": ["health", "card", "phcc", "hospital", "medical", "naraakom", "apply", "register", "بطاقة", "صحية", "صحة"]
+  },
+  {
+    "id": "phcc_change_center",
+    "title": "Request to change your assigned PHCC health center",
+    "agency": "Primary Health Care Corporation (PHCC)",
+    "summary": "PHCC's Nar'aakom Change My Health Center e-service is address-dependent and lists conditions including a valid health card, QID validity, proof of address and adult age.",
+    "source_url": "https://www.phcc.gov.qa/patients-clients/eservice-guestpage/change-my-health-center",
+    "service_url": "https://www.phcc.gov.qa/patients-clients/eservice-guestpage/change-my-health-center",
+    "requirements": ["The listed e-service specifies a QID valid for at least one year", "A valid health card is required", "Proof of residential address such as lease or Kahramaa bill is required", "The applicant must be 18 or older for this e-service", "Approval and reassignment depend on PHCC policy"],
+    "verified_on": "2026-11-06",
+    "keywords": ["change", "health", "center", "clinic", "phcc", "move", "address", "naraakom", "مركز", "صحي"]
+  }
+]
