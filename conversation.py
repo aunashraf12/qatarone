@@ -7,14 +7,18 @@
       -> graph recalculation     journey.py over journey_engine (strict policy)
       -> execution.advance()     safe internal steps
       -> clarification planning  journey.questions_to_ask()
-      -> grounded reply          composed here from knowledge-base records only
+      -> grounded draft          composed here from knowledge-base records only
+      -> write_reply()           Qwen rewords the draft; kept only if every official detail survived
 
-The model is used to UNDERSTAND the message. It never writes requirements, steps or fees: every such
-sentence in a reply is copied from a knowledge-base record, with its source link.
+The model UNDERSTANDS the message and WORDS the reply. It is never the source of a requirement, step or
+fee: those come from knowledge-base records in the draft, and a rewrite that changes a link, number,
+service name or quoted official text is discarded in favour of the draft. ``state["ai"]`` records, per
+turn, who understood the message (``understanding``) and who wrote the reply (``reply``).
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 from copy import deepcopy
 from typing import Any, Optional
@@ -94,7 +98,7 @@ def redact_sensitive(text: str) -> str:
 # --------------------------------------------------------------------------- understanding
 def _empty(language: str = "en") -> dict:
     return {"language": language, "goals": [], "removals": [], "facts": {}, "unsure": False, "choice": None,
-            "question": None, "command": None, "smalltalk": None}
+            "question": None, "command": None, "smalltalk": None, "guess": False, "source": "rules"}
 
 
 def _pending_options(state: dict) -> list[dict]:
@@ -154,7 +158,8 @@ def understand_offline(state: dict, message: str) -> dict:
     nothing = not (u["goals"] or u["removals"] or u["facts"] or u["question"] or u["command"] or u["smalltalk"]
                    or u["choice"] or u["unsure"])
     if nothing and matching.content_tokens(message):
-        u["goals"] = [{"query": message.strip()}]
+        u["goals"] = [{"query": message.strip()}]          # last resort: treat the whole message as a search
+        u["guess"] = True
     return u
 
 
@@ -223,19 +228,100 @@ def understand(state: dict, message: str) -> tuple[dict, llm.LLMResult]:
     }
     result = client.structured(SYSTEM_PROMPT, json.dumps(payload, ensure_ascii=False), _validator(state))
     if not result.ok:
-        return offline, result
+        return offline, result                              # source stays "rules"
     u = result.data
+    u["source"] = "model"
+    model_empty = not (u["goals"] or u["removals"] or u["facts"] or u["question"] or u["command"] or u["smalltalk"]
+                       or u["unsure"] or u["choice"] is not None)
+    if model_empty:
+        # The model answered but extracted nothing. Explicit, rule-readable signals are still honoured, and
+        # the turn is then labelled as understood by the rules. The rules' last-resort guess (search for
+        # the whole message) is NOT applied over the model's verdict that nothing was asked for.
+        if not offline["guess"] and any(offline[k] for k in ("goals", "removals", "facts", "question", "command",
+                                                             "smalltalk", "unsure", "choice")):
+            offline["language"] = u["language"]
+            return offline, result
+        return u, result
     # Deterministic safety net: explicit, rule-readable signals are never lost to a vague model answer.
+    helped = False
     if u["choice"] is None and offline["choice"] is not None:
-        u["choice"] = offline["choice"]
-    if not u["goals"] and not u["removals"] and not u["facts"] and not u["question"] and not u["command"] and u["choice"] is None:
-        for key in ("goals", "removals", "facts", "question", "smalltalk", "unsure"):
-            u[key] = offline[key]
+        u["choice"], helped = offline["choice"], True
     for fact, value in offline["facts"].items():
-        u["facts"].setdefault(fact, value)
+        if fact not in u["facts"]:
+            u["facts"][fact], helped = value, True
     if not u["command"] and offline["command"]:
-        u["command"] = offline["command"]
+        u["command"], helped = offline["command"], True
+    if helped:
+        u["source"] = "model+rules"
     return u, result
+
+
+# --------------------------------------------------------------------------- reply writing
+WRITER_PROMPT = """You are QatarOne, an AI assistant that helps people get Qatar government services done. Write the reply the user will read.
+
+You receive JSON with LANGUAGE, the user's MESSAGE and a DRAFT. The DRAFT was assembled from official government records and the user's own plan. It is your ONLY source of facts.
+
+Rules:
+- Say what the DRAFT says in a natural, friendly, concise voice, and respond to how the user phrased their MESSAGE. Write in LANGUAGE ("ar" = Arabic, otherwise English).
+- Never add a requirement, document, fee, amount, date, duration, step, eligibility rule, service or link that is not in the DRAFT, and never leave one out. If the DRAFT says something is not published or not found, say so; do not fill the gap.
+- Copy unchanged: every Markdown link [text](url), every **bold** name, every number, and any text inside “curly quotation marks”.
+- If the DRAFT asks the user a question or lists numbered options, end with the same question and the same options in the same order.
+- If the MESSAGE is small talk or asks about you, answer that in one short sentence (you are QatarOne, an AI assistant for Qatar government services, not a government official), then continue with the DRAFT. Do not answer questions unrelated to Qatar government services.
+- Never ask for passwords, OTPs, card details or ID numbers.
+Output only the reply text in Markdown. No preamble, no JSON, no code fence."""
+
+_URL = re.compile(r"https?://[^\s)\]>\"']+")
+_NUM = re.compile(r"\d+(?:[.,]\d+)*")
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def _facts_of(text: str) -> tuple[set, set]:
+    urls = set(_URL.findall(text))
+    numbers = {n.rstrip(".,") for n in _NUM.findall(_URL.sub(" ", text).translate(_DIGITS))}
+    return urls, numbers
+
+
+def check_rewrite(draft: str, text: str) -> str:
+    """Why ``text`` may not replace ``draft`` ("" = it may). Every official detail must survive unchanged."""
+    if not text.strip():
+        return "empty"
+    if len(text) > 2 * len(draft) + 400:
+        return "too_long"
+    draft_urls, draft_numbers = _facts_of(draft)
+    urls, numbers = _facts_of(text)
+    if urls != draft_urls:
+        return "links_changed"
+    if numbers != draft_numbers:
+        return "numbers_changed"
+    if any(name not in text for name in re.findall(r"\*\*(.+?)\*\*", draft)):
+        return "names_changed"
+    if any(quote not in text for quote in re.findall(r"“[^”]+”", draft)):
+        return "quotes_changed"
+    if redact_sensitive(text) != text:
+        return "sensitive"
+    return ""
+
+
+def write_reply(state: dict, message: str, draft: str) -> tuple[str, str]:
+    """Let the model word the reply. Returns ``(reply, writer)`` where writer is "model" or "template:<why>"."""
+    if os.getenv("QATARONE_AI_REPLIES", "1") == "0":
+        return draft, "template:switched_off"
+    if redact_sensitive(draft) != draft:
+        return draft, "template:private_details"            # never send personal details just to reword them
+    client = llm.get_client()
+    payload = {"LANGUAGE": state["lang"], "MESSAGE": redact_sensitive(message)[:1500], "DRAFT": draft}
+    result = client.chat([{"role": "system", "content": WRITER_PROMPT},
+                          {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+                         max_tokens=client.config.max_tokens, max_retries=0)
+    if not result.ok:
+        return draft, f"template:{result.category}"
+    text = re.sub(r"(?s)<think>.*?</think>", "", result.text).strip()
+    text = re.sub(r"^```(?:markdown|md)?\s*\n(?s:(.*?))\n```$", r"\1", text).strip()
+    problem = check_rewrite(draft, text)
+    if problem:
+        llm.log.warning("reply_rewrite_discarded request_id=%s reason=%s", result.request_id, problem)
+        return draft, f"template:{problem}"
+    return text, "model"
 
 
 # --------------------------------------------------------------------------- context update
@@ -608,7 +694,7 @@ def handle_message(state: Optional[dict], message: str) -> tuple[dict, str]:
         return state, ""
     u, result = understand(state, message)
     previous_ai = state.get("ai", {})
-    state["ai"] = result.public()
+    state["ai"] = dict(result.public(), understanding=u["source"], reply="template")
     if u["command"] == "reset":
         fresh = new_state()
         fresh["ai"] = state["ai"]
@@ -619,6 +705,8 @@ def handle_message(state: Optional[dict], message: str) -> tuple[dict, str]:
     notes = update_context(state, u)
     views, pending = refresh(state)
     reply = compose_reply(state, u, notes, views, message, pending, before)
+    if result.ok:                                            # the model is reachable: let it word the reply
+        reply, state["ai"]["reply"] = write_reply(state, message, reply)
     if result.status == "degraded" and previous_ai.get("category") != result.category:
         reply += f"\n\n_{result.user_message}_"
     state["history"] = (state["history"] + [{"role": "user", "content": redact_sensitive(message)},
@@ -630,6 +718,12 @@ def system_note(state: dict, text: str) -> dict:
     """Append an assistant message produced by a non-chat action (upload, button)."""
     state["history"] = (state["history"] + [{"role": "assistant", "content": text}])[-MAX_HISTORY:]
     return state
+
+
+def _mark_no_model(state: dict) -> None:
+    """Buttons and uploads do not involve the model: do not leave the last chat turn's label on screen."""
+    if state.get("ai", {}).get("status") == "live":
+        state["ai"] = dict(state["ai"], understanding="none", reply="template")
 
 
 def _blank_notes() -> dict:
@@ -645,6 +739,7 @@ def after_change(state: dict, lead: list[str], before: dict, user_text: Optional
     if notes["effects"][len(lead):]:
         views, pending = refresh(state)
     reply = compose_reply(state, _empty(state["lang"]), notes, views, "", pending, before)
+    _mark_no_model(state)
     turn = ([{"role": "user", "content": user_text}] if user_text else []) + [{"role": "assistant", "content": reply}]
     state["history"] = (state["history"] + turn)[-MAX_HISTORY:]
     return state, reply
@@ -659,5 +754,6 @@ def handle_action(state: dict, action: str, label: str) -> tuple[dict, str]:
     notes = _blank_notes()
     notes["action"] = message
     reply = compose_reply(state, _empty(state["lang"]), notes, views, "", pending, before)
+    _mark_no_model(state)
     state["history"] = (state["history"] + [{"role": "user", "content": label}, {"role": "assistant", "content": reply}])[-MAX_HISTORY:]
     return state, reply

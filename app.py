@@ -104,7 +104,26 @@ def model_badge(state=None):
     model = escape(client.config.model)
     provider = escape(client.config.provider)
     if state and state.get("history") and ai.get("status") == "live":
-        label, detail, style = "Live AI", f"{model} via {provider} · answers grounded in official records", "live"
+        understanding, writer = ai.get("understanding", "model"), ai.get("reply", "template")
+        wrote = ("wrote this reply from official records" if writer == "model" else
+                 "reply kept as the official-records template" + {
+                     "template": "", "template:switched_off": " (AI wording is switched off)",
+                     "template:private_details": " (it contains your details, which are not sent for rewording)",
+                 }.get(writer, " (the model's wording changed or lost official details, so it was discarded)"
+                       if writer.split(":")[-1] in ("links_changed", "numbers_changed", "names_changed", "quotes_changed",
+                                                    "too_long", "empty", "sensitive")
+                       else " (the model did not respond for the wording)"))
+        if understanding == "none":
+            label, detail, style = "Live AI ready", f"{model} via {provider} · this reply came from a button or upload, not the model", "live"
+        elif understanding == "rules" and writer != "model":
+            label, detail, style = ("Offline rules used for this reply",
+                                    f"{model} answered but found nothing usable in your message · built-in language rules used", "preview")
+        elif understanding == "rules":
+            label, detail, style = ("Live AI (wording only)",
+                                    f"{model} via {provider} · built-in rules understood your message · {model} {wrote}", "live")
+        else:
+            helped = " with help from built-in rules" if understanding == "model+rules" else ""
+            label, detail, style = "Live AI", f"{model} via {provider} · understood your message{helped} · {wrote}", "live"
     elif state and state.get("history") and ai.get("status") == "degraded":
         reason = llm.USER_MESSAGES.get(ai.get("category"), llm.USER_MESSAGES["unknown"]).split(".")[0]
         label, detail, style = "Offline fallback", escape(reason) + " · using built-in language rules", "preview"

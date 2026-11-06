@@ -53,6 +53,7 @@ Open the URL Gradio prints. Without a token the app runs in **Offline mode** (bu
 export HF_TOKEN=hf_...            # PowerShell: $env:HF_TOKEN='hf_...'
 export HF_MODEL=Qwen/Qwen3.8-27B  # default
 export HF_PROVIDER=auto           # or a provider name that serves the model
+export QATARONE_AI_REPLIES=1      # default; 0 = the model only understands messages, replies stay templates
 python scripts/live_smoke.py      # health check + 3 real extraction calls, safe diagnostics only
 python app.py
 ```
