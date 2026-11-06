@@ -1,12 +1,35 @@
-"""QatarOne's Gradio interface for source-backed service journeys."""
-from html import escape
+"""QatarOne's Gradio interface: one assistant that plans, reads documents, prefills forms and tracks progress.
+
+Every callback follows the same shape: change the session state through the backend modules, persist it,
+and re-render ALL panels from that state (``render``). The plan, the next-step buttons, the form and the
+progress report therefore always agree with what the journey engine and the execution engine computed.
+"""
+from __future__ import annotations
+
+import logging
 import os
+import threading
+
+os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")   # no usage telemetry from a tool that handles personal documents
+from copy import deepcopy
+from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import gradio as gr
-from agent import process_message
-from workflows import make_plan, new_state
+
+import conversation
+import documents
+import execution
+import facts as F
+import forms
+import journey
+import llm
+import report
+import storage
+
+logging.basicConfig(level=os.getenv("QATARONE_LOG_LEVEL", "INFO"), format="%(asctime)s %(name)s %(levelname)s %(message)s")
+log = logging.getLogger("qatarone.app")
 
 ASSETS = Path(__file__).parent / "assets"
 CUSTOM_CSS = (ASSETS / "qatar.css").read_text(encoding="utf-8")
@@ -35,8 +58,8 @@ HERO = """
   <div class="hero-copy">
     <div class="eyebrow"><span></span> A LITTLE GUIDANCE. A LOT MORE CLARITY.</div>
     <h1>Life in Qatar.<br><em>A little simpler.</em></h1>
-    <p>Moving home or navigating healthcare? Turn your next step<br class="desktop-break">
-       into a clear plan, with official sources along the way.</p>
+    <p>Renewing a QID, moving home or starting a business? Say it in your own words<br class="desktop-break">
+       and get one ordered plan, backed by official sources.</p>
     <div class="hero-foot"><span class="hero-line"></span><span lang="ar" dir="rtl">أهلاً بك</span><span>Welcome. Let’s find your way.</span></div>
   </div>
   <div class="hero-art">
@@ -48,119 +71,486 @@ HERO = """
 """.replace("SKYLINE_PLACEHOLDER", SKYLINE)
 CHAT_EMPTY = """
 <div class="chat-empty"><span class="chat-emblem" aria-hidden="true">✦</span>
-<h3>A good place to start.</h3><p>Tell me what’s changing in your life.<br>I’ll help you work out the next steps.</p>
-<span class="chat-example">“I’m moving to a rented apartment in Lusail.”</span></div>
+<h3>What do you need to get done?</h3><p>One request or several at once, in English or Arabic.</p>
+<span class="chat-example">“I need to renew my QID and health card.”</span></div>
 """
+SCENARIOS = [
+    ("01   Renew QID + health card  ↗", "I need to renew my QID and health card."),
+    ("02   Moving home  ↗", "I'm moving to a new rented apartment in Lusail."),
+    ("03   New job in Qatar  ↗", "I'm relocating to Qatar for work."),
+    ("04   Start a business  ↗", "I want to register a new business."),
+]
+N_BUTTONS = 4
+STATUS_CLASS = {"done": "done", "ready": "ready", "in_progress": "ready", "waiting_you": "you", "after": "later",
+                "blocked": "hold", "needs_info": "ask"}
+_HEALTH: dict = {}
 
 
-def model_badge(status=None):
-    if status == "live":
-        label, detail, style = "Live Hugging Face AI", "Connected · guidance grounded in curated sources", "live"
-    elif status == "error":
-        label, detail, style = "Preview mode", "AI connection unavailable · using simple rules", "preview"
-    elif status is None and os.getenv("HF_TOKEN"):
-        label, detail, style = "AI ready to connect", "Connection checked when you send a message", "ready"
-    else:
-        label, detail, style = "Preview mode", "Rule-based guidance · live AI is not connected", "preview"
-    return f'<div class="model-badge {style}" role="status"><span class="status-dot"></span><strong>{label}</strong><span>{detail}</span></div>'
-
-
-def source_link(url, label):
-    """Keep card links safe even if a future source record is malformed."""
-    parsed = urlsplit(url)
+# --------------------------------------------------------------------------- rendering
+def safe_link(url, label):
+    """Only https links to a real host are rendered as links."""
+    try:
+        parsed = urlsplit(url or "")
+    except ValueError:
+        return ""
     if parsed.scheme != "https" or not parsed.netloc:
-        return escape(label)
+        return ""
     return f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(label)} <span aria-hidden="true">↗</span></a>'
 
 
-def render_plan(state, checked=None):
-    steps = make_plan(state or new_state())
-    if not steps:
+def model_badge(state=None):
+    ai = (state or {}).get("ai") or {}
+    client = llm.get_client()
+    model = escape(client.config.model)
+    provider = escape(client.config.provider)
+    if state and state.get("history") and ai.get("status") == "live":
+        label, detail, style = "Live AI", f"{model} via {provider} · answers grounded in official records", "live"
+    elif state and state.get("history") and ai.get("status") == "degraded":
+        reason = llm.USER_MESSAGES.get(ai.get("category"), llm.USER_MESSAGES["unknown"]).split(".")[0]
+        label, detail, style = "Offline fallback", escape(reason) + " · using built-in language rules", "preview"
+    elif not client.configured:
+        label, detail, style = "Offline mode", "Built-in language rules · live AI is not configured", "preview"
+    elif _HEALTH.get("status") == "live":
+        label, detail, style = "Live AI ready", f"{model} via {provider}", "live"
+    elif _HEALTH.get("status") == "degraded":
+        reason = llm.USER_MESSAGES.get(_HEALTH.get("category"), llm.USER_MESSAGES["unknown"]).split(".")[0]
+        label, detail, style = "Offline fallback", escape(reason), "preview"
+    else:
+        label, detail, style = "AI ready to connect", f"{model} via {provider} · checked on your first message", "ready"
+    return f'<div class="model-badge {style}" role="status"><span class="status-dot"></span><strong>{label}</strong><span>{detail}</span></div>'
+
+
+def _tracker(record):
+    if not record.get("steps"):
+        return ""
+    dots = []
+    for step in record["steps"]:
+        cls = {"done": "d", "failed": "f", "waiting": "w"}.get(step["status"], "")
+        tag = " (practice)" if step.get("mode") == "simulated" else ""
+        dots.append(f'<li class="{cls}" title="{escape(step.get("evidence") or "")}">{escape(step["label"])}{tag}</li>')
+    return f'<ol class="tracker">{"".join(dots)}</ol>'
+
+
+def _task_card(index, view, state, current_id):
+    d = view["detail"]
+    status = view["status"]
+    label = journey.STATUS_LABEL[status]
+    if status == "done":
+        label = {"user_reported": "Done · your report", "already_done": "Already done", "externally_verified": "Done · confirmed"}.get(view["completion"], "Done")
+    why = ""
+    if status == "after" and view["after"]:
+        why = "Comes after: " + ", ".join(view["after"][:2])
+    elif status == "blocked" and view["blockers"]:
+        item = view["blockers"][0]
+        quote = next((s for s in item["sources"] if s.get("quote")), None)
+        why = escape(item["text"].split(": ", 1)[-1])
+        if quote:
+            why += f'<span class="quote">“{escape(quote["quote"].strip())}” {safe_link(quote["url"], "source")}</span>'
+    elif status == "needs_info":
+        why = escape(" ".join(F.question_for(f) for item in view["needs"] for f in item["fact_ids"][:2]))
+    elif view["id"] == current_id:
+        point = execution.current(state, [view])
+        why = "Next: " + escape(point["step"]["label"]) if point else ""
+    why = f'<p class="why">{why if status == "blocked" else escape(why) if status == "after" else why}</p>' if why else ""
+    body = []
+    if d["summary"]:
+        body.append(f"<p>{escape(d['summary'][:320])}</p>")
+    if d["steps"]:
+        body.append("<h4>How to apply (official page)</h4><ol>" + "".join(f"<li>{escape(s)}</li>" for s in d["steps"][:6]) + "</ol>")
+    if d["documents"]:
+        have = documents.confirmed_types(state)
+        items = []
+        for text in d["documents"]:
+            kinds = F.doc_types_in(text)
+            mark = ' <span class="ok">on file ✓</span>' if kinds and all(k in have for k in kinds) else ""
+            items.append(f"<li>{escape(text)}{mark}</li>")
+        body.append("<h4>Documents listed</h4><ul>" + "".join(items) + "</ul>")
+    if d["other_requirements"]:
+        body.append("<h4>Also stated</h4><ul>" + "".join(f"<li>{escape(t)}</li>" for t in d["other_requirements"][:4]) + "</ul>")
+    if d["fees"]:
+        body.append(f"<h4>Fees</h4><p>{escape(d['fees'])}</p>")
+    if d["processing_time"]:
+        body.append(f"<h4>Processing time</h4><p>{escape(d['processing_time'])}</p>")
+    for item in view["advisories"][:2]:
+        body.append(f'<p class="advisory">Worth knowing: {escape(item["text"])}</p>')
+    if d["unknown"]:
+        body.append('<p class="unknown">Not published on the official page: ' + escape(", ".join(u.replace("_", " ") for u in d["unknown"])) + ".</p>")
+    for caveat in d["caveats"]:
+        body.append(f'<p class="unknown">{escape(caveat)}</p>')
+    links = " ".join(x for x in (safe_link(d["page_url"], "Official page"),
+                                 safe_link(d["apply_url"], "Apply") if d["apply_url"] != d["page_url"] else "") if x)
+    goal = f'<span class="goal-chip">{escape(view["goals"][0])}</span>' if view["goals"] else ""
+    return (f'<article class="task-card {STATUS_CLASS[status]}{" current" if view["id"] == current_id else ""}">'
+            f'<div class="step-top"><span class="step-number">{"✓" if status == "done" else f"{index:02}"}</span>'
+            f'<span class="agency">{escape(d["provider"] or "")}</span><span class="chip {STATUS_CLASS[status]}">{escape(label)}</span></div>'
+            f'<h3>{escape(view["title"])}</h3>{goal}{why}{_tracker(view["execution"])}'
+            f'<details><summary>Official details and sources</summary>{"".join(body)}'
+            f'<div class="step-links">{links}</div><p class="verify">{escape(journey.verification_label(d))}'
+            f'{" · checked " + escape(d["verified_on"]) if d.get("verified_on") else ""}</p></details></article>')
+
+
+def render_plan(state, views):
+    goals = (state or {}).get("goals", [])
+    if not goals:
         return """<div class="plan-empty"><div class="empty-orbit" aria-hidden="true">✓</div>
-        <h3>Your next steps, all in one place.</h3><p>Start a conversation and your personal checklist will appear here.</p>
-        <div class="how-it-works"><div><b>01</b><span>Share your situation</span></div>
-        <div><b>02</b><span>Answer a few simple questions</span></div>
-        <div><b>03</b><span>Follow your source-backed plan</span></div></div>
-        <div class="source-note">MOI &nbsp; · &nbsp; KAHRAMAA &nbsp; · &nbsp; PHCC<br><span>Guidance linked to official agency sources</span></div></div>"""
-    completed = set(checked or [])
-    count = sum(step["title"] in completed for step in steps)
-    percent = round(100 * count / len(steps))
-    result = [f'<div class="plan-progress"><div><strong>{count} of {len(steps)} steps completed</strong><span>{percent}%</span></div>'
-              f'<progress value="{count}" max="{len(steps)}" aria-label="Checklist completion">{percent}%</progress></div>']
-    for index, step in enumerate(steps, 1):
-        done = step["title"] in completed
-        status = "Completed" if done else step["status"]
-        style = "done" if done else "optional" if status == "Optional" else ""
-        result.append(
-            f'<article class="step-card {style}"><div class="step-top"><span class="step-number">{"✓" if done else f"{index:02}"}</span>'
-            f'<span class="agency">{escape(step["agency"])}</span><span class="step-status">{escape(status)}</span></div>'
-            f'<h3>{escape(step["title"])}</h3><p>{escape(step["detail"])}</p>'
-            f'<div class="step-links">{source_link(step["url"], "Official service")}{source_link(step["source_url"], "View source")}</div></article>'
-        )
-    result.append('<p class="plan-footnote">A guide to your next steps, not submitted transactions. Check current requirements with each agency.</p>')
-    return "".join(result)
+        <h3>Your plan appears here.</h3><p>Tell me what you need and I'll put the official steps in the right order.</p>
+        <div class="how-it-works"><div><b>01</b><span>Say what you need, one thing or several</span></div>
+        <div><b>02</b><span>Answer only what changes your plan</span></div>
+        <div><b>03</b><span>Upload documents, review the prefilled form, follow each step</span></div></div>
+        <div class="source-note">MOI &nbsp; · &nbsp; MOPH &nbsp; · &nbsp; KAHRAMAA &nbsp; · &nbsp; MOCI<br><span>Every step links to its official page</span></div></div>"""
+    p = execution.progress(state, views)
+    percent = round(100 * p["completed"] / p["total"]) if p["total"] else 0
+    out = [f'<div class="plan-progress"><div><strong>{p["completed"]} of {p["total"]} steps completed</strong><span>{percent}%</span></div>'
+           f'<progress value="{p["completed"]}" max="{max(p["total"], 1)}" aria-label="Plan completion">{percent}%</progress></div>']
+    point = execution.current(state, views)
+    current_id = point["task"]["id"] if point else None
+    for goal in goals:
+        if goal.get("status") == "ambiguous":
+            out.append(f'<article class="task-card ask"><div class="step-top"><span class="agency">Waiting for your choice</span></div>'
+                       f'<h3>{escape(" / ".join(o["label"] for o in goal["options"][:4]))}</h3></article>')
+        elif goal.get("status") == "listing_only":
+            out.append(f'<article class="task-card hold"><div class="step-top"><span class="agency">Catalogue listing only</span></div>'
+                       f'<h3>{escape(goal["label"])}</h3><p class="why">No current official page describes this procedure, so there are no verified steps to show.</p></article>')
+    for index, view in enumerate(views, 1):
+        out.append(_task_card(index, view, state, current_id))
+    out.append('<p class="plan-footnote">A guide, not a submission. QatarOne never logs in to Metrash, sends applications or takes payments.</p>')
+    return "".join(out)
 
 
-def respond(message, history, state, checked):
-    history = history or []
-    state = state or new_state()
-    checked = checked or []
-    if not message or not message.strip():
-        return history, state, gr.update(), gr.update(), "", gr.update()
-    answer, _, titles, next_state, status = process_message(message, state)
-    history = history + [
-        {"role": "user", "content": escape(message)},
-        {"role": "assistant", "content": answer},
+def render_docs(state):
+    docs = (state or {}).get("documents", [])
+    if not docs:
+        return ('<div class="docs-empty"><p>Upload a document and I\'ll read the details, flag anything unclear and use them to check '
+                'readiness and prefill forms.</p><p class="hint">Text files and PDFs with a text layer are read automatically. '
+                'Try the synthetic samples in <code>data/samples/</code>. Files stay on this server and are never sent to the AI model.</p></div>')
+    rows = []
+    for doc in docs:
+        state_label = {"confirmed": "Confirmed by you", "needs_review": "Needs your review", "unreadable": "Could not be read",
+                       "unrecognised": "Not recognised"}.get(doc["status"], doc["status"])
+        cls = "done" if doc["status"] == "confirmed" else "ask" if doc["status"] == "needs_review" else "hold"
+        flags = [f for f in doc.get("fields", []) if f["flag"] and f["value"]]
+        note = escape(doc.get("problem") or (flags[0]["label"] + ": " + flags[0]["flag"] if flags else ""))
+        rows.append(f'<li><span class="chip {cls}">{state_label}</span><b>{escape(doc["type_label"])}</b>'
+                    f'<span class="file">{escape(doc["filename"])}</span>{f"<em>{note}</em>" if note else ""}</li>')
+    return f'<ul class="doc-list">{"".join(rows)}</ul>'
+
+
+def render_progress(state, views):
+    if not (state or {}).get("goals"):
+        return '<div class="docs-empty"><p>Your progress and a downloadable report will appear here once you have a plan.</p></div>'
+    p = execution.progress(state, views)
+    tiles = [("Completed (your report)", p["user_reported"] + p["already_done"]), ("Confirmed by an agency", p["externally_verified"]),
+             ("Practice run only", p["simulated"]), ("Still pending", p["pending"])]
+    events = "".join(f'<li><time>{escape(e["at"][11:16])}</time><span class="chip {"done" if e["kind"] in ("user_reported", "auto", "user_approved") else "ask"}">'
+                     f'{escape(e["kind"].replace("_", " "))}</span>{escape(e["text"])}</li>' for e in reversed(state.get("events", [])[-12:]))
+    return ('<div class="progress-tiles">' + "".join(f"<div><b>{n}</b><span>{escape(t)}</span></div>" for t, n in tiles) + "</div>"
+            '<p class="hint">“Confirmed by an agency” stays at 0: QatarOne has no connection to government systems, so it only records what you report.</p>'
+            + (f'<h4 class="log-title">Recent activity</h4><ul class="event-log">{events}</ul>' if events else ""))
+
+
+def buttons_for(state, views):
+    """Up to four context buttons: answers to the pending question, or the current checkpoint's actions."""
+    pending = (state or {}).get("pending") or {}
+    if pending.get("kind") == "choice":
+        goal = next((g for g in state["goals"] if g["id"] == pending["goal_id"]), None)
+        return [{"label": o["label"][:48], "kind": "say", "value": str(i)} for i, o in enumerate((goal or {}).get("options", [])[:N_BUTTONS], 1)]
+    if pending.get("kind") == "facts":
+        facts = pending["fact_ids"]
+        if facts == ["kb.has_valid_qid"]:
+            return [{"label": "Still valid", "kind": "say", "value": "It is still valid"}, {"label": "Expired", "kind": "say", "value": "It has expired"},
+                    {"label": "Not sure", "kind": "say", "value": "I'm not sure"}]
+        if len(facts) == 1:
+            return [{"label": "Yes", "kind": "say", "value": "Yes"}, {"label": "No", "kind": "say", "value": "No"},
+                    {"label": "Not sure", "kind": "say", "value": "I'm not sure"}]
+        return [{"label": "Yes to both", "kind": "say", "value": "Yes"}, {"label": "No to both", "kind": "say", "value": "No"},
+                {"label": "Not sure", "kind": "say", "value": "I'm not sure"}]
+    if pending.get("kind") == "checkpoint":
+        point = execution.current(state, views)
+        if point:
+            return [{"label": label, "kind": "act", "value": action} for action, label in point["actions"][:N_BUTTONS]]
+    return []
+
+
+def _form_choices(state):
+    return [(instance["title"].replace("Practice form: ", ""), sid) for sid, instance in (state or {}).get("forms", {}).items()]
+
+
+def render(state, message_value="", files=None):
+    """Recompute every panel from the session state. Order matches ``OUTPUTS``."""
+    state = state or conversation.new_state()
+    views = journey.task_views(state) if state.get("goals") else []
+    buttons = buttons_for(state, views)
+    state.setdefault("ui", {})["buttons"] = buttons
+    button_updates = [gr.update(value=buttons[i]["label"], visible=True) if i < len(buttons) else gr.update(visible=False)
+                      for i in range(N_BUTTONS)]
+    ui = state["ui"]
+    review = next((d for d in state.get("documents", []) if d["id"] == ui.get("review_doc") and d["status"] in ("needs_review", "unreadable")), None)
+    if review is None:
+        review = next((d for d in state.get("documents", []) if d["status"] == "needs_review"
+                       or (d["status"] == "unreadable" and d.get("fields"))), None)
+    ui["review_doc"] = review["id"] if review else None
+    choices = _form_choices(state)
+    point = execution.current(state, views)
+    selected = ui.get("form") if ui.get("form") in state.get("forms", {}) else None
+    if point and point["task"]["id"] in state.get("forms", {}) and (selected is None or point["step"]["id"] in ("review", "practice_submit")):
+        selected = point["task"]["id"]
+    if selected is None and choices:
+        selected = choices[0][1]
+    ui["form"] = selected
+    instance = state.get("forms", {}).get(selected) if selected else None
+    saved = storage.save_journey(state) if (state.get("goals") or state.get("documents")) else False
+    return [
+        state,
+        state["journey_key"] if saved else gr.update(),
+        state.get("history", []),
+        model_badge(state),
+        render_plan(state, views),
+        *button_updates,
+        message_value,
+        render_docs(state),
+        gr.update(visible=review is not None),
+        (f"**Check what I read from your {review['type_label']}** ({escape(review['filename'])}). Fix anything that's wrong, then confirm."
+         + (f"\n\n_{review['problem']}_" if review.get("problem") else "")) if review else "",
+        documents.review_rows(review) if review else [],
+        gr.update(choices=choices, value=selected, visible=bool(choices)),
+        gr.update(value=forms.rows(instance) if instance else [], visible=instance is not None),
+        forms.render_html(instance) if instance else '<div class="docs-empty"><p>When a step in your plan has a practice form, I\'ll prefill it here from your confirmed documents.</p></div>',
+        render_progress(state, views),
+        state["journey_key"] if saved else "",
+        files,
     ]
-    current_checks = [value for value in checked if value in titles] if state.get("intent") == next_state.get("intent") else []
-    return history, next_state, render_plan(next_state, current_checks), gr.update(choices=titles, value=current_checks, visible=bool(titles)), "", model_badge(status)
 
 
-def reset():
-    return [], new_state(), render_plan(new_state()), gr.update(choices=[], value=[], visible=False), "", model_badge()
+# --------------------------------------------------------------------------- callbacks
+def on_load(saved_key):
+    state = storage.load_journey(saved_key) if saved_key else None
+    if state:
+        conversation.refresh(state)          # recompute from persisted goals/facts/completions
+        log.info("journey_restored tasks=%s", len(journey.journey_service_ids(state)))
+    return render(state or conversation.new_state())
 
 
-def start_journey(prompt):
-    """Scenario cards begin a fresh journey, including repeated intents."""
-    return respond(prompt, [], new_state(), [])
+def respond(message, state):
+    if not message or not message.strip():
+        return render(state)
+    state, _ = conversation.handle_message(state, message)
+    return render(state)
 
 
-SCENARIOS = [
-    ("01   Moving home  ↗", "I'm moving into a rented apartment in Lusail. What services should I update?"),
-    ("02   Getting a health card  ↗", "I want to apply for a new PHCC health card."),
-    ("03   Changing health center  ↗", "I want to change my PHCC health center."),
-]
+def press(index, state):
+    buttons = ((state or {}).get("ui") or {}).get("buttons") or []
+    if index >= len(buttons):
+        return render(state)
+    button = buttons[index]
+    if button["kind"] == "say":
+        state, _ = conversation.handle_message(state, button["value"])
+    else:
+        state, _ = conversation.handle_action(state, button["value"], button["label"])
+    return render(state)
 
 
+def reset(state):
+    if state and storage.valid_key(state.get("journey_key")):
+        storage.delete_journey(state["journey_key"])
+    fresh = conversation.new_state()
+    out = render(fresh)
+    out[1] = ""                               # forget the browser's resume key
+    return out
+
+
+def start_journey(prompt, state):
+    if state and storage.valid_key(state.get("journey_key")):
+        storage.delete_journey(state["journey_key"])
+    return respond(prompt, conversation.new_state())
+
+
+def on_upload(files, state):
+    state = deepcopy(state) if state else conversation.new_state()
+    paths = files if isinstance(files, list) else [files] if files else []
+    if not paths:
+        return render(state)
+    before = {v["id"]: v["status"] for v in journey.task_views(state)} if state["goals"] else {}
+    lead = []
+    for path in paths[:5]:
+        doc = documents.ingest(str(path))
+        state["documents"].append(doc)
+        if doc["status"] == "unrecognised":
+            lead.append(f"I couldn't tell what kind of document “{doc['filename']}” is, so I haven't used it.")
+        elif doc["status"] == "unreadable":
+            lead.append(f"I couldn't read “{doc['filename']}”: {doc['problem']} " + ("You can type the details into the review table instead."
+                                                                                      if doc["fields"] else ""))
+        else:
+            flagged = [f for f in doc["fields"] if f["flag"]]
+            found = sum(1 for f in doc["fields"] if f["value"])
+            lead.append(f"I read your {doc['type_label']} ({found} of {len(doc['fields'])} details)"
+                        + (f"; {len(flagged)} need{'s' if len(flagged) == 1 else ''} a look" if flagged else "")
+                        + ". Please check them in the Documents tab and confirm.")
+    state["documents"] = state["documents"][-12:]
+    state, _ = conversation.after_change(state, lead, before, user_text="Uploaded " + ", ".join(Path(str(p)).name for p in paths[:5]))
+    return render(state, files=None)
+
+
+def confirm_document(table, state):
+    state = deepcopy(state) if state else conversation.new_state()
+    doc = next((d for d in state["documents"] if d["id"] == state.get("ui", {}).get("review_doc")), None)
+    if doc is None:
+        return render(state)
+    before = {v["id"]: v["status"] for v in journey.task_views(state)} if state["goals"] else {}
+    rows = table.values.tolist() if hasattr(table, "values") else table
+    documents.apply_edits(doc, rows)
+    notes = documents.confirm(state, doc)
+    lead = [f"Thanks, your {doc['type_label']} details are confirmed."] + notes
+    state, _ = conversation.after_change(state, lead, before, user_text=f"Confirmed {doc['type_label']} details")
+    return render(state)
+
+
+def discard_document(state):
+    state = deepcopy(state) if state else conversation.new_state()
+    doc_id = state.get("ui", {}).get("review_doc")
+    state["documents"] = [d for d in state["documents"] if d["id"] != doc_id]
+    return render(state)
+
+
+def pick_form(choice, state):
+    state = deepcopy(state) if state else conversation.new_state()
+    state.setdefault("ui", {})["form"] = choice
+    return render(state)
+
+
+def save_form(table, choice, state):
+    state = deepcopy(state) if state else conversation.new_state()
+    instance = state.get("forms", {}).get(choice)
+    if instance is None:
+        return render(state)
+    before = {v["id"]: v["status"] for v in journey.task_views(state)}
+    rows = table.values.tolist() if hasattr(table, "values") else table
+    forms.apply_edits(instance, rows)
+    issues = forms.problems(instance)
+    lead = ["Saved your changes to the form." + ("" if issues else " It's complete now.")]
+    state["last_prompt"] = None
+    state, _ = conversation.after_change(state, lead, before)
+    return render(state)
+
+
+def export_form(choice, state):
+    instance = (state or {}).get("forms", {}).get(choice)
+    if instance is None:
+        return gr.update(visible=False)
+    return gr.update(value=forms.export(instance), visible=True)
+
+
+def download_report(state):
+    if not state or not (state.get("goals") or state.get("documents")):
+        return gr.update(visible=False)
+    return gr.update(value=report.write_report(state), visible=True)
+
+
+def resume(code, state):
+    loaded = storage.load_journey((code or "").strip())
+    if not loaded:
+        gr.Warning("That resume code doesn't match a saved journey on this server.")
+        return render(state)
+    conversation.refresh(loaded)
+    return render(loaded)
+
+
+def _startup_health():
+    try:                                      # load the knowledge base + journey catalog before the first message
+        journey.planner()
+        import matching
+        matching.search("renew driving license")
+        log.info("knowledge_base_ready services=%s", len(journey.planner().provider.services))
+    except Exception:
+        log.exception("knowledge_base_warmup_failed")
+    client = llm.get_client()
+    if not client.configured:
+        log.info("llm_health status=offline reason=no_token model=%s provider=%s", client.config.model, client.config.provider)
+        return
+    result = client.health_check()
+    _HEALTH.update(result.public())
+    log.info("llm_health status=%s category=%s latency_ms=%s model=%s provider=%s", result.status, result.category,
+             result.latency_ms, result.model, result.provider)
+
+
+# --------------------------------------------------------------------------- layout
 with gr.Blocks(title="QatarOne | Your everyday guide to Qatar") as demo:
     gr.HTML(HEADER, elem_id="site-header")
     gr.HTML(HERO, elem_id="hero")
-    gr.HTML('<div class="section-intro"><div><span class="eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</span><h2>A new chapter starts with one step.</h2></div><span>Choose a journey, or tell us your own situation below.</span></div>')
+    gr.HTML('<div class="section-intro"><div><span class="eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</span><h2>Pick a starting point, or just type below.</h2></div><span>You can ask for several things in one message.</span></div>')
     with gr.Row(elem_id="journey-cards"):
         scenario_buttons = [gr.Button(label, elem_classes=["journey-card"]) for label, _ in SCENARIOS]
-    state = gr.State(new_state())
+    state = gr.State(None)
+    browser = gr.BrowserState("", storage_key="qatarone_journey_key")
     with gr.Row(elem_id="workspace", equal_height=False):
         with gr.Column(scale=6, min_width=320, elem_id="conversation-panel"):
-            gr.HTML('<div class="panel-heading"><div><span class="panel-icon" aria-hidden="true">✦</span><h2>Let’s talk it through</h2></div><span class="panel-kicker">YOUR PERSONAL GUIDE</span></div>')
+            gr.HTML('<div class="panel-heading"><div><span class="panel-icon" aria-hidden="true">✦</span><h2>Your assistant</h2></div><span class="panel-kicker">ASK · ANSWER · APPROVE</span></div>')
             mode = gr.HTML(model_badge(), elem_id="model-status")
-            chatbot = gr.Chatbot(label="Conversation", show_label=False, height=340, placeholder=CHAT_EMPTY, sanitize_html=True, allow_tags=False, buttons=[], elem_id="conversation")
-            message = gr.Textbox(label="Your message", show_label=False, placeholder="Tell me what you’d like help with…", lines=2, max_lines=5, elem_id="message-input")
+            chatbot = gr.Chatbot(label="Conversation", show_label=False, height=420, placeholder=CHAT_EMPTY, sanitize_html=True,
+                                 allow_tags=False, buttons=[], elem_id="conversation")
+            with gr.Row(elem_id="quick-replies"):
+                quick = [gr.Button("", visible=False, size="sm", variant="primary" if i == 0 else "secondary", elem_classes=["quick-reply"])
+                         for i in range(N_BUTTONS)]
+            message = gr.Textbox(label="Your message", show_label=False, placeholder="Tell me what you need, or answer the question above…",
+                                 lines=2, max_lines=5, elem_id="message-input")
             with gr.Row(elem_id="conversation-actions"):
                 clear = gr.Button("Start a new journey", variant="secondary", size="sm", elem_id="reset-button")
-                send = gr.Button("Build my plan  →", variant="primary", elem_id="send-button")
-            gr.HTML('<p class="privacy-note"><span aria-hidden="true">◇</span> A little context is enough. Please leave out IDs, passwords and private documents.</p>')
+                send = gr.Button("Send  →", variant="primary", elem_id="send-button")
+            gr.HTML('<p class="privacy-note"><span aria-hidden="true">◇</span> ID numbers you type are masked before anything is stored or sent to the AI model. Never share passwords or OTPs.</p>')
         with gr.Column(scale=5, min_width=320, elem_id="plan-panel"):
-            gr.HTML('<div class="panel-heading"><div><span class="panel-icon" aria-hidden="true">☷</span><h2>Your action plan</h2></div><span class="panel-kicker">ONE STEP AT A TIME</span></div>')
-            plan = gr.HTML(render_plan(new_state()), elem_id="action-plan")
-            checkboxes = gr.CheckboxGroup(label="Mark your completed steps", choices=[], value=[], visible=False, elem_id="progress-checklist")
-    gr.HTML('<footer class="site-footer"><div><strong>QatarOne</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login or transaction submission.</p><span class="footer-arabic" lang="ar" dir="rtl">خطوتك القادمة، أوضح</span></footer>')
-    outputs = [chatbot, state, plan, checkboxes, message, mode]
-    send.click(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs)
-    message.submit(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs)
-    clear.click(reset, outputs=outputs)
-    checkboxes.change(render_plan, inputs=[state, checkboxes], outputs=plan, show_progress="hidden")
+            with gr.Tabs(elem_id="side-tabs"):
+                with gr.Tab("Your plan"):
+                    plan = gr.HTML(render_plan(None, []), elem_id="action-plan")
+                with gr.Tab("Documents"):
+                    docs_html = gr.HTML(render_docs(None), elem_id="doc-status")
+                    upload = gr.File(label="Upload documents", file_count="multiple", type="filepath", elem_id="doc-upload",
+                                     file_types=[".txt", ".md", ".json", ".csv", ".pdf", ".png", ".jpg", ".jpeg"])
+                    with gr.Group(visible=False, elem_id="review-box") as review_box:
+                        review_title = gr.Markdown("")
+                        review_table = gr.Dataframe(headers=["Detail", "Value (editable)", "Confidence", "Note", "Found in"], datatype="str",
+                                                    type="array", column_count=5, interactive=True, wrap=True, elem_id="review-table")
+                        with gr.Row():
+                            discard = gr.Button("Discard this document", size="sm", variant="secondary")
+                            confirm = gr.Button("Confirm these details", size="sm", variant="primary")
+                with gr.Tab("Form"):
+                    form_choice = gr.Dropdown(label="Practice form", choices=[], visible=False, interactive=True)
+                    form_table = gr.Dataframe(headers=["Field (* required)", "Value (editable)", "Filled from"], datatype="str", type="array",
+                                              column_count=3, interactive=True, wrap=True, visible=False, elem_id="form-table")
+                    with gr.Row():
+                        save = gr.Button("Save my changes", size="sm", variant="primary")
+                        export = gr.Button("Export form (HTML + JSON)", size="sm", variant="secondary")
+                    form_html = gr.HTML("", elem_id="form-preview")
+                    form_files = gr.File(label="Exported practice form", visible=False, interactive=False)
+                with gr.Tab("Progress"):
+                    progress_html = gr.HTML(render_progress(None, []), elem_id="progress-panel")
+                    report_button = gr.Button("Download progress report", size="sm", variant="primary")
+                    report_file = gr.File(label="Progress report", visible=False, interactive=False)
+                    resume_code = gr.Textbox(label="Your resume code (keep it private)", interactive=False, elem_id="resume-code")
+                    with gr.Row():
+                        resume_input = gr.Textbox(label="Have a resume code?", placeholder="Paste it here", scale=3)
+                        resume_button = gr.Button("Resume", size="sm", scale=1)
+    gr.HTML('<footer class="site-footer"><div><strong>QatarOne</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login, no transaction submission, no payments.</p><span class="footer-arabic" lang="ar" dir="rtl">خطوتك القادمة، أوضح</span></footer>')
+
+    OUTPUTS = [state, browser, chatbot, mode, plan, *quick, message, docs_html, review_box, review_title, review_table,
+               form_choice, form_table, form_html, progress_html, resume_code, upload]
+    demo.load(on_load, inputs=[browser], outputs=OUTPUTS)
+    send.click(respond, inputs=[message, state], outputs=OUTPUTS)
+    message.submit(respond, inputs=[message, state], outputs=OUTPUTS)
+    clear.click(reset, inputs=[state], outputs=OUTPUTS)
+    for i, button in enumerate(quick):
+        button.click(lambda s, i=i: press(i, s), inputs=[state], outputs=OUTPUTS)
     for button, (_, prompt) in zip(scenario_buttons, SCENARIOS):
-        button.click(lambda prompt=prompt: start_journey(prompt), outputs=outputs)
+        button.click(lambda s, prompt=prompt: start_journey(prompt, s), inputs=[state], outputs=OUTPUTS)
+    upload.upload(on_upload, inputs=[upload, state], outputs=OUTPUTS)
+    confirm.click(confirm_document, inputs=[review_table, state], outputs=OUTPUTS)
+    discard.click(discard_document, inputs=[state], outputs=OUTPUTS)
+    form_choice.input(pick_form, inputs=[form_choice, state], outputs=OUTPUTS)
+    save.click(save_form, inputs=[form_table, form_choice, state], outputs=OUTPUTS)
+    export.click(export_form, inputs=[form_choice, state], outputs=[form_files])
+    report_button.click(download_report, inputs=[state], outputs=[report_file])
+    resume_button.click(resume, inputs=[resume_input, state], outputs=OUTPUTS)
+
+if os.getenv("QATARONE_SKIP_HEALTH") != "1":
+    threading.Thread(target=_startup_health, daemon=True).start()
 
 if __name__ == "__main__":
     demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[],

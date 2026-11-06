@@ -15,6 +15,18 @@ from .models import (Condition, Dependency, DependencyType, FactDefinition, Serv
                      SourceReference, TaskDefinition, VerificationStatus)
 
 
+def _question(state):
+    """Conversational wording for a state; falls back to the dataset label."""
+    try:
+        from facts import _S
+        entry = _S.get(state.node_id.removeprefix("state:"))
+        if entry:
+            return entry[0]
+    except ImportError:  # the engine stays usable without the app-level wording module
+        pass
+    return "Please confirm: " + state.label_en + "?"
+
+
 GOALS = {
     "residency_setup": ["svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"],
     "housing_setup": ["svc.request-to-add-or-update-national-address-for-individuals",
@@ -80,15 +92,47 @@ def knowledge_catalog():
             intents=intents, source_ids=definition.source_ids, verification_status=definition.verification_status,
             metadata=definition.metadata))
     for state in kb.states.values():
-        bundle.facts.append(FactDefinition(id=state_fact(state.node_id), question="Please confirm: " + state.label_en + "?",
+        bundle.facts.append(FactDefinition(id=state_fact(state.node_id), question=_question(state),
                                            value_type="boolean", description=state.description))
     for sid in known_services:
         for dep in kb.get_dependencies(sid, as_models=True):
-            if dep.source_type.value != "state" or dep.source_node not in kb.states:
-                continue
             if dep.relationship.value not in ("required_prerequisite", "conditional_prerequisite"):
                 continue
             if not dep.evidence:
+                continue
+            if dep.source_type.value == "service":
+                # A reviewed, quoted "service A before service B" edge becomes a real task prerequisite,
+                # so A appears in the journey and B stays blocked until A is completed.
+                if dep.source_node not in known_services or dep.source_node == sid:
+                    continue
+                task_enforce = (dep.blocking and dep.verification_status.value == "reviewed"
+                                and dep.relationship.value == "required_prerequisite" and not dep.condition
+                                and all(e.quote and e.chunk_id in kb.chunks and e.quote in kb.chunks[e.chunk_id].text
+                                        for e in dep.evidence))
+                if not task_enforce:
+                    continue
+                task_sources = []
+                for i, evidence in enumerate(dep.evidence):
+                    chunk = kb.chunks.get(evidence.chunk_id)
+                    source = kb.sources.get(chunk.source_id) if chunk else None
+                    if not source:
+                        continue
+                    source_id = "kb.evidence." + sha256(f"{dep.dependency_id}:{i}".encode()).hexdigest()[:16]
+                    bundle.sources.append(SourceReference(
+                        id=source_id, title=source.title or "Official source", url=source.url,
+                        verification_status=VerificationStatus.VERIFIED, note=evidence.quote))
+                    task_sources.append(source_id)
+                if task_sources:
+                    bundle.dependencies.append(Dependency(
+                        id=dep.dependency_id, target_task_id=sid, type=DependencyType.TASK,
+                        prerequisite_task_ids=[dep.source_node], source_ids=task_sources,
+                        verification_status=VerificationStatus.VERIFIED, explanation=dep.explanation))
+                continue
+            if dep.source_type.value != "state" or dep.source_node not in kb.states:
+                continue
+            if sid in kb.states[dep.source_node].satisfied_by_service_ids:
+                # The service itself produces this state (renewing a QID "requires" a QID). Asking the
+                # user for it is circular, so it is neither a question nor a blocker.
                 continue
             # A quoted, reviewed edge alone is insufficient when the condition
             # is free text: it cannot safely be evaluated as a boolean.

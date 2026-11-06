@@ -1,4 +1,9 @@
-"""Minimal Hugging Face-powered intent extraction and grounded workflow routing."""
+"""LEGACY single-intent agent (three hardcoded intents).
+
+The Gradio app no longer uses this module: ``app.py`` talks to ``conversation.py`` (multi-intent,
+journey-engine backed, reliable model client in ``llm.py``). It is kept because ``journey_engine.integration``
+and the original tests import ``local_extract`` / ``process_message``. Do not build new features on it.
+"""
 import json
 import os
 import re
