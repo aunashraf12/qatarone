@@ -12,3 +12,6 @@ data/raw/hukoomi_pages.jsonl.gz
 data/raw/qatarone_hukoomi_pages*.jsonl
 data/reports/crawl_log.jsonl
 *.tmp
+
+# runtime state (SQLite journeys, browser secret)
+data/runtime/
