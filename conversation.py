@@ -29,6 +29,7 @@ import journey
 import llm
 import matching
 import storage
+import web_rag
 
 MAX_HISTORY = 80
 SUGGESTIONS = ("renewing a QID, health card or driving licence, vehicle registration, moving home, "
@@ -382,6 +383,8 @@ def _apply_mention(state: dict, mention: dict, notes: dict) -> None:
         options = [{"service_id": o["service_id"], "label": o["label"], "provider": o["provider"]} for o in resolved["options"]]
         state["goals"].append({"id": journey.new_goal_id(state), "label": query[:60], "status": "ambiguous", "options": options,
                                "origin": "user", "query": query[:120]})
+    elif _web_fallback(state, query, resolved, notes):
+        return
     elif resolved["status"] == "listing_only":
         if not any(g.get("listing_id") == resolved["service_id"] for g in state["goals"]):
             state["goals"].append({"id": journey.new_goal_id(state), "label": resolved["label"], "status": "listing_only",
@@ -393,6 +396,57 @@ def _apply_mention(state: dict, mention: dict, notes: dict) -> None:
             state["unsupported"] = (state["unsupported"] + [query[:80]])[-10:]
 
 
+def _add_web_goal(state: dict, detail: dict, notes: dict, query: str = "") -> None:
+    if any(g.get("status") == "web" and g["web"]["id"] == detail["id"] for g in state["goals"]):
+        notes["already"].append(detail["title"])
+        return
+    state["goals"].append({"id": journey.new_goal_id(state), "label": detail["title"], "status": "web", "web": detail,
+                           "origin": "user", "query": query[:120]})
+    notes["added"].append(detail["title"])
+    notes["web"].append(detail)
+
+
+def _web_fallback(state: dict, query: str, resolved: dict, notes: dict) -> bool:
+    """Local RAG was not enough: search official sources live. True when the plan was updated from them."""
+    if web_rag.assess(resolved)["sufficient"]:
+        return False
+    hints = []
+    if resolved.get("status") == "listing_only":
+        try:
+            hints = [journey.service_detail(resolved["service_id"]).get("page_url")]
+        except Exception:
+            hints = []
+    found = web_rag.lookup(query, [h for h in hints if h])
+    notes["web_status"] = found["status"]
+    if found["status"] != "found":
+        return False
+    results = found["results"]
+    top = results[0]
+    # The official index can find a page the local word-matching missed. If that page is one of the reviewed
+    # saved records, use the saved record (it carries reviewed prerequisites) and report any fee difference.
+    from knowledge_base.textutil import hukoomi_slug, service_id_from_slug
+    local_id = service_id_from_slug(hukoomi_slug(top["page_url"]) or "")
+    if len(results) == 1 or top["relevance"] > results[1]["relevance"]:
+        if matching.service_usable(local_id):
+            local = journey.service_detail(local_id)
+            if local_id in journey.journey_service_ids(state):
+                notes["already"].append(local["title"])
+                return True
+            state["goals"].append({"id": journey.new_goal_id(state), "label": local["title"], "status": "resolved",
+                                   "service_ids": [local_id], "origin": "user", "query": query[:120]})
+            notes["added"].append(local["title"])
+            live = web_rag.refresh(local)
+            notes["web_notes"] += [web_rag.conflict_sentence(c) for c in (live or {}).get("conflicts", [])]
+            return True
+        _add_web_goal(state, top, notes, query)
+        return True
+    options = [{"web": r, "label": r["title"], "provider": r["provider"]} for r in results[:3]]
+    state["goals"].append({"id": journey.new_goal_id(state), "label": query[:60], "status": "ambiguous", "options": options,
+                           "origin": "user", "query": query[:120]})
+    notes["web_options"] = True
+    return True
+
+
 def _choose(state: dict, index: int, notes: dict) -> None:
     pending = state.get("pending") or {}
     goal = next((g for g in state["goals"] if g["id"] == pending.get("goal_id")), None)
@@ -402,6 +456,8 @@ def _choose(state: dict, index: int, notes: dict) -> None:
     state["goals"].remove(goal)
     if option.get("catalog_id"):
         _add_catalog_goal(state, option["catalog_id"], notes)
+    elif option.get("web"):
+        _add_web_goal(state, option["web"], notes, goal.get("query", ""))
     else:
         state["goals"].append({"id": journey.new_goal_id(state), "label": option["label"], "status": "resolved",
                                "service_ids": [option["service_id"]], "origin": "user"})
@@ -421,8 +477,7 @@ def _apply_command(state: dict, command: str) -> Optional[str]:
 
 
 def update_context(state: dict, u: dict) -> dict:
-    notes: dict[str, Any] = {"added": [], "already": [], "switched": [], "removed": [], "unsupported": [], "listing_only": [],
-                             "corrected": [], "learned": [], "effects": [], "action": None, "unsure": False, "premises": []}
+    notes = _blank_notes()
     if u["language"] in ("en", "ar"):
         state["lang"] = u["language"]
     elif u["language"] == "mixed":
@@ -536,6 +591,22 @@ def answer_question(state: dict, topic: str, message: str, views: list[dict]) ->
     out = []
     for view in _targets(state, message, views):
         d = view["detail"]
+        lead, extra = "", ""
+        field = web_rag.TOPIC_FIELD.get(topic, "steps")
+        covered = d["documents"] or d["other_requirements"] if topic == "documents" else d.get(field)
+        if d.get("conflicts") and topic == "fees":
+            out.append(f"**{d['title']}**: " + " ".join(web_rag.conflict_sentence(c) for c in d["conflicts"]))
+            continue
+        if not covered and d.get("verification") != "web_live":
+            # Coverage gap: the saved record does not say. Check the service's own official page, live.
+            live = web_rag.refresh(d)
+            if live is not None:
+                if live.get(field):
+                    d = dict(d, **{field: live[field]}, page_url=live["page_url"])
+                    lead = f"my saved record doesn't include this, so I checked the official page (retrieved {live['verified_on']}): "
+                else:
+                    lead = f"I checked the official page as well (retrieved {live['verified_on']}); "
+                extra = "".join(" " + web_rag.conflict_sentence(c) for c in live.get("conflicts", []))
         if topic == "fees":
             body = d["fees"] or "the official page does not publish a fee, so I can't quote one."
         elif topic == "time":
@@ -545,7 +616,7 @@ def answer_question(state: dict, topic: str, message: str, views: list[dict]) ->
             body = ("; ".join(items[:6]) + ".") if items else "the official page does not list required documents."
         else:
             body = (" ".join(f"{i}. {s}" for i, s in enumerate(d["steps"][:5], 1))) if d["steps"] else "the official page does not publish step-by-step instructions."
-        out.append(f"**{d['title']}**: {body}{_link(d)}")
+        out.append(f"**{d['title']}**: {lead}{body}{_link(d)}{extra}")
     return "\n\n".join(out)
 
 
@@ -601,7 +672,8 @@ def _overview(view: dict, lang: str, brief: bool = False) -> str:
     if d.get("channels"):
         bits.append(f"You apply through {' or '.join(d['channels'][:2])}.")
     if d.get("fees"):
-        bits.append(f"Official fee: {d['fees'].rstrip('.')}.")
+        bits.append(d["fees"] if d["fees"].startswith("The official page") else f"Official fee: {d['fees'].rstrip('.')}.")
+    bits.extend(web_rag.conflict_sentence(c) for c in d.get("conflicts", []))
     if d.get("documents") and not brief:
         more = len(d["documents"]) - 3
         bits.append("Documents listed: " + "; ".join(x.rstrip(".") for x in d["documents"][:3])
@@ -624,9 +696,12 @@ def compose_reply(state: dict, u: dict, notes: dict, views: list[dict], message:
                                                  "For example: “I need to renew my QID and health card.”")
     if notes["unsupported"]:
         q = notes["unsupported"][0]
+        searched = {"not_found": " A live search of the official government portal found no matching service page either.",
+                    "unavailable": " I also tried the official government portal just now, but couldn't reach it, so I can't "
+                                   "rule out that the service exists."}.get(notes["web_status"], "")
         parts.append(AR["unsupported"].format(q=q) if lang == "ar" else
-                     f"I couldn't find an official Qatar government service matching “{q}” in the records I work from, so I won't guess. "
-                     f"I can help with things like {SUGGESTIONS}.")
+                     f"I couldn't find an official Qatar government service matching “{q}” in the records I work from, so I won't guess."
+                     f"{searched} I can help with things like {SUGGESTIONS}.")
     for label in notes["listing_only"]:
         parts.append(f"There is a catalogue listing called “{label}”, but none of my sources has a current official page describing the procedure. "
                      "I can't give you verified steps for it, so I've left it out of your plan.")
@@ -641,6 +716,14 @@ def compose_reply(state: dict, u: dict, notes: dict, views: list[dict], message:
         else:
             parts.append(f"Got it: {_join(notes['added'])}. " + ("Both are" if len(notes["added"]) == 2 else "It's" if len(notes["added"]) == 1 else "They're")
                          + " in your plan with the official sources.")
+    for detail in notes["web"]:
+        when = (f"from the copy retrieved on {detail['verified_on']}" if detail.get("cache") in ("hit", "stale")
+                else f"just now (retrieved {detail['verified_on']})")
+        parts.append(f"That wasn't in my saved records, so I looked it up on the official government portal {when}. "
+                     "It's a live page I haven't reviewed, so check it before you apply.")
+    if notes["web_options"]:
+        parts.append("That wasn't in my saved records, so I searched the official government portal and found more than one matching service.")
+    parts.extend(notes["web_notes"])
     if (notes["added"] or notes["switched"]) and before is not None:
         # explain, in the chat, what was just put in the plan (not only in the side panel)
         new = [v for v in views if v["id"] not in before][:3]
@@ -758,7 +841,8 @@ def _mark_no_model(state: dict) -> None:
 
 def _blank_notes() -> dict:
     return {"added": [], "already": [], "switched": [], "removed": [], "unsupported": [], "listing_only": [], "corrected": [],
-            "learned": [], "effects": [], "action": None, "unsure": False, "premises": []}
+            "learned": [], "effects": [], "action": None, "unsure": False, "premises": [],
+            "web": [], "web_status": None, "web_notes": [], "web_options": False}
 
 
 def after_change(state: dict, lead: list[str], before: dict, user_text: Optional[str] = None) -> tuple[dict, str]:
