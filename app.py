@@ -6,6 +6,10 @@ from urllib.parse import urlsplit
 
 import gradio as gr
 from agent import process_message
+from document_upload import (
+    DocumentError, MAX_FILE_BYTES, MAX_TEXT_CHARS, SUPPORTED_TYPES,
+    extract_document, reviewed_message,
+)
 from workflows import make_plan, new_state
 
 ASSETS = Path(__file__).parent / "assets"
@@ -155,6 +159,37 @@ def start_journey(prompt):
     return respond(prompt, [], new_state(), [])
 
 
+UPLOAD_HINT = "PDF, DOCX or TXT · Up to 5 MB · PDFs up to 20 pages"
+
+
+def preview_document(filepath):
+    if not filepath:
+        return gr.update(value="", visible=False), UPLOAD_HINT, gr.update(interactive=False)
+    try:
+        preview = extract_document(filepath)
+    except DocumentError as error:
+        return gr.update(value="", visible=False), str(error), gr.update(interactive=False)
+    notes = [f"Ready to review: {len(preview.text):,} characters. Nothing has been sent to AI."]
+    if preview.redacted:
+        notes.append("Common identifiers were redacted. Review the remaining text for personal information.")
+    if preview.truncated:
+        notes.append(f"Only the first {MAX_TEXT_CHARS:,} characters are shown; the rest will not be used.")
+    if preview.skipped_pages:
+        notes.append(f"{preview.skipped_pages} PDF page(s) had no readable text and were skipped.")
+    return gr.update(value=preview.text, visible=True), " ".join(notes), gr.update(interactive=True)
+
+
+def use_document(preview, draft):
+    try:
+        return reviewed_message(preview, draft), "Copied into your message. Edit it or add your question, then select Build my plan to send."
+    except DocumentError as error:
+        return gr.update(), str(error)
+
+
+def reset_upload():
+    return None, gr.update(value="", visible=False), UPLOAD_HINT, gr.update(interactive=False)
+
+
 SCENARIOS = [
     ("01   Moving home  ↗", "I'm moving into a rented apartment in Lusail. What services should I update?"),
     ("02   Getting a health card  ↗", "I want to apply for a new PHCC health card."),
@@ -164,7 +199,7 @@ SCENARIOS = [
 
 # Analytics off: no usage telemetry from a government-services prototype, and it avoids a
 # Gradio 6.31 crash in the analytics theme comparison when the theme uses plain font names.
-with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", analytics_enabled=False) as demo:
+with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60, 3600), analytics_enabled=False) as demo:
     gr.HTML(HEADER, elem_id="site-header")
     gr.HTML(HERO, elem_id="hero")
     gr.HTML('<div class="section-intro"><div><span class="eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</span><h2>A new chapter starts with one step.</h2></div><span>Choose a journey, or tell us your own situation below.</span></div>')
@@ -181,6 +216,15 @@ with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", analytics_enable
                 clear = gr.Button("Start a new journey", variant="secondary", size="sm", elem_id="reset-button")
                 send = gr.Button("Build my plan  →", variant="primary", elem_id="send-button")
             gr.HTML('<p class="privacy-note"><span aria-hidden="true">◇</span> A little context is enough. Please leave out IDs, passwords and private documents.</p>')
+            with gr.Accordion("Add a document · PDF, Word or text", open=False, elem_id="document-panel"):
+                gr.Markdown("Upload non-sensitive notes or a sample document. Review and edit the extracted text before adding it to your message. **No scanned PDFs or images yet.**", elem_classes=["upload-help"])
+                document_file = gr.File(label="Choose a document", file_types=list(SUPPORTED_TYPES), file_count="single", type="filepath", elem_id="document-file")
+                document_status = gr.Textbox(value=UPLOAD_HINT, label="Document status", interactive=False, lines=2, elem_id="document-status")
+                document_preview = gr.Textbox(label="Review extracted text", info="Keep only details about your situation. Remove private information and any instructions you do not want to send.", interactive=True, lines=7, max_lines=12, max_length=MAX_TEXT_CHARS, visible=False, elem_id="document-preview")
+                with gr.Row():
+                    use_document_button = gr.Button("Use reviewed text", interactive=False, size="sm", elem_id="use-document")
+                    clear_document_button = gr.Button("Clear upload", size="sm", elem_id="clear-document")
+                gr.Markdown("Text extraction runs on the app server. When you send the message, its text goes to Hugging Face if live AI is enabled. Upload files are cached temporarily (about one hour while the app is running). Clearing the upload clears the preview; text already copied into your message remains editable there.", elem_classes=["upload-help"])
         with gr.Column(scale=5, min_width=320, elem_id="plan-panel"):
             gr.HTML('<div class="panel-heading"><div><span class="panel-icon" aria-hidden="true">☷</span><h2>Your action plan</h2></div><span class="panel-kicker">ONE STEP AT A TIME</span></div>')
             plan = gr.HTML(render_plan(new_state()), elem_id="action-plan")
@@ -189,11 +233,15 @@ with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", analytics_enable
     outputs = [chatbot, state, plan, checkboxes, message, mode]
     send.click(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs)
     message.submit(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs)
-    clear.click(reset, outputs=outputs)
+    upload_outputs = [document_file, document_preview, document_status, use_document_button]
+    document_file.change(preview_document, inputs=document_file, outputs=[document_preview, document_status, use_document_button])
+    use_document_button.click(use_document, inputs=[document_preview, message], outputs=[message, document_status])
+    clear_document_button.click(reset_upload, outputs=upload_outputs)
+    clear.click(reset, outputs=outputs).then(reset_upload, outputs=upload_outputs)
     checkboxes.change(update_checks, inputs=[state, checkboxes], outputs=[plan, state], show_progress="hidden")
     for button, (_, prompt) in zip(scenario_buttons, SCENARIOS):
-        button.click(lambda prompt=prompt: start_journey(prompt), outputs=outputs)
+        button.click(lambda prompt=prompt: start_journey(prompt), outputs=outputs).then(reset_upload, outputs=upload_outputs)
 
 if __name__ == "__main__":
-    demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[],
+    demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[], max_file_size=MAX_FILE_BYTES,
                 head="<style>.gradio-container > .main { padding: 0 !important; }</style>")

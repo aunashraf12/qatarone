@@ -104,6 +104,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (max-width: 950px) { .hero { gap: 22px; } .hero-art { padding: 18px; } .hero-art svg { height: 215px; } .panel-kicker { display: none; } .section-intro > span { max-width: 190px; line-height: 1.6; } .desktop-break { display: none; } }
 @media (max-width: 700px) { .site-header { padding: 17px 0; } .header-note { display: none; } .prototype-tag { font-size: 7px; letter-spacing: .8px; padding: 7px; } .brand { font-size: 23px; } .hero { grid-template-columns: 1fr; gap: 24px; padding: 27px 0; } .hero h1 { font-size: 47px; } .hero-art { border-radius: 9px 45px 9px 9px; } .hero-art svg { height: 185px; } .hero-foot { margin-top: 18px; } .section-intro { display: block; } .section-intro > span { display: block; max-width: none; margin-top: 9px; } .section-intro h2 { font-size: 22px; } #journey-cards { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 15px; } #journey-cards .journey-card { min-height: 52px; padding: 13px 18px !important; } #workspace { flex-direction: column; gap: 16px; } #conversation-panel, #plan-panel { width: 100%; padding: 17px !important; } .site-footer { flex-wrap: wrap; gap: 14px; } .site-footer p { order: 3; flex-basis: 100%; } .panel-heading h2 { font-size: 16px; } .model-badge { font-size: 11px; } .model-badge > span:last-child { flex-basis: 100%; margin-left: 13px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+#document-panel { border: 1px solid #e6d9d3; border-radius: 8px; background: #fcfaf7; margin-top: 4px; }
+#document-panel > button { color: #754254; font-size: 12px; }
+#document-panel .upload-help p { font-size: 11px; line-height: 1.7; color: #7c6971; }
+#document-panel .upload-help strong { color: #754254; }
+#document-file { border: 1px dashed #b995a2; background: #fffdfb; border-radius: 8px; }
+#document-file .file-preview { overflow-wrap: anywhere; }
+#document-preview textarea { font-size: 12px; line-height: 1.6; color: #38252d; }
+#document-status textarea { font-size: 11px; line-height: 1.6; color: #765a66; }
+#use-document { background: #f0e2e7; color: #761b3c; border: 1px solid #d7b6c2; border-radius: 6px; }
+#use-document:disabled { opacity: .45; }
+#clear-document { color: #806772; background: transparent; border: 1px solid #e2d5dc; border-radius: 6px; }
 
 /* ---- Multi-intent journey (planning/render.py) ---- */
 .journey-plan { display: block; }
