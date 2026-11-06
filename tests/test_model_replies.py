@@ -83,3 +83,12 @@ def test_offline_mode_never_calls_the_writer(offline_app):
     state, reply = conversation.handle_message(None, "renew my QID")
     assert state["ai"]["status"] == "offline" and state["ai"]["understanding"] == "rules" and state["ai"]["reply"] == "template"
     assert "Offline mode" in offline_app.model_badge(state)
+
+
+def test_a_newly_added_service_is_explained_in_the_chat_from_its_official_record(offline_app):
+    state, reply = conversation.handle_message(None, "i need to renew my health card")
+    assert "**Request to Renew Health Card** is a Hamad Medical Corporation service." in reply
+    assert "Official fee: QR 100." in reply and "You apply through Hukoomi portal." in reply
+    assert "(https://hukoomi.gov.qa/en/services/request-to-renew-health-card)" in reply
+    state, again = conversation.handle_message(state, "i need to renew my health card")
+    assert "is a Hamad Medical Corporation service" not in again          # explained once, when it is added
