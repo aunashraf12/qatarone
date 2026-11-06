@@ -7,7 +7,7 @@ titles. Keep entries short and reviewable.
 from __future__ import annotations
 
 import re
-from typing import List
+from typing import List, Tuple
 
 EXPANSIONS = [
     # identity / residence
@@ -44,9 +44,13 @@ EXPANSIONS = [
     # Arabic colloquial -> official Arabic vocabulary
     (r"اقامه|إقامة|اقامة|الاقامه", "الإقامة رخصة الإقامة تجديد الإقامة"),
     (r"بطاقه|البطاقة|بطاقة الهوية|الهويه", "البطاقة الشخصية البطاقة الذكية"),
+    (r"بطاقت[يه]|بطاقة شخصي|البطاقة الشخصي|هويتي|الهوية|الهويه", "رخصة الإقامة الإقامة البطاقة الشخصية"),
+    (r"أجدد|اجدد|نجدد|تجدد", "تجديد"),
+    (r"أطلع|اطلع|أستخرج|استخرج|أسوي|اسوي", "إصدار"),
+    (r"أنقل|انقل|ننقل", "نقل"),
     (r"ضاعت|فقدت|مفقود|ضايعة|ضايعه|تالف", "بدل فاقد تالف"),
     (r"زوجتي|زوجي|عيالي|أولادي|اولادي|عائلتي|اهلي|أهلي", "استقدام العائلة إقامة عائلية زيارة عائلية"),
-    (r"استماره|استمارة", "تجديد استمارة المركبة ترخيص المركبة"),
+    (r"استماره|استمارة", "تجديد استمارة المركبة ترخيص المركبات تجديد ترخيص المركبات"),
     (r"سياره|سيارة|موتر|مركبه", "المركبة"),
     (r"مخالفات|مخالفه|غرامات", "المخالفات المرورية"),
     (r"رخصه|رخصة السواقة|ليسن|ليسنس", "رخصة القيادة"),
@@ -58,7 +62,33 @@ EXPANSIONS = [
 ]
 _COMPILED = [(re.compile(p, re.I), e) for p, e in EXPANSIONS]
 
+# Colloquial phrasings whose official vocabulary is unambiguous get a stronger expansion weight (default 0.5).
+STRONG_EXPANSIONS = [
+    (r"(استمار[ةه]).{0,25}(سيار|مركب|موتر)|(سيار|مركب|موتر).{0,25}(استمار[ةه])", "تجديد ترخيص المركبات", 0.9),
+    (r"(اشتريت|شريت|بعت).{0,30}(سيار|مركب|موتر)|(سيار|مركب|موتر).{0,40}(انقل|أنقل|نقل).{0,10}ملكي", "نقل ملكية مركبة", 0.9),
+    (r"(ضاعت|ضايع|فقدت|انسرقت).{0,20}(بطاق|هوي)", "بدل فاقد رخصة الإقامة", 0.9),
+    (r"(اقامت|إقامت)[يه]", "تجديد الإقامة رخصة الإقامة", 0.9),
+]
+# Terms that are misleading in that colloquial context (e.g. استمارة = "form" in formal Arabic, matching every
+# service with a form; سيارة never appears in official vehicle titles, which use مركبة).
+DOWNWEIGHTS = [
+    (r"(سيار|مركب|موتر)", "استمارة سيارة", 0.2),
+    (r"(ضاعت|فقدت|ضايع)", "بطاقة شخصية", 0.4),
+]
+_STRONG = [(re.compile(p, re.I), e, w) for p, e, w in STRONG_EXPANSIONS]
+_DOWN = [(re.compile(p, re.I), t, w) for p, t, w in DOWNWEIGHTS]
+
 
 def expand_query(q: str) -> List[str]:
     """Return expansion phrases triggered by ``q`` (does not include q itself)."""
     return [e for rx, e in _COMPILED if rx.search(q or "")]
+
+
+def weighted_expansions(q: str) -> List[Tuple[str, float]]:
+    """(phrase, weight) for strong colloquial mappings."""
+    return [(e, w) for rx, e, w in _STRONG if rx.search(q or "")]
+
+
+def downweights(q: str) -> List[Tuple[str, float]]:
+    """(terms, weight cap) to apply to literal query terms in a recognised colloquial context."""
+    return [(t, w) for rx, t, w in _DOWN if rx.search(q or "")]

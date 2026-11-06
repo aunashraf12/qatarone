@@ -14,7 +14,8 @@ _TOKEN = re.compile(r"[0-9A-Za-zء-ي٠-٩]+")
 
 EN_STOP = set("""a an the of to for in on at by with and or is are be your you via through from as this that it its
 request service services apply application issue issuing qatar e please can may will i my me we our want need how do does""".split())
-AR_STOP = set("""في من على الى إلى عن مع او أو و ال هذه هذا التي الذي خدمة خدمات طلب تقديم عبر ان أن لل ل""".split())
+AR_STOP = set("""في من على الى إلى عن مع او أو و ال هذه هذا التي الذي خدمة خدمات طلب تقديم عبر ان أن لل ل
+ابي ابغى ابغي ابا بغيت ودي اريد أريد عشان علشان شلون كيف وين ابي اسوي""".split())
 
 
 _MOJIBAKE = re.compile("[\u00c3\u00c2\u00e2\u00d8\u00d9][\u0080-\u00bf\u2018-\u203a\u0152-\u0178\u02c6\u02dc\u20ac\u2122]")
@@ -61,14 +62,20 @@ def has_arabic(text: str) -> bool:
 
 
 def _ar_light_stem(tok: str) -> str:
-    # very light stripping (definite article + proclitics; ta-marbuta + possessive suffix); keeps >=3 letters
+    """Very light Arabic normalisation for retrieval (operates on folded text; keeps >= 3 letters).
+
+    article/proclitics (وال، بال، كال، فال، لل، ال; single-letter proclitics are left alone to avoid بطاقة -> طاقة),
+    possessive suffix on ta-marbuta nouns (بطاقتي -> بطاقه), sound feminine plural (مركبات -> مركبه).
+    """
     for p in ("وال", "بال", "كال", "فال", "لل", "ال"):
         if tok.startswith(p) and len(tok) - len(p) >= 3:
             tok = tok[len(p):]
             break
-    for suf in ("تهم", "تكم", "تنا", "تي", "تك", "ته"):   # إقامتي -> اقامه, بطاقتي -> بطاقه
+    for suf in ("تهم", "تكم", "تنا", "تي", "تك", "ته"):
         if tok.endswith(suf) and len(tok) - len(suf) >= 3:
             return tok[: -len(suf)] + "ه"
+    if tok.endswith("ات") and len(tok) >= 5:
+        return tok[:-2] + "ه"
     return tok
 
 

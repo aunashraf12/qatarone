@@ -437,5 +437,68 @@
    "svc.residency-renewal-application-through-metrash2",
    "svc.request-to-renew-driving-license"
   ]
+ },
+ {
+  "id": "h01",
+  "lang": "ar",
+  "type": "colloquial_heldout",
+  "query": "بطاقتي الشخصية انسرقت",
+  "expected": [
+   "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+   "svc.qatari-documents-service-for-citizens-passport-qid-card"
+  ],
+  "note": "added after the 2026-11-06 Arabic search tuning and not used to design it"
+ },
+ {
+  "id": "h02",
+  "lang": "ar",
+  "type": "colloquial_heldout",
+  "query": "كم رسوم تجديد استمارة الموتر",
+  "expected": [
+   "svc.request-to-renew-vehicle-registration"
+  ],
+  "note": "added after the 2026-11-06 Arabic search tuning and not used to design it"
+ },
+ {
+  "id": "h03",
+  "lang": "ar",
+  "type": "colloquial_heldout",
+  "query": "أبي أدفع مخالفات المرور",
+  "expected": [
+   "svc.view-and-pay-traffic-violations",
+   "svc.inquire-about-traffic-violations"
+  ],
+  "note": "added after the 2026-11-06 Arabic search tuning and not used to design it"
+ },
+ {
+  "id": "h04",
+  "lang": "ar",
+  "type": "colloquial_heldout",
+  "query": "أبي أغير عنواني الوطني",
+  "expected": [
+   "svc.request-to-add-or-update-national-address-for-individuals",
+   "svc.my-address-service"
+  ],
+  "note": "added after the 2026-11-06 Arabic search tuning and not used to design it"
+ },
+ {
+  "id": "h05",
+  "lang": "ar",
+  "type": "colloquial_heldout",
+  "query": "ابي اطلع شهادة حسن سيرة",
+  "expected": [
+   "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
+  ],
+  "note": "added after the 2026-11-06 Arabic search tuning and not used to design it"
+ },
+ {
+  "id": "h06",
+  "lang": "ar",
+  "type": "colloquial_heldout",
+  "query": "أبي أبيع سيارتي",
+  "expected": [
+   "svc.request-vehicle-ownership-transfer"
+  ],
+  "note": "added after the 2026-11-06 Arabic search tuning and not used to design it"
  }
 ]

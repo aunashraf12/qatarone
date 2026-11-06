@@ -1,18 +1,13 @@
 {
-  "vector_index": {
-    "backend": "hash",
-    "model": "hash-char-ngram-tfidf",
-    "dim": 2048,
-    "count": 2304
-  },
+  "vector_index": null,
   "configs": {
     "bm25_no_expansion": {
       "all": {
-        "n": 41,
-        "hit@1": 0.415,
-        "hit@5": 0.78,
-        "hit@10": 0.829,
-        "MRR@10": 0.575
+        "n": 47,
+        "hit@1": 0.404,
+        "hit@5": 0.787,
+        "hit@10": 0.809,
+        "MRR@10": 0.574
       },
       "en": {
         "n": 28,
@@ -22,10 +17,10 @@
         "MRR@10": 0.58
       },
       "ar": {
-        "n": 13,
-        "hit@1": 0.462,
-        "hit@5": 0.692,
-        "hit@10": 0.769,
+        "n": 19,
+        "hit@1": 0.421,
+        "hit@5": 0.737,
+        "hit@10": 0.737,
         "MRR@10": 0.566
       },
       "ambiguous": {
@@ -42,6 +37,13 @@
         "hit@10": 0.636,
         "MRR@10": 0.407
       },
+      "colloquial_heldout": {
+        "n": 6,
+        "hit@1": 0.333,
+        "hit@5": 0.667,
+        "hit@10": 0.667,
+        "MRR@10": 0.5
+      },
       "direct": {
         "n": 25,
         "hit@1": 0.56,
@@ -52,19 +54,19 @@
       "multi_intent": {
         "n": 3,
         "hit@1": 0,
-        "hit@5": 0.333,
+        "hit@5": 0.667,
         "hit@10": 0.667,
-        "MRR@10": 0.204
+        "MRR@10": 0.333
       },
-      "multi_intent_mean_coverage@10": 0.5
+      "multi_intent_mean_coverage@10": 0.667
     },
     "bm25_with_expansion": {
       "all": {
-        "n": 41,
-        "hit@1": 0.512,
-        "hit@5": 0.854,
-        "hit@10": 0.927,
-        "MRR@10": 0.658
+        "n": 47,
+        "hit@1": 0.553,
+        "hit@5": 0.894,
+        "hit@10": 0.915,
+        "MRR@10": 0.7
       },
       "en": {
         "n": 28,
@@ -74,11 +76,11 @@
         "MRR@10": 0.667
       },
       "ar": {
-        "n": 13,
-        "hit@1": 0.538,
-        "hit@5": 0.769,
-        "hit@10": 1,
-        "MRR@10": 0.639
+        "n": 19,
+        "hit@1": 0.632,
+        "hit@5": 0.895,
+        "hit@10": 0.947,
+        "MRR@10": 0.75
       },
       "ambiguous": {
         "n": 2,
@@ -89,48 +91,55 @@
       },
       "colloquial": {
         "n": 11,
-        "hit@1": 0.455,
-        "hit@5": 0.727,
+        "hit@1": 0.545,
+        "hit@5": 0.818,
         "hit@10": 0.909,
-        "MRR@10": 0.586
+        "MRR@10": 0.667
+      },
+      "colloquial_heldout": {
+        "n": 6,
+        "hit@1": 0.667,
+        "hit@5": 0.833,
+        "hit@10": 0.833,
+        "MRR@10": 0.75
       },
       "direct": {
         "n": 25,
         "hit@1": 0.64,
         "hit@5": 1,
         "hit@10": 1,
-        "MRR@10": 0.777
+        "MRR@10": 0.783
       },
       "multi_intent": {
         "n": 3,
         "hit@1": 0,
-        "hit@5": 0.333,
+        "hit@5": 0.667,
         "hit@10": 0.667,
-        "MRR@10": 0.204
+        "MRR@10": 0.333
       },
-      "multi_intent_mean_coverage@10": 0.5
+      "multi_intent_mean_coverage@10": 0.667
     },
-    "hybrid_alpha0.8_with_expansion": {
+    "deployed_bm25_with_expansion_no_vector_index": {
       "all": {
-        "n": 41,
-        "hit@1": 0.537,
-        "hit@5": 0.854,
-        "hit@10": 0.927,
-        "MRR@10": 0.671
+        "n": 47,
+        "hit@1": 0.553,
+        "hit@5": 0.894,
+        "hit@10": 0.915,
+        "MRR@10": 0.7
       },
       "en": {
         "n": 28,
-        "hit@1": 0.536,
+        "hit@1": 0.5,
         "hit@5": 0.893,
         "hit@10": 0.893,
-        "MRR@10": 0.68
+        "MRR@10": 0.667
       },
       "ar": {
-        "n": 13,
-        "hit@1": 0.538,
-        "hit@5": 0.769,
-        "hit@10": 1,
-        "MRR@10": 0.652
+        "n": 19,
+        "hit@1": 0.632,
+        "hit@5": 0.895,
+        "hit@10": 0.947,
+        "MRR@10": 0.75
       },
       "ambiguous": {
         "n": 2,
@@ -141,26 +150,33 @@
       },
       "colloquial": {
         "n": 11,
-        "hit@1": 0.455,
-        "hit@5": 0.727,
+        "hit@1": 0.545,
+        "hit@5": 0.818,
         "hit@10": 0.909,
-        "MRR@10": 0.586
+        "MRR@10": 0.667
+      },
+      "colloquial_heldout": {
+        "n": 6,
+        "hit@1": 0.667,
+        "hit@5": 0.833,
+        "hit@10": 0.833,
+        "MRR@10": 0.75
       },
       "direct": {
         "n": 25,
-        "hit@1": 0.68,
+        "hit@1": 0.64,
         "hit@5": 1,
         "hit@10": 1,
-        "MRR@10": 0.798
+        "MRR@10": 0.783
       },
       "multi_intent": {
         "n": 3,
         "hit@1": 0,
-        "hit@5": 0.333,
+        "hit@5": 0.667,
         "hit@10": 0.667,
-        "MRR@10": 0.204
+        "MRR@10": 0.333
       },
-      "multi_intent_mean_coverage@10": 0.5
+      "multi_intent_mean_coverage@10": 0.667
     }
   },
   "queries": [
@@ -169,17 +185,17 @@
       "lang": "en",
       "type": "direct",
       "query": "renew my residence permit",
-      "first_relevant_rank": 2,
-      "hit@1": false,
+      "first_relevant_rank": 1,
+      "hit@1": true,
       "hit@5": true,
       "hit@10": true,
-      "rr": 0.5,
+      "rr": 1.0,
       "top5": [
-        "svc.residence-permit-renewal-tracking (1.0439)",
-        "svc.renew-residence-permit-for-expatriates (1.0101)",
-        "svc.residence-permit-application-tracking (0.8468)",
-        "svc.request-to-cancel-residence-permit (0.7675)",
-        "svc.issue-residence-permit-application-through-metrash2 (0.7173)"
+        "svc.renew-residence-permit-for-expatriates (1.0537)",
+        "svc.residence-permit-renewal-tracking (1.0374)",
+        "svc.residence-permit-application-tracking (0.8306)",
+        "svc.request-to-cancel-residence-permit (0.773)",
+        "svc.issue-residence-permit-application-through-metrash2 (0.7554)"
       ],
       "unknown_expected_ids": []
     },
@@ -194,11 +210,11 @@
       "hit@10": true,
       "rr": 1.0,
       "top5": [
-        "svc.replace-lost-or-damaged-residence-permit-for-nonqataris (1.0115)",
-        "svc.qatari-documents-service-for-citizens-passport-qid-card (0.9954)",
-        "svc.issuing-a-replacement (0.7675)",
-        "svc.reactivate-residence-permit-based-on-qid (0.7613)",
-        "svc.request-to-replace-lost-or-damaged-vehicle-plate (0.7329)"
+        "svc.replace-lost-or-damaged-residence-permit-for-nonqataris (1.0382)",
+        "svc.qatari-documents-service-for-citizens-passport-qid-card (0.9995)",
+        "svc.reactivate-residence-permit-based-on-qid (0.8398)",
+        "svc.issuing-a-replacement (0.7906)",
+        "svc.request-to-reissue-lost-or-damaged-driving-license (0.7705)"
       ],
       "unknown_expected_ids": []
     },
@@ -214,10 +230,10 @@
       "rr": 1.0,
       "top5": [
         "svc.view-and-pay-traffic-violations (1.0755)",
-        "svc.pay-visas-overstay-fines (0.9155)",
-        "svc.inquire-about-traffic-violations (0.7424)",
-        "svc.inquire-about-traffic-reports (0.7267)",
-        "svc.inquire-about-violations-of-foreign-vehicles (0.6666)"
+        "svc.pay-visas-overstay-fines (1.0074)",
+        "svc.inquire-about-traffic-violations (0.803)",
+        "svc.financial-claims-fines-through-metrash2 (0.7832)",
+        "svc.residency-fine-payment (0.7731)"
       ],
       "unknown_expected_ids": []
     },
@@ -233,10 +249,10 @@
       "rr": 1.0,
       "top5": [
         "svc.request-to-renew-driving-license (1.0467)",
-        "svc.request-to-renew-temporary-driving-licens (0.9645)",
-        "svc.request-to-renew-learning-permit-for-driving (0.9314)",
-        "svc.request-driving-license-delivery (0.8499)",
-        "svc.request-driving-license-certificate (0.7541)"
+        "svc.request-to-renew-temporary-driving-licens (1.011)",
+        "svc.request-to-renew-learning-permit-for-driving (0.984)",
+        "svc.request-driving-license-delivery (0.8952)",
+        "svc.qatar-post-request-tracking (0.8237)"
       ],
       "unknown_expected_ids": []
     },
@@ -251,11 +267,11 @@
       "hit@10": true,
       "rr": 0.5,
       "top5": [
-        "svc.request-to-transfer-ownership-of-vehicles-significant-plate-number (0.9465)",
-        "svc.request-vehicle-ownership-transfer (0.9299)",
-        "svc.request-acknowledgment-of-ownership-transfer-of-un-vehicle (0.9008)",
-        "svc.request-acknowledgment-of-ownership-transfer-of-diplomatic-corps-vehicle (0.8795)",
-        "svc.request-vehicle-ownership-transfer-certificat (0.8646)"
+        "svc.request-to-transfer-ownership-of-vehicles-significant-plate-number (1.0382)",
+        "svc.request-vehicle-ownership-transfer (1.007)",
+        "svc.request-acknowledgment-of-ownership-transfer-of-un-vehicle (0.998)",
+        "svc.request-acknowledgment-of-ownership-transfer-of-diplomatic-corps-vehicle (0.996)",
+        "svc.request-vehicle-ownership-transfer-certificat (0.9569)"
       ],
       "unknown_expected_ids": []
     },
@@ -270,11 +286,11 @@
       "hit@10": true,
       "rr": 0.3333333333333333,
       "top5": [
-        "svc.craft-renewal (0.8337)",
-        "svc.request-to-reissue-lost-or-damaged-vehicle-license (0.79)",
-        "svc.request-to-renew-vehicle-registration (0.7816)",
-        "svc.renew-establishment-id-application (0.7326)",
-        "svc.request-to-renew-or-modify-fish-export-card (0.6798)"
+        "svc.craft-renewal (1.0)",
+        "svc.request-to-reissue-lost-or-damaged-vehicle-license (0.9875)",
+        "svc.request-to-renew-vehicle-registration (0.9734)",
+        "svc.renew-establishment-id-application (0.9158)",
+        "svc.apply-for-commercial-register-renewal (0.7538)"
       ],
       "unknown_expected_ids": []
     },
@@ -283,17 +299,17 @@
       "lang": "en",
       "type": "direct",
       "query": "I need a police clearance certificate",
-      "first_relevant_rank": 3,
-      "hit@1": false,
+      "first_relevant_rank": 1,
+      "hit@1": true,
       "hit@5": true,
       "hit@10": true,
-      "rr": 0.3333333333333333,
+      "rr": 1.0,
       "top5": [
-        "svc.request-vehicle-clearance-certificate (0.9183)",
-        "svc.request-customs-clearance-certificate (0.9024)",
-        "svc.query-for-good-conduct-certificate (0.8369)",
-        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior (0.8194)",
-        "svc.request-for-no-objection-certificate-change-of-ownership-clearance (0.6998)"
+        "svc.query-for-good-conduct-certificate (1.0386)",
+        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior (1.0242)",
+        "svc.request-vehicle-clearance-certificate (0.891)",
+        "svc.request-customs-clearance-certificate (0.8866)",
+        "svc.issuance-of-good-conduct-certificate-through-foreign-ministry (0.8078)"
       ],
       "unknown_expected_ids": []
     },
@@ -309,10 +325,10 @@
       "rr": 1.0,
       "top5": [
         "svc.my-address-service (1.0515)",
-        "svc.request-to-cancel-residence-permit (0.8212)",
-        "svc.residence-permit-renewal-tracking (0.8174)",
-        "svc.residence-permit-application-tracking (0.8154)",
-        "svc.request-to-reactivate-residence-permit-based-on-visa (0.805)"
+        "svc.residence-permit-application-tracking (0.9892)",
+        "svc.residence-permit-renewal-tracking (0.9688)",
+        "svc.request-to-cancel-residence-permit (0.9211)",
+        "svc.issue-residence-permit-application-through-metrash2 (0.899)"
       ],
       "unknown_expected_ids": []
     },
@@ -327,11 +343,11 @@
       "hit@10": false,
       "rr": 0.0,
       "top5": [
-        "svc.issue-newborn-visa-inside-the-country-via-metrash2 (0.8577)",
-        "svc.request-to-benefit-from-housing-under-loan-for-divorced-woman-with-her-children (0.6071)",
-        "svc.request-to-benefit-from-housing-under-loan-for-widowed-woman-without-children (0.5801)",
-        "svc.changing-family-sponsor-through-metrash2 (0.5762)",
-        "svc.request-housing-under-a-loan-for-a-qatari-married-manbreadwinner-of-children (0.558)"
+        "svc.issue-newborn-visa-inside-the-country-via-metrash2 (1.053)",
+        "svc.changing-family-sponsor-through-metrash2 (0.7202)",
+        "svc.follow-up-on-application-of-work-permit-on-sponsorship-of-company-officials (0.6783)",
+        "svc.query-and-pay-sponsors-visas-fee (0.6773)",
+        "svc.request-to-renew-a-work-permit-for-those-sponsored-by-their-families-gcc-citizens-permanent-residents-investors-others (0.55)"
       ],
       "unknown_expected_ids": []
     },
@@ -340,17 +356,17 @@
       "lang": "en",
       "type": "direct",
       "query": "renew my commercial registration",
-      "first_relevant_rank": 1,
-      "hit@1": true,
+      "first_relevant_rank": 2,
+      "hit@1": false,
       "hit@5": true,
       "hit@10": true,
-      "rr": 1.0,
+      "rr": 0.5,
       "top5": [
-        "svc.apply-for-commercial-register-renewal (0.9984)",
-        "svc.renew-establishment-id-application (0.9694)",
-        "svc.apply-for-commercial-license-renewal (0.8628)",
-        "svc.renew-registration-of-commercial-agency (0.8046)",
-        "svc.request-to-extend-activity-period-for-foreign-companies (0.5395)"
+        "svc.renew-establishment-id-application (1.0399)",
+        "svc.apply-for-commercial-register-renewal (0.9837)",
+        "svc.apply-for-commercial-license-renewal (0.9126)",
+        "svc.renew-registration-of-commercial-agency (0.851)",
+        "svc.apply-for-commercial-permit-renewal-from-civil-defense (0.6709)"
       ],
       "unknown_expected_ids": []
     },
@@ -365,11 +381,11 @@
       "hit@10": false,
       "rr": 0.0,
       "top5": [
-        "svc.license-request-to-operate-small-printing-house (0.9213)",
-        "svc.request-to-open-commercial-representative-office (0.9109)",
-        "svc.apply-to-open-private-educational-facility (0.7861)",
-        "svc.apply-for-opening-branch-of-private-school-or-kindergarten (0.7345)",
-        "svc.request-nursery-permit-for-govt-and-semi-govt-entities (0.6474)"
+        "svc.request-to-open-commercial-representative-office (1.0276)",
+        "svc.license-request-to-operate-small-printing-house (0.9016)",
+        "svc.apply-to-open-private-educational-facility (0.8582)",
+        "svc.request-nursery-permit-for-govt-and-semi-govt-entities (0.8092)",
+        "svc.apply-for-a-license-to-open-a-branch-of-an-existing-private-educational-facility (0.8058)"
       ],
       "unknown_expected_ids": []
     },
@@ -378,17 +394,17 @@
       "lang": "en",
       "type": "direct",
       "query": "register my apartment lease contract",
-      "first_relevant_rank": 1,
-      "hit@1": true,
+      "first_relevant_rank": 2,
+      "hit@1": false,
       "hit@5": true,
       "hit@10": true,
-      "rr": 1.0,
+      "rr": 0.5,
       "top5": [
+        "svc.transfer-lease-of-chalets-from-one-person-to-another (0.9939)",
         "svc.request-registration-of-real-estate-lease-contracts (0.8866)",
-        "svc.transfer-lease-of-chalets-from-one-person-to-another (0.8375)",
-        "svc.document-industrial-establishment-lease-subcontract (0.8236)",
-        "svc.request-amendment-of-real-estate-lease-contract-registration-certificate (0.8114)",
-        "svc.residential-lease-for-those-under-gama-care (0.6393)"
+        "svc.request-amendment-of-real-estate-lease-contract-registration-certificate (0.8521)",
+        "svc.document-industrial-establishment-lease-subcontract (0.8494)",
+        "svc.residential-lease-for-those-under-gama-care (0.7992)"
       ],
       "unknown_expected_ids": []
     },
@@ -403,11 +419,11 @@
       "hit@10": true,
       "rr": 1.0,
       "top5": [
-        "svc.activate-your-kahramaa-account (1.016)",
-        "svc.request-newseparate-electricity-service-connection (0.8083)",
-        "svc.close-your-kahramaa-account (0.7139)",
-        "svc.kahramaa-water-electricity-tariff (0.7104)",
-        "svc.connect-to-electricity-and-water-application-check-status (0.6778)"
+        "svc.activate-your-kahramaa-account (1.0306)",
+        "svc.request-newseparate-electricity-service-connection (0.8229)",
+        "svc.kahramaa-water-electricity-tariff (0.7458)",
+        "svc.kahramaa-service-connection-request-for-consultants-and-contractors (0.6991)",
+        "svc.close-your-kahramaa-account (0.6778)"
       ],
       "unknown_expected_ids": []
     },
@@ -423,10 +439,10 @@
       "rr": 0.5,
       "top5": [
         "svc.request-for-a-travel-ba (1.0392)",
-        "svc.inquire-about-travel-ban (1.0089)",
-        "svc.request-cancellation-of-travel-ban (0.9624)",
-        "svc.request-to-lift-travel-ban (0.9344)",
-        "svc.medical-examination-for-traveling-abroad (0.6495)"
+        "svc.inquire-about-travel-ban (1.0275)",
+        "svc.request-cancellation-of-travel-ban (1.0261)",
+        "svc.request-to-lift-travel-ban (0.9945)",
+        "svc.apply-for-lifting-ban-on-establishment (0.7282)"
       ],
       "unknown_expected_ids": []
     },
@@ -435,17 +451,17 @@
       "lang": "en",
       "type": "direct",
       "query": "labour recruitment approval for new workers",
-      "first_relevant_rank": 5,
+      "first_relevant_rank": 4,
       "hit@1": false,
       "hit@5": true,
       "hit@10": true,
-      "rr": 0.2,
+      "rr": 0.25,
       "top5": [
-        "svc.submit-recruitment-requests-approvals-for-temporary-work-visas (0.9996)",
-        "svc.request-new-labour-fast-track (0.9527)",
-        "svc.request-to-renew-a-labour-recruitment-approval (0.8954)",
-        "svc.submit-requests-for-recruiting-new-labor-with-different-nationalities (0.865)",
-        "svc.request-to-issue-a-labour-recruitment-approval (0.8577)"
+        "svc.submit-recruitment-requests-approvals-for-temporary-work-visas (1.0365)",
+        "svc.request-new-labour-fast-track (1.0096)",
+        "svc.submit-requests-for-recruiting-new-labor-with-different-nationalities (0.9406)",
+        "svc.request-to-issue-a-labour-recruitment-approval (0.8851)",
+        "svc.request-to-renew-a-labour-recruitment-approval (0.8602)"
       ],
       "unknown_expected_ids": []
     },
@@ -460,11 +476,11 @@
       "hit@10": true,
       "rr": 0.3333333333333333,
       "top5": [
-        "svc.inquire-about-employer-change-application (1.0302)",
-        "svc.workers-notice-to-employer-employer-changeleave-country (1.0094)",
-        "svc.request-to-change-employer-via-metrash2 (0.9536)",
-        "svc.request-to-change-from-one-employer-to-another-within-labor-market (0.9528)",
-        "svc.apply-for-waiver-of-notification-period-by-employer (0.7935)"
+        "svc.inquire-about-employer-change-application (1.0477)",
+        "svc.request-to-change-from-one-employer-to-another-within-labor-market (1.0125)",
+        "svc.request-to-change-employer-via-metrash2 (1.0121)",
+        "svc.workers-notice-to-employer-employer-changeleave-country (0.9986)",
+        "svc.inquiry-about-employer-change-application-from-ministry-of-interior (0.8433)"
       ],
       "unknown_expected_ids": []
     },
@@ -479,11 +495,11 @@
       "hit@10": true,
       "rr": 1.0,
       "top5": [
-        "svc.authenticate-private-power-of-attorney-for-property (1.0133)",
-        "svc.authenticate-private-power-of-attorney-in-a-bank (1.0113)",
-        "svc.request-to-authenticate-power-of-attorney-revocation (1.0031)",
-        "svc.authenticate-relinquishing-of-power-of-attorney (1.0012)",
-        "svc.authenticate-private-power-of-attorney-for-a-single-lawsuit (0.9805)"
+        "svc.authenticate-private-power-of-attorney-for-property (1.0254)",
+        "svc.request-to-authenticate-power-of-attorney-revocation (1.0207)",
+        "svc.authenticate-relinquishing-of-power-of-attorney (1.0156)",
+        "svc.authenticate-private-power-of-attorney-in-a-bank (1.0099)",
+        "svc.authenticate-private-power-of-attorney-for-a-single-lawsuit (1.0015)"
       ],
       "unknown_expected_ids": []
     },
@@ -499,10 +515,10 @@
       "rr": 1.0,
       "top5": [
         "svc.request-to-book-driving-test-appointment (1.0504)",
-        "svc.register-approval-for-direct-driving-test (0.5073)",
-        "svc.book-appointment-for-medical-examination (0.4412)",
-        "svc.book-a-writing-appointment-at-qatar-national-library (0.409)",
-        "svc.book-appointment-for-medical-examination-of-vip-personnel (0.4012)"
+        "svc.register-approval-for-direct-driving-test (0.5321)",
+        "svc.ccq-placement-test-booking-and-payment (0.451)",
+        "svc.book-appointment-for-medical-examination (0.44)",
+        "svc.book-appointment-for-medical-examination-of-vip-personnel (0.4104)"
       ],
       "unknown_expected_ids": []
     },
@@ -511,17 +527,17 @@
       "lang": "en",
       "type": "direct",
       "query": "apply for a new driving licence",
-      "first_relevant_rank": 1,
-      "hit@1": true,
+      "first_relevant_rank": 2,
+      "hit@1": false,
       "hit@5": true,
       "hit@10": true,
-      "rr": 1.0,
+      "rr": 0.5,
       "top5": [
-        "svc.apply-for-new-driving-license (1.0199)",
-        "svc.request-to-register-new-trainee-in-driving-school (0.9262)",
-        "svc.query-for-driving-license (0.7771)",
-        "svc.request-to-renew-driving-license (0.7307)",
-        "svc.request-driving-license-certificate (0.716)"
+        "svc.request-to-register-new-trainee-in-driving-school (1.0229)",
+        "svc.apply-for-new-driving-license (1.0117)",
+        "svc.query-for-driving-license (0.7419)",
+        "svc.request-driving-license-certificate (0.7356)",
+        "svc.request-to-book-driving-test-appointment (0.7197)"
       ],
       "unknown_expected_ids": []
     },
@@ -537,10 +553,10 @@
       "rr": 1.0,
       "top5": [
         "svc.inquire-about-the-eligibility-for-permanent-residency (1.041)",
-        "svc.request-permanent-residency-issuance (0.9813)",
-        "svc.residence-permit-application-tracking (0.7299)",
-        "svc.residence-permit-renewal-tracking (0.7199)",
-        "svc.renew-residence-permit-for-expatriates (0.71)"
+        "svc.request-permanent-residency-issuance (1.0023)",
+        "svc.residence-permit-application-tracking (0.8285)",
+        "svc.residence-permit-renewal-tracking (0.8094)",
+        "svc.application-for-a-special-work-permit (0.7925)"
       ],
       "unknown_expected_ids": []
     },
@@ -549,17 +565,17 @@
       "lang": "en",
       "type": "direct",
       "query": "extend my visit visa",
-      "first_relevant_rank": 3,
+      "first_relevant_rank": 4,
       "hit@1": false,
       "hit@5": true,
       "hit@10": true,
-      "rr": 0.3333333333333333,
+      "rr": 0.25,
       "top5": [
         "svc.request-to-extend-exempted-visa (1.0463)",
-        "svc.visa-extension-exception-request-businessmen-official-and-tourist (0.8408)",
-        "svc.extend-visa (0.8357)",
-        "svc.apply-for-visit-visa-for-gcc-residents (0.797)",
-        "svc.request-to-replace-visit-visa-with-work-visa (0.6374)"
+        "svc.visa-extension-exception-request-businessmen-official-and-tourist (0.8551)",
+        "svc.apply-for-visit-visa-for-gcc-residents (0.7999)",
+        "svc.extend-visa (0.7932)",
+        "svc.issue-tourist-visa-through-foreign-ministry (0.6472)"
       ],
       "unknown_expected_ids": []
     },
@@ -575,10 +591,10 @@
       "rr": 1.0,
       "top5": [
         "svc.request-to-cancel-residence-permit (1.0422)",
-        "svc.request-to-cancel-a-special-work-permit (0.88)",
-        "svc.apply-for-issuing-instant-residence-approval (0.8237)",
-        "svc.residence-permit-application-tracking (0.7484)",
-        "svc.request-to-reactivate-residence-permit-based-on-visa (0.7172)"
+        "svc.request-to-cancel-a-special-work-permit (0.9857)",
+        "svc.apply-for-issuing-instant-residence-approval (0.9133)",
+        "svc.request-to-reactivate-residence-permit-based-on-visa (0.792)",
+        "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number (0.7806)"
       ],
       "unknown_expected_ids": []
     },
@@ -594,10 +610,10 @@
       "rr": 1.0,
       "top5": [
         "svc.issue-newborn-visa-inside-the-country-via-metrash2 (1.053)",
-        "svc.issue-transit-tickets-to-newborns (0.4358)",
-        "svc.request-to-update-visa-information-name-or-passport (0.2966)",
-        "svc.request-to-replace-visit-visa-with-work-visa (0.2877)",
-        "svc.hayya-card (0.2765)"
+        "svc.issue-transit-tickets-to-newborns (0.4847)",
+        "svc.request-to-issue-birth-certificate (0.2877)",
+        "svc.request-to-change-employer-via-metrash2 (0.2774)",
+        "svc.request-to-change-nationality-in-birth-certificate (0.2741)"
       ],
       "unknown_expected_ids": []
     },
@@ -612,11 +628,11 @@
       "hit@10": true,
       "rr": 1.0,
       "top5": [
-        "svc.attestation-of-work-contracts-inside-qatar (0.9982)",
-        "svc.attestation-of-domestic-workers-contracts (0.9845)",
-        "svc.request-the-attestation-of-specialized-employment-contracts-inside-qatar (0.9542)",
-        "svc.authentication-of-employment-contract (0.8874)",
-        "svc.request-ecopy-of-employment-contract (0.8563)"
+        "svc.attestation-of-work-contracts-inside-qatar (1.0494)",
+        "svc.attestation-of-domestic-workers-contracts (0.9988)",
+        "svc.request-the-attestation-of-specialized-employment-contracts-inside-qatar (0.9678)",
+        "svc.authentication-of-employment-contract (0.8773)",
+        "svc.electronic-document-attestation-service-via-mofa (0.8446)"
       ],
       "unknown_expected_ids": []
     },
@@ -631,11 +647,11 @@
       "hit@10": true,
       "rr": 0.5,
       "top5": [
-        "svc.request-to-cancel-vehicle-exit-permit (0.9463)",
-        "svc.request-vehicle-exit-permit (0.9188)",
-        "svc.request-to-cancel-exit-permit-for-citizens (0.9075)",
-        "svc.apply-to-issue-exit-permit-for-citizens (0.9048)",
-        "svc.view-qatari-exit-permits (0.8808)"
+        "svc.request-to-cancel-vehicle-exit-permit (1.0181)",
+        "svc.request-vehicle-exit-permit (1.0039)",
+        "svc.apply-to-issue-exit-permit-for-citizens (0.9979)",
+        "svc.request-to-cancel-exit-permit-for-citizens (0.9969)",
+        "svc.issue-exit-permit-for-those-under-the-qataris-personal-sponsorship (0.996)"
       ],
       "unknown_expected_ids": []
     },
@@ -651,10 +667,10 @@
       "rr": 1.0,
       "top5": [
         "svc.request-to-reissue-lost-or-damaged-driving-license (1.0382)",
-        "svc.request-to-reissue-lost-or-damaged-vehicle-license (0.7145)",
-        "svc.request-to-replace-lost-or-damaged-vehicle-plate (0.6606)",
-        "svc.renew-or-replace-license-of-recruiting-foreign-workers-for-third-party (0.6216)",
-        "svc.issuing-a-replacement (0.6167)"
+        "svc.request-to-reissue-lost-or-damaged-vehicle-license (0.7702)",
+        "svc.renew-or-replace-license-of-recruiting-foreign-workers-for-third-party (0.6726)",
+        "svc.request-to-replace-lost-or-damaged-vehicle-plate (0.6698)",
+        "svc.issuing-a-replacement (0.6332)"
       ],
       "unknown_expected_ids": []
     },
@@ -670,10 +686,10 @@
       "rr": 0.5,
       "top5": [
         "svc.residence-permit-renewal-tracking (1.0701)",
-        "svc.renew-residence-permit-for-expatriates (0.9041)",
-        "svc.request-license-renewal-for-establishing-industrial-project (0.8405)",
-        "svc.qatar-post-request-tracking (0.8171)",
-        "svc.renew-industrial-license (0.8095)"
+        "svc.residency-renewal-application-through-metrash2 (1.0113)",
+        "svc.renew-residence-permit-for-expatriates (0.9847)",
+        "svc.request-residency-renewal-through-qatar-post (0.9598)",
+        "svc.qatar-post-request-tracking (0.9463)"
       ],
       "unknown_expected_ids": []
     },
@@ -688,11 +704,11 @@
       "hit@10": true,
       "rr": 1.0,
       "top5": [
-        "svc.qatari-documents-service-for-citizens-passport-qid-card (1.0126)",
-        "svc.request-to-reissue-lost-or-damaged-ration-card-or-reissue-card-in-case-of-divorce-or-death (0.8316)",
-        "svc.request-to-activate-eservices-on-smart-qi (0.7925)",
-        "svc.request-to-reprint-lost-or-damaged-health-card (0.779)",
-        "svc.request-to-reissue-lost-or-damaged-fish-export-card (0.6791)"
+        "svc.replace-lost-or-damaged-residence-permit-for-nonqataris (1.0382)",
+        "svc.request-to-reissue-lost-or-damaged-driving-license (0.8427)",
+        "svc.request-to-reissue-lost-or-damaged-vehicle-license (0.8293)",
+        "svc.request-to-reissue-lost-or-damaged-ration-card-or-reissue-card-in-case-of-divorce-or-death (0.7934)",
+        "svc.request-to-replace-lost-or-damaged-vehicle-plate (0.7773)"
       ],
       "unknown_expected_ids": []
     },
@@ -708,10 +724,10 @@
       "rr": 1.0,
       "top5": [
         "svc.view-and-pay-traffic-violations (1.0755)",
-        "svc.inquire-about-traffic-violations (0.9908)",
-        "svc.submit-a-request-to-object-to-traffic-violations (0.9776)",
-        "svc.request-sending-traffic-violation-report-to-registered-email (0.9061)",
-        "svc.view-radar-violations-images (0.9021)"
+        "svc.inquire-about-traffic-violations (1.0366)",
+        "svc.submit-a-request-to-object-to-traffic-violations (1.019)",
+        "svc.report-traffic-violation-via-metrash2 (1.0076)",
+        "svc.request-sending-traffic-violation-report-to-registered-email (0.9605)"
       ],
       "unknown_expected_ids": []
     },
@@ -727,10 +743,10 @@
       "rr": 1.0,
       "top5": [
         "svc.request-to-renew-driving-license (1.0467)",
-        "svc.request-to-renew-temporary-driving-licens (0.9696)",
-        "svc.query-for-driving-license (0.825)",
-        "svc.request-driving-license-certificate (0.8076)",
-        "svc.request-driving-license-delivery (0.786)"
+        "svc.request-to-renew-temporary-driving-licens (1.0019)",
+        "svc.query-for-driving-license (0.8062)",
+        "svc.request-driving-license-certificate (0.796)",
+        "svc.request-driving-license-delivery (0.7825)"
       ],
       "unknown_expected_ids": []
     },
@@ -745,11 +761,11 @@
       "hit@10": true,
       "rr": 0.16666666666666666,
       "top5": [
-        "svc.request-vehicle-registration-and-licensing (0.8861)",
-        "svc.request-acknowledgment-of-ownership-transfer-of-un-vehicle (0.8563)",
-        "svc.apply-to-document-car-rental-contract (0.834)",
-        "svc.request-acknowledgment-of-ownership-transfer-of-diplomatic-corps-vehicle (0.831)",
-        "svc.request-to-transfer-ownership-of-vehicles-significant-plate-number (0.8155)"
+        "svc.request-to-transfer-ownership-of-vehicles-significant-plate-number (1.0092)",
+        "svc.request-vehicle-registration-and-licensing (1.0)",
+        "svc.request-acknowledgment-of-ownership-transfer-of-un-vehicle (0.9838)",
+        "svc.request-acknowledgment-of-ownership-transfer-of-diplomatic-corps-vehicle (0.9818)",
+        "svc.request-vehicle-ownership-transfer-certificat (0.9784)"
       ],
       "unknown_expected_ids": []
     },
@@ -764,11 +780,11 @@
       "hit@10": true,
       "rr": 1.0,
       "top5": [
+        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior (1.0455)",
         "svc.query-for-good-conduct-certificate (1.0386)",
-        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior (1.0289)",
-        "svc.apply-for-certificate-of-good-standing-for-medical-licensing (0.7153)",
-        "svc.issuance-of-good-conduct-certificate-through-foreign-ministry (0.5726)",
-        "svc.electronic-document-attestation-service-via-mofa (0.3109)"
+        "svc.apply-for-certificate-of-good-standing-for-medical-licensing (0.6625)",
+        "svc.issuance-of-good-conduct-certificate-through-foreign-ministry (0.5245)",
+        "svc.electronic-document-attestation-service-via-mofa (0.4096)"
       ],
       "unknown_expected_ids": []
     },
@@ -784,10 +800,10 @@
       "rr": 1.0,
       "top5": [
         "svc.apply-for-commercial-register-renewal (1.057)",
-        "svc.renew-establishment-id-application (0.9029)",
-        "svc.apply-for-establishing-joint-stock-company (0.7913)",
-        "svc.apply-for-establishing-private-joint-stock-company (0.7679)",
-        "svc.apply-to-establish-limited-liability-company-with-multiple-members (0.7351)"
+        "svc.renew-establishment-id-application (0.9876)",
+        "svc.apply-for-establishing-joint-stock-company (0.8894)",
+        "svc.apply-for-establishing-private-joint-stock-company (0.8686)",
+        "svc.request-to-extend-activity-period-for-foreign-companies (0.8422)"
       ],
       "unknown_expected_ids": []
     },
@@ -803,10 +819,10 @@
       "rr": 0.25,
       "top5": [
         "svc.request-to-add-or-update-national-address-for-establishments (1.0371)",
-        "svc.national-address-certificate-service-via-metrash2 (1.0244)",
-        "svc.request-national-address-certificate-for-establishments (0.9747)",
-        "svc.request-to-add-or-update-national-address-for-individuals (0.956)",
-        "svc.update-companys-details (0.7007)"
+        "svc.national-address-certificate-service-via-metrash2 (1.0306)",
+        "svc.request-national-address-certificate-for-establishments (0.9862)",
+        "svc.request-to-add-or-update-national-address-for-individuals (0.9716)",
+        "svc.update-companys-details (0.7731)"
       ],
       "unknown_expected_ids": []
     },
@@ -821,11 +837,11 @@
       "hit@10": true,
       "rr": 1.0,
       "top5": [
-        "svc.authenticate-a-property-rental-contract (1.0008)",
-        "svc.apply-to-document-car-rental-contract (0.9076)",
-        "svc.document-industrial-establishment-lease-subcontract (0.8744)",
-        "svc.request-registration-of-real-estate-lease-contracts (0.7162)",
-        "svc.request-amendment-of-real-estate-lease-contract-registration-certificate (0.6496)"
+        "svc.authenticate-a-property-rental-contract (1.0424)",
+        "svc.apply-to-document-car-rental-contract (0.9851)",
+        "svc.document-industrial-establishment-lease-subcontract (0.9591)",
+        "svc.request-registration-of-real-estate-lease-contracts (0.6736)",
+        "svc.request-amendment-of-real-estate-lease-contract-registration-certificate (0.6466)"
       ],
       "unknown_expected_ids": []
     },
@@ -840,11 +856,11 @@
       "hit@10": true,
       "rr": 0.3333333333333333,
       "top5": [
-        "svc.issue-newborn-visa-inside-the-country-via-metrash2 (0.8424)",
-        "svc.changing-family-sponsor-through-metrash2 (0.4666)",
-        "svc.family-applications-service (0.4462)",
-        "svc.request-to-join-the-labour-market-for-residents-without-the-purpose-of-work-family-residency (0.3908)",
-        "svc.medical-examination-to-transfer-from-visit-to-residence-permit (0.368)"
+        "svc.issue-newborn-visa-inside-the-country-via-metrash2 (1.053)",
+        "svc.changing-family-sponsor-through-metrash2 (0.6503)",
+        "svc.family-applications-service (0.6313)",
+        "svc.medical-examination-to-transfer-from-visit-to-residence-permit (0.4961)",
+        "svc.request-to-join-the-labour-market-for-residents-without-the-purpose-of-work-family-residency (0.4957)"
       ],
       "unknown_expected_ids": []
     },
@@ -853,17 +869,17 @@
       "lang": "ar",
       "type": "colloquial",
       "query": "أبي أجدد استمارة السيارة",
-      "first_relevant_rank": 9,
-      "hit@1": false,
-      "hit@5": false,
+      "first_relevant_rank": 1,
+      "hit@1": true,
+      "hit@5": true,
       "hit@10": true,
-      "rr": 0.1111111111111111,
+      "rr": 1.0,
       "top5": [
-        "svc.apply-to-document-car-rental-contract (0.879)",
-        "svc.submit-bank-guarantee-form-to-ministry-of-administrative-development-labor-and-social-affairs (0.8654)",
-        "svc.request-to-reissue-lost-or-damaged-vehicle-license (0.6645)",
-        "svc.request-to-renew-or-modify-fish-transport-permit (0.4019)",
-        "svc.redeem-abandoned-vehicles (0.3949)"
+        "svc.request-to-renew-vehicle-registration (1.0517)",
+        "svc.request-to-renew-or-modify-fish-transport-permit (0.7036)",
+        "svc.craft-renewal (0.6107)",
+        "svc.qatar-post-request-tracking (0.6055)",
+        "svc.request-to-renew-or-modify-fish-export-card (0.5907)"
       ],
       "unknown_expected_ids": []
     },
@@ -879,10 +895,10 @@
       "rr": 1.0,
       "top5": [
         "svc.inquire-about-travel-ban (1.0628)",
-        "svc.request-for-a-travel-ba (0.6978)",
-        "svc.request-cancellation-of-travel-ban (0.6512)",
-        "svc.inquire-about-travel-transactions-of-the-sponsored (0.519)",
-        "svc.request-to-lift-travel-ban (0.4862)"
+        "svc.request-for-a-travel-ba (0.7779)",
+        "svc.request-cancellation-of-travel-ban (0.7664)",
+        "svc.request-to-lift-travel-ban (0.5718)",
+        "svc.inquire-about-travel-transactions-of-the-sponsored (0.5289)"
       ],
       "unknown_expected_ids": []
     },
@@ -897,11 +913,11 @@
       "hit@10": false,
       "rr": 0.0,
       "top5": [
-        "svc.register-moving-to-new-premises (0.8464)",
-        "svc.reactivate-residence-permit-based-on-qid (0.9216)",
-        "svc.issue-newborn-visa-inside-the-country-via-metrash2 (0.8424)",
-        "svc.apply-to-document-car-rental-contract (0.8178)",
-        "svc.request-new-labour-fast-track (0.8269)"
+        "svc.request-new-labour-fast-track (1.0336)",
+        "svc.reactivate-residence-permit-based-on-qid (1.0436)",
+        "svc.issue-newborn-visa-inside-the-country-via-metrash2 (1.053)",
+        "svc.apply-to-document-car-rental-contract (1.0223)",
+        "svc.register-moving-to-new-premises (1.0058)"
       ],
       "unknown_expected_ids": [],
       "multi_intent_coverage@10": 0.0
@@ -917,11 +933,11 @@
       "hit@10": true,
       "rr": 0.5,
       "top5": [
-        "svc.request-to-renew-health-card (0.9653)",
+        "svc.request-to-renew-health-card (1.069)",
         "svc.request-to-renew-driving-license (1.0467)",
-        "svc.reactivate-residence-permit-based-on-qid (0.9038)",
-        "svc.request-to-renew-temporary-driving-licens (1.0104)",
-        "svc.qatari-documents-service-for-citizens-passport-qid-card (0.7471)"
+        "svc.reactivate-residence-permit-based-on-qid (1.0436)",
+        "svc.request-to-renew-temporary-driving-licens (1.011)",
+        "svc.renew-residence-permit-for-expatriates (0.9145)"
       ],
       "unknown_expected_ids": [],
       "multi_intent_coverage@10": 1.0
@@ -931,20 +947,134 @@
       "lang": "ar",
       "type": "multi_intent",
       "query": "إقامتي بتنتهي وأبي أجدد رخصة القيادة",
-      "first_relevant_rank": 9,
+      "first_relevant_rank": 2,
       "hit@1": false,
-      "hit@5": false,
+      "hit@5": true,
       "hit@10": true,
-      "rr": 0.1111111111111111,
+      "rr": 0.5,
       "top5": [
-        "svc.residence-permit-application-tracking (1.035)",
-        "svc.query-for-driving-license (1.0512)",
-        "svc.residence-permit-renewal-tracking (1.0095)",
-        "svc.request-driving-license-certificate (1.0308)",
-        "svc.residency-fine-payment (0.9648)"
+        "svc.qatar-post-request-tracking (1.063)",
+        "svc.request-to-renew-driving-license (1.0467)",
+        "svc.residence-permit-renewal-tracking (1.0455)",
+        "svc.request-to-renew-temporary-driving-licens (1.0007)",
+        "svc.residency-renewal-application-through-metrash2 (0.9855)"
       ],
       "unknown_expected_ids": [],
-      "multi_intent_coverage@10": 0.5
+      "multi_intent_coverage@10": 1.0
+    },
+    {
+      "id": "h01",
+      "lang": "ar",
+      "type": "colloquial_heldout",
+      "query": "بطاقتي الشخصية انسرقت",
+      "first_relevant_rank": 1,
+      "hit@1": true,
+      "hit@5": true,
+      "hit@10": true,
+      "rr": 1.0,
+      "top5": [
+        "svc.qatari-documents-service-for-citizens-passport-qid-card (1.0479)",
+        "svc.request-to-activate-eservices-on-smart-qi (0.9546)",
+        "svc.issue-smart-card-for-residents (0.9439)",
+        "svc.issue-exit-permit-for-those-under-the-qataris-personal-sponsorship (0.7643)",
+        "svc.update-ration-card-details (0.7175)"
+      ],
+      "unknown_expected_ids": []
+    },
+    {
+      "id": "h02",
+      "lang": "ar",
+      "type": "colloquial_heldout",
+      "query": "كم رسوم تجديد استمارة الموتر",
+      "first_relevant_rank": 1,
+      "hit@1": true,
+      "hit@5": true,
+      "hit@10": true,
+      "rr": 1.0,
+      "top5": [
+        "svc.request-to-renew-vehicle-registration (1.0517)",
+        "svc.request-to-renew-a-work-permit-for-those-sponsored-by-their-families-gcc-citizens-permanent-residents-investors-others (0.7257)",
+        "svc.mom-signage-license-renew-service (0.7059)",
+        "svc.request-to-renew-or-modify-fish-transport-permit (0.6971)",
+        "svc.craft-renewal (0.6066)"
+      ],
+      "unknown_expected_ids": []
+    },
+    {
+      "id": "h03",
+      "lang": "ar",
+      "type": "colloquial_heldout",
+      "query": "أبي أدفع مخالفات المرور",
+      "first_relevant_rank": 1,
+      "hit@1": true,
+      "hit@5": true,
+      "hit@10": true,
+      "rr": 1.0,
+      "top5": [
+        "svc.inquire-about-traffic-violations (1.0748)",
+        "svc.inquire-about-violations-of-foreign-vehicles (0.9782)",
+        "svc.traffic-invitations-and-participations-service (0.9356)",
+        "svc.report-traffic-violation-via-metrash2 (0.9332)",
+        "svc.request-sending-traffic-violation-report-to-registered-email (0.8954)"
+      ],
+      "unknown_expected_ids": []
+    },
+    {
+      "id": "h04",
+      "lang": "ar",
+      "type": "colloquial_heldout",
+      "query": "أبي أغير عنواني الوطني",
+      "first_relevant_rank": 2,
+      "hit@1": false,
+      "hit@5": true,
+      "hit@10": true,
+      "rr": 0.5,
+      "top5": [
+        "svc.request-to-install-my-address-sign (1.034)",
+        "svc.my-address-service (0.9751)",
+        "svc.national-address-certificate-service-via-metrash2 (0.8982)",
+        "svc.request-to-add-or-update-national-address-for-establishments (0.8981)",
+        "svc.request-national-address-certificate-for-establishments (0.8537)"
+      ],
+      "unknown_expected_ids": []
+    },
+    {
+      "id": "h05",
+      "lang": "ar",
+      "type": "colloquial_heldout",
+      "query": "ابي اطلع شهادة حسن سيرة",
+      "first_relevant_rank": 1,
+      "hit@1": true,
+      "hit@5": true,
+      "hit@10": true,
+      "rr": 1.0,
+      "top5": [
+        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior (1.0478)",
+        "svc.query-for-good-conduct-certificate (1.0386)",
+        "svc.apply-for-certificate-of-good-standing-for-medical-licensing (0.8641)",
+        "svc.issuance-of-good-conduct-certificate-through-foreign-ministry (0.5459)",
+        "svc.electronic-document-attestation-service-via-mofa (0.423)"
+      ],
+      "unknown_expected_ids": []
+    },
+    {
+      "id": "h06",
+      "lang": "ar",
+      "type": "colloquial_heldout",
+      "query": "أبي أبيع سيارتي",
+      "first_relevant_rank": null,
+      "hit@1": false,
+      "hit@5": false,
+      "hit@10": false,
+      "rr": 0.0,
+      "top5": [
+        "svc.redeem-abandoned-vehicles (1.0)",
+        "svc.taxi-services (0.9727)",
+        "svc.apply-to-document-car-rental-contract (0.9716)",
+        "svc.request-customs-exemption-for-vehicles-of-diplomatic-missions-and-their-members (0.8513)",
+        "svc.request-vehicle-stickers-and-ads-permit (0.8467)"
+      ],
+      "unknown_expected_ids": []
     }
   ]
 }

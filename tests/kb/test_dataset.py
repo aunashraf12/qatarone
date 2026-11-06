@@ -47,3 +47,17 @@ def test_eval_queries_reference_existing_services():
     for q in qs:
         for e in q["expected"]:
             assert e in kb.services or e in alias, (q["id"], e)
+
+
+@pytest.mark.parametrize("query,expected", [
+    ("أبي أجدد استمارة السيارة", "svc.request-to-renew-vehicle-registration"),
+    ("ضاعت بطاقتي الشخصية", "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"),
+    ("renew my driving license", "svc.request-to-renew-driving-license"),
+])
+def test_app_search_regressions(query, expected):
+    """Through the app's own knowledge.search_services (no vector index, as deployed)."""
+    import sys
+    sys.path.insert(0, str(ROOT))
+    import knowledge
+    ids = [r["id"] for r in knowledge.search_services(query, limit=3)]
+    assert expected in ids, ids

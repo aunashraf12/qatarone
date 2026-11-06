@@ -64,7 +64,8 @@ def main(argv=None):
            "configs": {"bm25_no_expansion": run(kb, queries, 1.0, False)["summary"],
                        "bm25_with_expansion": run(kb, queries, 1.0, True)["summary"]}}
     main_run = run(kb, queries, args.alpha, True)
-    res["configs"][f"hybrid_alpha{args.alpha}_with_expansion"] = main_run["summary"]
+    label = f"hybrid_alpha{args.alpha}_with_expansion" if vec is not None else "deployed_bm25_with_expansion_no_vector_index"
+    res["configs"][label] = main_run["summary"]
     res["queries"] = main_run["queries"]
     write_json(DATA / "reports" / "retrieval_eval.json", res)
     lines = ["# Retrieval evaluation", "", f"Vector index: {res['vector_index']}", "",
