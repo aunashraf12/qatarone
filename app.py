@@ -73,7 +73,17 @@ def source_link(url, label):
     return f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(label)} <span aria-hidden="true">↗</span></a>'
 
 
+def _journey_graph(state):
+    from planning.session import PlanningSession
+    planning = PlanningSession()
+    return planning, planning.graph(state["journey"])
+
+
 def render_plan(state, checked=None):
+    if (state or {}).get("intent") == "journey" and state.get("journey"):
+        from planning.render import render_journey_html
+        planning, graph = _journey_graph(state)
+        return render_journey_html(state["journey"], graph, planning.planner.provider)
     steps = make_plan(state or new_state())
     if not steps:
         return """<div class="plan-empty"><div class="empty-orbit" aria-hidden="true">✓</div>
@@ -112,8 +122,28 @@ def respond(message, history, state, checked):
         {"role": "user", "content": escape(message)},
         {"role": "assistant", "content": answer},
     ]
-    current_checks = [value for value in checked if value in titles] if state.get("intent") == next_state.get("intent") else []
+    if next_state.get("intent") == "journey":
+        current_checks = journey_checked_titles(next_state)
+    else:
+        current_checks = [value for value in checked if value in titles] if state.get("intent") == next_state.get("intent") else []
     return history, next_state, render_plan(next_state, current_checks), gr.update(choices=titles, value=current_checks, visible=bool(titles)), "", model_badge(status)
+
+
+def journey_checked_titles(state):
+    _, graph = _journey_graph(state)
+    return [n.task.title for n in graph.nodes if n.task and n.status.value == "completed"] if graph else []
+
+
+def update_checks(state, checked):
+    """Ticking a journey task records completion in the engine, which recalculates every status."""
+    if (state or {}).get("intent") != "journey" or not state.get("journey"):
+        return render_plan(state, checked), state
+    planning, graph = _journey_graph(state)
+    if graph is None:
+        return render_plan(state, checked), state
+    by_title = {n.task.title: n.id for n in graph.nodes if n.task}
+    planning.set_completed(state["journey"], [by_title[t] for t in (checked or []) if t in by_title])
+    return render_plan(state), state
 
 
 def reset():
@@ -132,7 +162,9 @@ SCENARIOS = [
 ]
 
 
-with gr.Blocks(title="QatarOne | Your everyday guide to Qatar") as demo:
+# Analytics off: no usage telemetry from a government-services prototype, and it avoids a
+# Gradio 6.31 crash in the analytics theme comparison when the theme uses plain font names.
+with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", analytics_enabled=False) as demo:
     gr.HTML(HEADER, elem_id="site-header")
     gr.HTML(HERO, elem_id="hero")
     gr.HTML('<div class="section-intro"><div><span class="eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</span><h2>A new chapter starts with one step.</h2></div><span>Choose a journey, or tell us your own situation below.</span></div>')
@@ -158,7 +190,7 @@ with gr.Blocks(title="QatarOne | Your everyday guide to Qatar") as demo:
     send.click(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs)
     message.submit(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs)
     clear.click(reset, outputs=outputs)
-    checkboxes.change(render_plan, inputs=[state, checkboxes], outputs=plan, show_progress="hidden")
+    checkboxes.change(update_checks, inputs=[state, checkboxes], outputs=[plan, state], show_progress="hidden")
     for button, (_, prompt) in zip(scenario_buttons, SCENARIOS):
         button.click(lambda prompt=prompt: start_journey(prompt), outputs=outputs)
 
