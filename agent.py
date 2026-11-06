@@ -139,8 +139,40 @@ def _format_plan(steps):
     return "\n".join(lines)
 
 
+def _journey_reply(session, planning, first):
+    from planning.render import checklist_titles, compose_reply, plan_markdown
+    session, graph = planning.refresh(session)
+    reply = compose_reply(session, graph, planning.planner.provider, first=first)
+    return reply, plan_markdown(session, graph), checklist_titles(graph), session
+
+
+def _journey_turn(message, state):
+    """Continue a multi-intent journey: answers, corrections, added or removed goals."""
+    from planning.session import PlanningSession
+    planning = PlanningSession()
+    session = planning.handle(message, state["journey"])
+    reply, plan_md, titles, session = _journey_reply(session, planning, first=False)
+    state["journey"] = session
+    return reply, plan_md, titles, state, "offline"
+
+
+def _maybe_start_journey(message):
+    """Start a multi-intent journey when a message names two or more distinct services."""
+    from planning.session import PlanningSession
+    planning = PlanningSession()
+    result = planning.nlu.analyze(message)
+    if not PlanningSession.is_multi_intent(result, local_extract(message).get("intent")):
+        return None
+    session = planning.start(result)
+    reply, plan_md, titles, session = _journey_reply(session, planning, first=True)
+    state = {**new_state(), "intent": "journey", "journey": session}
+    return reply, plan_md, titles, state, "offline"
+
+
 def process_message(message, state):
     state = deepcopy(state or new_state())
+    if state.get("intent") == "journey" and state.get("journey"):
+        return _journey_turn(message, state)
     # Search results are choices, not inferred goals or policy. A user selects
     # a result before any catalog workflow is created. No HF call is needed.
     choices = state.get("service_choices", [])
@@ -165,6 +197,10 @@ def process_message(message, state):
     if state.get("intent") == "catalog_service" and message.strip().lower() in ("thanks", "thank you"):
         steps = make_plan(state)
         return "You're welcome. Follow the official links in your plan.", _format_plan(steps), [s["title"] for s in steps], state, "offline"
+    if not state.get("last_question"):
+        journey = _maybe_start_journey(message)
+        if journey:
+            return journey
     pending = state.get("last_question")
     extracted, model_status = model_extract(message, state)
     if not extracted:
