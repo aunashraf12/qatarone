@@ -263,6 +263,7 @@ You receive JSON with LANGUAGE, the user's MESSAGE and a DRAFT. The DRAFT was as
 
 Rules:
 - Say what the DRAFT says in a natural, friendly, concise voice, and respond to how the user phrased their MESSAGE. Write in LANGUAGE ("ar" = Arabic, otherwise English).
+- Do not copy the DRAFT's sentences stiffly: explain it the way a helpful person would, in plain everyday words and short paragraphs. When a service was just added to the plan, briefly explain what it is, who runs it, where to apply, and what it costs or needs, as far as the DRAFT says. If the DRAFT states the same fact twice, say it once.
 - Never add a requirement, document, fee, amount, date, duration, step, eligibility rule, service or link that is not in the DRAFT, and never leave one out. If the DRAFT says something is not published or not found, say so; do not fill the gap.
 - Copy unchanged: every Markdown link [text](url), every **bold** name, every number, and any text inside “curly quotation marks”.
 - If the DRAFT asks the user a question or lists numbered options, end with the same question and the same options in the same order.
@@ -585,6 +586,31 @@ AR = {
 }
 
 
+def _overview(view: dict, lang: str, brief: bool = False) -> str:
+    """One short paragraph explaining a service that was just added, using only its official record."""
+    d = view["detail"]
+    if lang == "ar":
+        bits = [f"**{d.get('title_ar') or d['title']}**" + (f" ({d['provider']})" if d.get("provider") else "") + "."]
+        if d.get("fees"):
+            bits.append(f"الرسوم حسب الصفحة الرسمية: {d['fees']}.")
+        return " ".join(bits) + _link(d)
+    summary = re.split(r"(?<=[.!?])\s", (d.get("summary") or "").strip(), maxsplit=1)[0][:260]
+    bits = [f"**{d['title']}**" + (f" is a {d['provider']} service." if d.get("provider") else ".")]
+    if summary:
+        bits.append(summary if summary.endswith((".", "!", "?")) else summary + ".")
+    if d.get("channels"):
+        bits.append(f"You apply through {' or '.join(d['channels'][:2])}.")
+    if d.get("fees"):
+        bits.append(f"Official fee: {d['fees'].rstrip('.')}.")
+    if d.get("documents") and not brief:
+        more = len(d["documents"]) - 3
+        bits.append("Documents listed: " + "; ".join(x.rstrip(".") for x in d["documents"][:3])
+                    + (f" and {more} more (see the Plan tab)." if more > 0 else "."))
+    if d.get("processing_time") and not brief:
+        bits.append(d["processing_time"].rstrip(".") + ".")
+    return " ".join(bits) + _link(d)
+
+
 def _title(view: dict, lang: str) -> str:
     return (view["detail"].get("title_ar") or view["title"]) if lang == "ar" else view["title"]
 
@@ -615,6 +641,10 @@ def compose_reply(state: dict, u: dict, notes: dict, views: list[dict], message:
         else:
             parts.append(f"Got it: {_join(notes['added'])}. " + ("Both are" if len(notes["added"]) == 2 else "It's" if len(notes["added"]) == 1 else "They're")
                          + " in your plan with the official sources.")
+    if (notes["added"] or notes["switched"]) and before is not None:
+        # explain, in the chat, what was just put in the plan (not only in the side panel)
+        new = [v for v in views if v["id"] not in before][:3]
+        parts.extend(_overview(v, lang, brief=len(new) > 1) for v in new)
     if notes["removed"]:
         parts.append(f"Removed {_join(notes['removed'])} from your plan.")
     busy = notes["added"] or notes["corrected"] or notes["learned"] or notes["removed"] or notes["action"] or u["question"]
