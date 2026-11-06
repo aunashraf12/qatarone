@@ -184,3 +184,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .form-preview tr.f-missing td, .form-preview tr.f-needs_confirmation td { background: #fdf3ec; }
 .form-preview tr.f-enter_on_portal td { background: #f6f0f2; }
 .f-state { font-weight: 600; }
+
+/* ---- My Journey (execution/) ---- */
+#my-journey { border: 1px solid #e6d9d3; border-radius: 10px; background: #fcfaf7; margin: 18px 0 8px; }
+#my-journey > button { color: #754254; font-size: 13px; font-weight: 600; }
+.mj { font-size: 12px; color: #4f303e; }
+.mj-meta { color: #7c6971; font-size: 11px; margin: 0 0 8px; }
+.mj h4 { margin: 12px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #886a75; }
+.mj-steps { width: 100%; border-collapse: collapse; }
+.mj-steps th, .mj-steps td { border: 1px solid #ecdcdf; padding: 6px 8px; text-align: left; font-size: 11px; }
+.mj-steps th { background: #f6efe9; color: #6d5b5e; font-weight: 600; }
+.mj-steps tr.mj-succeeded td:nth-child(3) { color: #477352; font-weight: 600; }
+.mj-steps tr.mj-awaiting_user td:nth-child(3) { color: #861b3e; font-weight: 600; }
+.mj-steps tr.mj-failed td:nth-child(3), .mj-steps tr.mj-unavailable td:nth-child(3) { color: #9a4b23; font-weight: 600; }
+.mj-actions { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mj-actions li { display: grid; gap: 3px; padding: 8px 10px; border: 1px solid #e8c9d3; border-left: 3px solid #861b3e; border-radius: 8px; background: #fffdfb; }
+.mj-actions span { color: #6d5b5e; font-size: 11px; line-height: 1.6; }
+.mj-actions a { color: #861b3e !important; }
+.mj-history { margin-top: 10px; }
+.mj-history summary { cursor: pointer; color: #754254; font-size: 11px; }
+.mj-history ol { margin: 6px 0 0; padding-left: 18px; font-size: 11px; color: #6d5b5e; line-height: 1.6; }
+.mj-history code { font-size: 10px; color: #8c7a80; }

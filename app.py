@@ -12,6 +12,7 @@ from document_upload import (
 )
 from workflows import make_plan, new_state
 from docintel import ui as docs_ui
+from execution import ui as exec_ui
 
 ASSETS = Path(__file__).parent / "assets"
 CUSTOM_CSS = (ASSETS / "qatar.css").read_text(encoding="utf-8")
@@ -236,6 +237,72 @@ def _document_chat(state, history, facts):
     return history + [{"role": "assistant", "content": compose_reply(session, graph, planning.planner.provider)}]
 
 
+def _checklist(state):
+    """Checkbox choices and ticks that match the journey after a restore or an executed step."""
+    if (state or {}).get("intent") != "journey":
+        return gr.update(choices=[], value=[], visible=False)
+    from planning.render import checklist_titles
+    _, graph = _journey_graph(state)
+    titles = checklist_titles(graph)
+    return gr.update(choices=titles, value=journey_checked_titles(state), visible=bool(titles))
+
+
+def journey_view(state, saved):
+    choices = exec_ui.checkpoint_choices(saved)
+    return exec_ui.panel_html(state, saved), gr.update(choices=choices, value=choices[0][1] if choices else None)
+
+
+def save_journey(state, saved):
+    saved, note = exec_ui.save(state, saved)
+    return (saved, note, *journey_view(state, saved))
+
+
+def forget_journey(state, saved):
+    saved, note = exec_ui.forget(saved)
+    return (saved, note, *journey_view(state, saved))
+
+
+def run_step(state, saved, mode):
+    state, saved, note = exec_ui.run_next(state, saved, mode)
+    return (state, saved, note, render_plan(state), _checklist(state), *journey_view(state, saved))
+
+
+def acknowledge_step(state, saved, checkpoint_id):
+    state, note = exec_ui.acknowledge(state, saved, checkpoint_id)
+    return (state, note, render_plan(state), _checklist(state), *journey_view(state, saved))
+
+
+def retry_step(state, saved):
+    state, note = exec_ui.retry_failed(state, saved)
+    return (state, note, render_plan(state), _checklist(state), *journey_view(state, saved))
+
+
+def pause_journey(state, saved, paused):
+    return (exec_ui.set_paused(state, saved, paused), *journey_view(state, saved))
+
+
+def export_summary(state, saved, fmt):
+    path, note = exec_ui.export(state, saved, fmt)
+    return gr.update(value=path, visible=bool(path)), note
+
+
+def restore_on_load(saved):
+    """Reopen a saved journey after a refresh or a later visit."""
+    state, note = exec_ui.restore(saved)
+    if state is None:
+        if note:   # a stale link: forget it so it is not retried
+            return (gr.update(), gr.update(), gr.update(), [{"role": "assistant", "content": note}], exec_ui.default_saved(),
+                    *journey_view(new_state(), None), *document_panels(new_state()))
+        return (gr.update(),) * 4 + (saved, *journey_view(new_state(), saved), *document_panels(new_state()))
+    return (state, render_plan(state), _checklist(state), [{"role": "assistant", "content": note}], saved,
+            *journey_view(state, saved), *document_panels(state))
+
+
+def new_journey_saved(saved):
+    """“Start a new journey” deletes the saved journey too, so no unreachable record is kept."""
+    return exec_ui.forget(saved)[0]
+
+
 def form_download(state, service_id, reviewed):
     path, note = docs_ui.on_form_download(state, service_id, reviewed)
     return gr.update(value=path, visible=bool(path)), note
@@ -302,28 +369,69 @@ with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60
                 form_download_button = gr.Button("Create download", size="sm", elem_id="form-download-button")
                 form_file = gr.File(label="Download", visible=False, interactive=False, elem_id="form-file")
                 form_message = gr.Markdown("", elem_classes=["upload-help"])
+    saved = gr.BrowserState(exec_ui.default_saved(), storage_key="qatarone-saved-journey", secret=exec_ui.browser_secret())
+    with gr.Accordion("My Journey · save, track and resume", open=False, elem_id="my-journey"):
+        gr.Markdown("Save your plan on this device and work through it step by step. **Simulation** shows how execution would work and submits nothing. **Manual** sends you to the official portal and records your own confirmation. QatarOne never asks for passwords, OTPs or card details. *Start a new journey* deletes the saved journey.", elem_classes=["upload-help"])
+        with gr.Row():
+            save_button = gr.Button("Save on this device", size="sm", elem_id="save-journey")
+            forget_button = gr.Button("Delete saved journey", size="sm", elem_id="forget-journey")
+        exec_mode = gr.Radio(choices=exec_ui.MODES, value="mock", label="How should steps run?", elem_id="exec-mode")
+        with gr.Row():
+            run_button = gr.Button("Run next step", variant="primary", size="sm", elem_id="run-next")
+            pause_button = gr.Button("Pause", size="sm", elem_id="pause-journey")
+            resume_button = gr.Button("Resume", size="sm", elem_id="resume-journey")
+            retry_button = gr.Button("Retry failed step", size="sm", elem_id="retry-step")
+        journey_panel = gr.HTML(exec_ui.panel_html(new_state(), None), elem_id="journey-panel")
+        with gr.Row():
+            checkpoint_choice = gr.Dropdown(label="Pending action", choices=[], value=None, elem_id="checkpoint-choice")
+            ack_button = gr.Button("I've done this outside QatarOne", size="sm", elem_id="ack-checkpoint")
+        exec_message = gr.Markdown("", elem_classes=["upload-help"], elem_id="exec-message")
+        with gr.Row():
+            pdf_button = gr.Button("Download PDF summary", size="sm", elem_id="export-pdf")
+            csv_button = gr.Button("Download CSV", size="sm", elem_id="export-csv")
+        export_file = gr.File(label="Summary", visible=False, interactive=False, elem_id="export-file")
     gr.HTML('<footer class="site-footer"><div><strong>QatarOne</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login or transaction submission.</p><span class="footer-arabic" lang="ar" dir="rtl">خطوتك القادمة، أوضح</span></footer>')
     outputs = [chatbot, state, plan, checkboxes, message, mode]
     panels = [readiness_panel, form_service]
-    send.click(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs).then(document_panels, inputs=state, outputs=panels)
-    message.submit(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs).then(document_panels, inputs=state, outputs=panels)
+    journey_outputs = [journey_panel, checkpoint_choice]
+    send.click(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs).then(document_panels, inputs=state, outputs=panels).then(
+        exec_ui.autosave, inputs=[state, saved]).then(journey_view, inputs=[state, saved], outputs=journey_outputs)
+    message.submit(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs).then(document_panels, inputs=state, outputs=panels).then(
+        exec_ui.autosave, inputs=[state, saved]).then(journey_view, inputs=[state, saved], outputs=journey_outputs)
     document_file.change(analyze_upload, inputs=[document_file, state],
                          outputs=[state, doc_fields, doc_type, doc_selector, doc_summary, readiness_panel, doc_message])
     doc_selector.input(docs_ui.on_select, inputs=[doc_selector, state], outputs=[doc_fields, doc_type, doc_summary])
     doc_outputs = [state, doc_fields, doc_selector, doc_summary, readiness_panel, doc_message, plan, chatbot]
-    confirm_doc.click(confirm_document, inputs=[state, doc_selector, doc_type, doc_fields, chatbot], outputs=doc_outputs).then(document_panels, inputs=state, outputs=panels)
-    delete_doc.click(delete_document, inputs=[state, doc_selector, chatbot], outputs=doc_outputs).then(document_panels, inputs=state, outputs=panels)
+    confirm_doc.click(confirm_document, inputs=[state, doc_selector, doc_type, doc_fields, chatbot], outputs=doc_outputs).then(document_panels, inputs=state, outputs=panels).then(
+        exec_ui.autosave, inputs=[state, saved]).then(journey_view, inputs=[state, saved], outputs=journey_outputs)
+    delete_doc.click(delete_document, inputs=[state, doc_selector, chatbot], outputs=doc_outputs).then(document_panels, inputs=state, outputs=panels).then(
+        exec_ui.autosave, inputs=[state, saved]).then(journey_view, inputs=[state, saved], outputs=journey_outputs)
     form_preview_button.click(docs_ui.on_form_preview, inputs=[state, form_service], outputs=form_html)
     form_download_button.click(form_download, inputs=[state, form_service, form_reviewed], outputs=[form_file, form_message])
     upload_outputs = [document_file, document_preview, document_status, use_document_button]
     document_file.change(preview_document, inputs=document_file, outputs=[document_preview, document_status, use_document_button])
     use_document_button.click(use_document, inputs=[document_preview, message], outputs=[message, document_status])
     clear_document_button.click(reset_upload, outputs=upload_outputs)
-    clear.click(reset, inputs=state, outputs=outputs).then(reset_upload, outputs=upload_outputs).then(
+    clear.click(reset, inputs=state, outputs=outputs).then(new_journey_saved, inputs=saved, outputs=saved).then(
+        journey_view, inputs=[state, saved], outputs=journey_outputs).then(reset_upload, outputs=upload_outputs).then(
         lambda: ([], gr.update(choices=[], value=None), docs_ui.summary_html(None), ""),
         outputs=[doc_fields, doc_selector, doc_summary, doc_message]).then(document_panels, inputs=state, outputs=panels)
     checkboxes.change(update_checks, inputs=[state, checkboxes], outputs=[plan, state], show_progress="hidden").then(
-        document_panels, inputs=state, outputs=panels)
+        document_panels, inputs=state, outputs=panels).then(exec_ui.autosave, inputs=[state, saved]).then(
+        journey_view, inputs=[state, saved], outputs=journey_outputs)
+    save_button.click(save_journey, inputs=[state, saved], outputs=[saved, exec_message, *journey_outputs])
+    forget_button.click(forget_journey, inputs=[state, saved], outputs=[saved, exec_message, *journey_outputs])
+    run_button.click(run_step, inputs=[state, saved, exec_mode],
+                     outputs=[state, saved, exec_message, plan, checkboxes, *journey_outputs]).then(document_panels, inputs=state, outputs=panels)
+    ack_button.click(acknowledge_step, inputs=[state, saved, checkpoint_choice],
+                     outputs=[state, exec_message, plan, checkboxes, *journey_outputs])
+    retry_button.click(retry_step, inputs=[state, saved], outputs=[state, exec_message, plan, checkboxes, *journey_outputs])
+    pause_button.click(lambda st, sv: pause_journey(st, sv, True), inputs=[state, saved], outputs=[exec_message, *journey_outputs])
+    resume_button.click(lambda st, sv: pause_journey(st, sv, False), inputs=[state, saved], outputs=[exec_message, *journey_outputs])
+    pdf_button.click(lambda st, sv: export_summary(st, sv, "pdf"), inputs=[state, saved], outputs=[export_file, exec_message])
+    csv_button.click(lambda st, sv: export_summary(st, sv, "csv"), inputs=[state, saved], outputs=[export_file, exec_message])
+    demo.load(restore_on_load, inputs=saved,
+              outputs=[state, plan, checkboxes, chatbot, saved, *journey_outputs, *panels])
     for button, (_, prompt) in zip(scenario_buttons, SCENARIOS):
         button.click(lambda current, prompt=prompt: start_journey(prompt, current), inputs=state, outputs=outputs).then(
             reset_upload, outputs=upload_outputs).then(document_panels, inputs=state, outputs=panels)
