@@ -38,7 +38,7 @@ References are to files as they were on `main`.
 | Graph integration | `journey.py` feeds resolved services, confirmed facts and completions to `JourneyPlanner` (strict policy). `knowledge_provider.py` now skips self-produced states and converts reviewed service→service edges into task prerequisites. Completing a step sets the states it produces, which unlocks dependents. |
 | Documents | `documents.py`: text/JSON/PDF-with-text parsing, classification, labelled-field extraction (English and Arabic labels) with provenance, confidence and validation flags; review and correction; confirmation updates the profile and validity facts. |
 | Forms | `forms.py` + `data/forms/practice_forms.json`: five practice forms with a documented schema, prefilled only from confirmed data, editable, exportable. |
-| Execution | `execution.py`: automatic prerequisite check, document readiness and prefill; checkpoints for form approval, practice submission, payment acknowledgement and official submission; failure state with retry; pause/resume when an answer changes. |
+| Execution | `workflow_execution.py`: automatic prerequisite check, document readiness and prefill; checkpoints for form approval, practice submission, payment acknowledgement and official submission; failure state with retry; pause/resume when an answer changes. |
 | Persistence | `storage.py`: SQLite keyed by the SHA-256 of a 128-bit resume code held in the browser; the code itself is not stored; no listing. |
 | Reporting | `report.py`: Markdown report with completion provenance and masked identifiers. |
 | UI | `app.py`: one chat with context buttons, and Plan / Documents / Form / Progress tabs all rendered from the same state. Maroon theme kept. |
@@ -107,3 +107,10 @@ Scenarios 1–15, 17 and 18 run with the model off (deterministic rules). Scenar
 - **Life-event premises are assumptions** (e.g. a newcomer has no QID yet). They are stated to the user and can be corrected.
 - **Persistence on a Space is ephemeral** unless persistent storage is enabled and `QATARONE_DB` points at it.
 - **The interface was verified through its callbacks and over HTTP, not by eye in a browser.**
+
+
+## Compatibility with current main
+
+The PR is reconciled with the planning, document-intelligence, workflow-execution and Enter-to-send changes now on main. `app.py` keeps this PR's connected state/callback contract. `legacy_app.py` preserves main's previous callback contract and remains covered by its original tests. The PR execution module is named `workflow_execution.py` so Python continues to resolve `execution/` for the existing execution package. Both stylesheets and all regression tests are retained. Gradio analytics are disabled, temporary-cache cleanup and upload limits are preserved, and Enter/Shift+Enter behavior carries forward. No React dashboard is introduced.
+
+Conflict-resolution verification: `python -m pytest -q -p no:cacheprovider` passed 304 tests (11 existing deprecation warnings). Browser smoke checks passed for a QID-plus-health-card plan, the Plan/Documents/Form/Progress tabs, Enter-to-send, Shift+Enter for a new line, and a 390px mobile viewport without horizontal overflow. Live inference was disabled for these checks. The connected assistant uses a separate `assistant_journeys` SQLite table so it can coexist with the main execution package's schema, including when `QATARONE_DB` points to an existing database.

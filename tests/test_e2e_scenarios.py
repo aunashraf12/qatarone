@@ -297,7 +297,7 @@ def test_15_journey_restoration_and_isolation(offline_app):
         blank = offline_app.on_load(other)[0]
         assert blank["journey_key"] != key and not blank["goals"] and not blank["profile"]
     import sqlite3
-    raw = sqlite3.connect(offline_app.storage.db_path()).execute("SELECT key_hash, state FROM journeys").fetchall()
+    raw = sqlite3.connect(offline_app.storage.db_path()).execute("SELECT key_hash, state FROM assistant_journeys").fetchall()
     assert raw and all(key not in row[0] and key not in row[1] for row in raw)      # the raw resume code is not stored anywhere
     assert offline_app.reset(resumed)[0]["journey_key"] != key and offline_app.storage.load_journey(key) is None
 

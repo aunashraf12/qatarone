@@ -20,7 +20,7 @@ import gradio as gr
 
 import conversation
 import documents
-import execution
+import workflow_execution as execution
 import facts as F
 import forms
 import journey
@@ -472,8 +472,22 @@ def _startup_health():
              result.latency_ms, result.model, result.provider)
 
 
+ENTER_TO_SEND = """() => {
+  const inBox = (event) => event.target.closest && event.target.closest("#message-input textarea");
+  const handle = (event) => {
+    const box = inBox(event);
+    if (!box || event.key !== "Enter" || event.isComposing) return;
+    event.stopPropagation();          // keep Gradio's own Enter/Shift+Enter handling out
+    if (event.shiftKey) return;       // browser inserts the new line natively
+    event.preventDefault();
+    if (event.type === "keydown" && box.value.trim()) document.querySelector("#send-button")?.click();
+  };
+  document.addEventListener("keydown", handle, true);
+  document.addEventListener("keypress", handle, true);
+}"""
+
 # --------------------------------------------------------------------------- layout
-with gr.Blocks(title="QatarOne | Your everyday guide to Qatar") as demo:
+with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60, 3600), analytics_enabled=False) as demo:
     gr.HTML(HEADER, elem_id="site-header")
     gr.HTML(HERO, elem_id="hero")
     gr.HTML('<div class="section-intro"><div><span class="eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</span><h2>Pick a starting point, or just type below.</h2></div><span>You can ask for several things in one message.</span></div>')
@@ -553,5 +567,5 @@ if os.getenv("QATARONE_SKIP_HEALTH") != "1":
     threading.Thread(target=_startup_health, daemon=True).start()
 
 if __name__ == "__main__":
-    demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[],
+    demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[], js=ENTER_TO_SEND, max_file_size=documents.MAX_BYTES,
                 head="<style>.gradio-container > .main { padding: 0 !important; }</style>")

@@ -1,5 +1,6 @@
 """Shared test setup: no network, no real model, an isolated SQLite file, and a fixed "today"."""
 import os
+import tempfile
 from datetime import date
 
 import pytest
@@ -28,3 +29,8 @@ def offline_app(monkeypatch, tmp_path):
     import app
     yield app
     llm.set_client(None)
+
+
+def pytest_configure(config):
+    runtime = tempfile.mkdtemp(prefix="qatarone-test-runtime-")
+    os.environ.setdefault("QATARONE_DB", os.path.join(runtime, "journeys.sqlite3"))

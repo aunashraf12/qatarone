@@ -78,7 +78,7 @@ def test_existing_workflows_unchanged():
 
 
 def test_app_still_imports():
-    import app
+    import legacy_app as app
     assert app.demo is not None and callable(app.respond)
 
 

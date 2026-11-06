@@ -87,7 +87,7 @@ Gradio (app.py)  ── every callback: change state → persist → re-render a
   ├─ journey.py        session state → journey_engine (strict policy) → task views used by every panel
   ├─ documents.py      parse / classify / extract / validate / confirm (local only)
   ├─ forms.py          practice-form schemas (data/forms/practice_forms.json), prefill, export
-  ├─ execution.py      automatic internal steps, human checkpoints, mock portal provider, recovery
+  ├─ workflow_execution.py      automatic internal steps, human checkpoints, mock portal provider, recovery
   ├─ report.py         Markdown progress report
   └─ storage.py        SQLite, journeys addressed by the hash of an unguessable resume code
 ```
@@ -109,5 +109,6 @@ Details, the pre-repair diagnosis and the scenario matrix: [docs/END_TO_END_REPA
 
 ## Legacy modules
 
-`agent.py`, `workflows.py` (the original three-intent prototype) and `api_server/` (FastAPI) are kept for
-their tests and are **not** used by the Gradio app.
+`legacy_app.py` preserves the previous Gradio callback contracts, document intelligence, and saved execution flow. Its modules (`agent.py`, `workflows.py`, `planning/`, `docintel/`, and `execution/`) and their regression tests remain available. The connected interface in `app.py` uses `workflow_execution.py`, which is named separately to avoid shadowing the existing `execution/` package. `api_server/` remains unchanged.
+
+The interface retains Enter-to-send and Shift+Enter for a new line. Both sets of tests run together with temporary databases and startup inference disabled.

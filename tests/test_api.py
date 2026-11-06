@@ -381,7 +381,7 @@ def test_api_does_not_import_huggingface_or_gradio():
 
 
 def test_gradio_app_still_imports_alongside_api():
-    import app
+    import legacy_app as app
     import api_server.main
     assert app.demo is not None and api_server.main.app is not None
 

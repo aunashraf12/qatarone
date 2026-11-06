@@ -46,7 +46,7 @@ def _connect() -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, timeout=10)
     conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("""CREATE TABLE IF NOT EXISTS journeys (
+    conn.execute("""CREATE TABLE IF NOT EXISTS assistant_journeys (
         key_hash TEXT PRIMARY KEY, state TEXT NOT NULL, created_at REAL NOT NULL, updated_at REAL NOT NULL)""")
     return conn
 
@@ -62,7 +62,7 @@ def save_journey(state: dict) -> bool:
         return False
     now = time.time()
     with closing(_connect()) as conn, conn:
-        conn.execute("""INSERT INTO journeys (key_hash, state, created_at, updated_at) VALUES (?, ?, ?, ?)
+        conn.execute("""INSERT INTO assistant_journeys (key_hash, state, created_at, updated_at) VALUES (?, ?, ?, ?)
                         ON CONFLICT(key_hash) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at""",
                      (_hash(key), payload, now, now))
     return True
@@ -72,7 +72,7 @@ def load_journey(key) -> Optional[dict]:
     if not valid_key(key):
         return None
     with closing(_connect()) as conn:
-        row = conn.execute("SELECT state FROM journeys WHERE key_hash = ?", (_hash(key),)).fetchone()
+        row = conn.execute("SELECT state FROM assistant_journeys WHERE key_hash = ?", (_hash(key),)).fetchone()
     if not row:
         return None
     try:
@@ -89,4 +89,4 @@ def delete_journey(key) -> bool:
     if not valid_key(key):
         return False
     with closing(_connect()) as conn, conn:
-        return conn.execute("DELETE FROM journeys WHERE key_hash = ?", (_hash(key),)).rowcount > 0
+        return conn.execute("DELETE FROM assistant_journeys WHERE key_hash = ?", (_hash(key),)).rowcount > 0

@@ -1,5 +1,5 @@
 gradio>=6.5,<7
 huggingface_hub>=1.0,<2
 pytest>=8,<10
+pypdf>=6.21.4,<7
 pydantic>=2.0,<3
-pypdf>=4,<7
