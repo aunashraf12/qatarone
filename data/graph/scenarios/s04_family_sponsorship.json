@@ -1,0 +1,563 @@
+{
+  "scenario": {
+    "id": "s04_family_sponsorship",
+    "query_en": "I want to sponsor my wife and children to live in Qatar.",
+    "query_ar": "أبي أكفل زوجتي وعيالي عشان يعيشون معي في قطر",
+    "goal_service_ids": [
+      "svc.family-applications-service",
+      "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+    ],
+    "user_states": [
+      "state:has_valid_qid",
+      "state:has_metrash_account"
+    ],
+    "notes": "The Hukoomi 'family applications' page covers family VISIT visas and its Steps section contains unrelated (Mawared) content - flagged. Family residence eligibility (salary thresholds, documents) is NOT published in the accessible sources: reported as unknown, never inferred.",
+    "intents_en": [
+      "family visa application",
+      "issue residence permit by visa number"
+    ]
+  },
+  "unresolved_goal_services": [],
+  "journey": {
+    "goal_service_ids": [
+      "svc.family-applications-service",
+      "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+    ],
+    "user_states": [
+      "state:has_metrash_account",
+      "state:has_valid_qid"
+    ],
+    "nodes": [
+      {
+        "id": "svc.family-applications-service",
+        "kind": "service",
+        "label": "Submit and Follow up on Family Visa Applications",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Ministry of Interior",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/family-applications-service"
+        }
+      },
+      {
+        "id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "kind": "service",
+        "label": "Request to Issue or Reactivate Residence Permit by Visa Number",
+        "status": "pending",
+        "level": 3,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-issue-or-reactivate-residence-permit-by-visa-number"
+        }
+      },
+      {
+        "id": "state:entry_visa_valid_and_in_qatar",
+        "kind": "state",
+        "label": "Holds a valid entry visa and is inside Qatar",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة تأشيرة دخول سارية والتواجد داخل قطر"
+        }
+      },
+      {
+        "id": "state:fingerprints_registered",
+        "kind": "state",
+        "label": "Fingerprints/biometrics registered",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "تسجيل البصمات"
+        }
+      },
+      {
+        "id": "state:has_metrash_account",
+        "kind": "state",
+        "label": "Has a registered Metrash account",
+        "status": "satisfied",
+        "level": 0,
+        "data": {
+          "label_ar": "لديه حساب مسجل في مطراش"
+        }
+      },
+      {
+        "id": "state:medical_exam_completed",
+        "kind": "state",
+        "label": "Completed the required medical examination",
+        "status": "pending",
+        "level": 2,
+        "data": {
+          "label_ar": "إتمام الفحص الطبي المطلوب"
+        }
+      },
+      {
+        "id": "svc.medical-examination-for-residence-permit",
+        "kind": "service",
+        "label": "Medical Examination for Residence Permit",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Public Health",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/medical-examination-for-residence-permit"
+        }
+      },
+      {
+        "id": "state:has_valid_passport",
+        "kind": "state",
+        "label": "Holds a valid passport",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة جواز سفر ساري"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.rp_issue.visa",
+        "source": "state:entry_visa_valid_and_in_qatar",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "The beneficiary must hold a valid entry visa and be physically in Qatar.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+            "quote": "The entry visa for the person to whom a new RP is issued or an old one is reactivated shall be valid, and the person must be in Qatar."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.rp_issue.fingerprint",
+        "source": "state:fingerprints_registered",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "MOI requires fingerprinting before RP issuance. Where fingerprints are taken is not described on any service page in the dataset.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+            "quote": "The visa holder shall start the RP procedures by completing the medical examination and fingerprint ones in order issue a new RP or reactivate a previous one."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.rp_issue.metrash",
+        "source": "state:has_metrash_account",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "The person submitting the request (sponsor or establishment representative) must be registered in Metrash.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+            "quote": "Login is by using a smart card, and the user must be registered in Metrash."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.rp_issue.medical",
+        "source": "state:medical_exam_completed",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "MOI states the medical examination must be completed before a new RP is issued; the MOPH Medical Commission service produces the result and sends it to MOI's residency system.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+            "quote": "The visa holder shall start the RP procedures by completing the medical examination and fingerprint ones in order issue a new RP or reactivate a previous one."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "produces.svc.medical-examination-for-residence-permit.state:medical_exam_completed",
+        "source": "svc.medical-examination-for-residence-permit",
+        "target": "state:medical_exam_completed",
+        "relationship": "produces",
+        "blocking": false,
+        "explanation": "Medical Examination for Residence Permit can provide: Completed the required medical examination",
+        "condition": null,
+        "evidence": [],
+        "verification_status": "curated"
+      },
+      {
+        "id": "dep.svc.medical-examination-for-residence-permit.has_valid_passport",
+        "source": "state:has_valid_passport",
+        "target": "svc.medical-examination-for-residence-permit",
+        "relationship": "documentary_requirement",
+        "blocking": false,
+        "explanation": "Official steps text for this service mentions: Holds a valid passport.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.medical-examination-for-residence-permit.en.steps.0",
+            "quote": "- Submit original passport."
+          },
+          {
+            "chunk_id": "ev.medical-examination-for-residence-permit.ar.steps.0",
+            "quote": "- تقديم جواز السفر الأصلي."
+          }
+        ],
+        "verification_status": "source_extracted"
+      }
+    ],
+    "parallel_groups": [
+      [
+        "state:entry_visa_valid_and_in_qatar",
+        "state:fingerprints_registered",
+        "state:has_metrash_account",
+        "state:has_valid_passport",
+        "svc.family-applications-service"
+      ],
+      [
+        "svc.medical-examination-for-residence-permit"
+      ],
+      [
+        "state:medical_exam_completed"
+      ],
+      [
+        "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+      ]
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.family-applications-service",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.family-applications-service",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "state": "state:entry_visa_valid_and_in_qatar",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      },
+      {
+        "state": "state:fingerprints_registered",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      }
+    ]
+  },
+  "react_flow": {
+    "nodes": [
+      {
+        "id": "state:entry_visa_valid_and_in_qatar",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Holds a valid entry visa and is inside Qatar",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "حيازة تأشيرة دخول سارية والتواجد داخل قطر"
+        }
+      },
+      {
+        "id": "state:fingerprints_registered",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 110
+        },
+        "data": {
+          "label": "Fingerprints/biometrics registered",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "تسجيل البصمات"
+        }
+      },
+      {
+        "id": "state:has_metrash_account",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 220
+        },
+        "data": {
+          "label": "Has a registered Metrash account",
+          "kind": "state",
+          "status": "satisfied",
+          "label_ar": "لديه حساب مسجل في مطراش"
+        }
+      },
+      {
+        "id": "state:has_valid_passport",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 330
+        },
+        "data": {
+          "label": "Holds a valid passport",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "حيازة جواز سفر ساري"
+        }
+      },
+      {
+        "id": "svc.family-applications-service",
+        "type": "default",
+        "position": {
+          "x": 0,
+          "y": 440
+        },
+        "data": {
+          "label": "Submit and Follow up on Family Visa Applications",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Ministry of Interior",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/family-applications-service"
+        }
+      },
+      {
+        "id": "svc.medical-examination-for-residence-permit",
+        "type": "default",
+        "position": {
+          "x": 320,
+          "y": 0
+        },
+        "data": {
+          "label": "Medical Examination for Residence Permit",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Public Health",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/medical-examination-for-residence-permit"
+        }
+      },
+      {
+        "id": "state:medical_exam_completed",
+        "type": "input",
+        "position": {
+          "x": 640,
+          "y": 0
+        },
+        "data": {
+          "label": "Completed the required medical examination",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "إتمام الفحص الطبي المطلوب"
+        }
+      },
+      {
+        "id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "type": "default",
+        "position": {
+          "x": 960,
+          "y": 0
+        },
+        "data": {
+          "label": "Request to Issue or Reactivate Residence Permit by Visa Number",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-issue-or-reactivate-residence-permit-by-visa-number"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.rp_issue.visa",
+        "source": "state:entry_visa_valid_and_in_qatar",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "The beneficiary must hold a valid entry visa and be physically in Qatar.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+              "quote": "The entry visa for the person to whom a new RP is issued or an old one is reactivated shall be valid, and the person must be in Qatar."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.rp_issue.fingerprint",
+        "source": "state:fingerprints_registered",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "MOI requires fingerprinting before RP issuance. Where fingerprints are taken is not described on any service page in the dataset.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+              "quote": "The visa holder shall start the RP procedures by completing the medical examination and fingerprint ones in order issue a new RP or reactivate a previous one."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.rp_issue.metrash",
+        "source": "state:has_metrash_account",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "The person submitting the request (sponsor or establishment representative) must be registered in Metrash.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+              "quote": "Login is by using a smart card, and the user must be registered in Metrash."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.rp_issue.medical",
+        "source": "state:medical_exam_completed",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "MOI states the medical examination must be completed before a new RP is issued; the MOPH Medical Commission service produces the result and sends it to MOI's residency system.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+              "quote": "The visa holder shall start the RP procedures by completing the medical examination and fingerprint ones in order issue a new RP or reactivate a previous one."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "produces.svc.medical-examination-for-residence-permit.state:medical_exam_completed",
+        "source": "svc.medical-examination-for-residence-permit",
+        "target": "state:medical_exam_completed",
+        "label": "produces",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Medical Examination for Residence Permit can provide: Completed the required medical examination",
+          "evidence": [],
+          "verification_status": "curated"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "dep.svc.medical-examination-for-residence-permit.has_valid_passport",
+        "source": "state:has_valid_passport",
+        "target": "svc.medical-examination-for-residence-permit",
+        "label": "documentary requirement",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Official steps text for this service mentions: Holds a valid passport.",
+          "evidence": [
+            {
+              "chunk_id": "ev.medical-examination-for-residence-permit.en.steps.0",
+              "quote": "- Submit original passport."
+            },
+            {
+              "chunk_id": "ev.medical-examination-for-residence-permit.ar.steps.0",
+              "quote": "- تقديم جواز السفر الأصلي."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      }
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.family-applications-service",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.family-applications-service",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "state": "state:entry_visa_valid_and_in_qatar",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      },
+      {
+        "state": "state:fingerprints_registered",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,441 @@
+[
+ {
+  "id": "q01",
+  "lang": "en",
+  "type": "direct",
+  "query": "renew my residence permit",
+  "expected": [
+   "svc.renew-residence-permit-for-expatriates",
+   "svc.residency-renewal-application-through-metrash2"
+  ]
+ },
+ {
+  "id": "q02",
+  "lang": "en",
+  "type": "colloquial",
+  "query": "I lost my QID",
+  "expected": [
+   "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+   "svc.qatari-documents-service-for-citizens-passport-qid-card"
+  ]
+ },
+ {
+  "id": "q03",
+  "lang": "en",
+  "type": "colloquial",
+  "query": "how do I pay my traffic fines",
+  "expected": [
+   "svc.view-and-pay-traffic-violations",
+   "svc.inquire-about-traffic-violations"
+  ]
+ },
+ {
+  "id": "q04",
+  "lang": "en",
+  "type": "direct",
+  "query": "renew driving license",
+  "expected": [
+   "svc.request-to-renew-driving-license"
+  ]
+ },
+ {
+  "id": "q05",
+  "lang": "en",
+  "type": "colloquial",
+  "query": "I bought a second-hand car and need to transfer ownership",
+  "expected": [
+   "svc.request-vehicle-ownership-transfer"
+  ]
+ },
+ {
+  "id": "q06",
+  "lang": "en",
+  "type": "colloquial",
+  "query": "renew my istimara",
+  "expected": [
+   "svc.request-to-renew-vehicle-registration"
+  ]
+ },
+ {
+  "id": "q07",
+  "lang": "en",
+  "type": "direct",
+  "query": "I need a police clearance certificate",
+  "expected": [
+   "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+   "svc.query-for-good-conduct-certificate"
+  ]
+ },
+ {
+  "id": "q08",
+  "lang": "en",
+  "type": "colloquial",
+  "query": "I changed my residence and my registered address is outdated",
+  "expected": [
+   "svc.request-to-add-or-update-national-address-for-individuals",
+   "svc.my-address-service"
+  ]
+ },
+ {
+  "id": "q09",
+  "lang": "en",
+  "type": "colloquial",
+  "query": "I want to sponsor my wife and children to live in Qatar",
+  "expected": [
+   "svc.family-applications-service"
+  ]
+ },
+ {
+  "id": "q10",
+  "lang": "en",
+  "type": "direct",
+  "query": "renew my commercial registration",
+  "expected": [
+   "svc.apply-for-commercial-register-renewal"
+  ]
+ },
+ {
+  "id": "q11",
+  "lang": "en",
+  "type": "ambiguous",
+  "query": "I want to open a small business in Qatar",
+  "expected": [
+   "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+   "svc.apply-for-new-commercial-license",
+   "svc.apply-for-reserving-trade-name",
+   "svc.apply-to-establish-limited-liability-company-with-multiple-members",
+   "svc.apply-for-a-home-license-ministry-of-commerce-and-industry"
+  ]
+ },
+ {
+  "id": "q12",
+  "lang": "en",
+  "type": "direct",
+  "query": "register my apartment lease contract",
+  "expected": [
+   "svc.request-registration-of-real-estate-lease-contracts",
+   "svc.authenticate-a-property-rental-contract"
+  ]
+ },
+ {
+  "id": "q13",
+  "lang": "en",
+  "type": "colloquial",
+  "query": "activate electricity and water account for new flat",
+  "expected": [
+   "svc.activate-your-kahramaa-account"
+  ]
+ },
+ {
+  "id": "q14",
+  "lang": "en",
+  "type": "direct",
+  "query": "check if I have a travel ban",
+  "expected": [
+   "svc.inquire-about-travel-ban"
+  ]
+ },
+ {
+  "id": "q15",
+  "lang": "en",
+  "type": "direct",
+  "query": "labour recruitment approval for new workers",
+  "expected": [
+   "svc.request-to-issue-a-labour-recruitment-approval"
+  ]
+ },
+ {
+  "id": "q16",
+  "lang": "en",
+  "type": "direct",
+  "query": "change my employer",
+  "expected": [
+   "svc.apply-for-changing-employer",
+   "svc.request-to-change-employer-via-metrash2"
+  ]
+ },
+ {
+  "id": "q17",
+  "lang": "en",
+  "type": "direct",
+  "query": "authenticate a power of attorney",
+  "expected": [
+   "svc.apply-for-authenticating-private-power-of-attorney",
+   "svc.apply-for-authenticating-general-power-of-attorney",
+   "svc.authenticate-private-power-of-attorney-for-property",
+   "svc.authenticate-private-power-of-attorney-for-government-transactions",
+   "svc.apply-for-authenticating-general-power-of-attorney-for-lawsuits"
+  ],
+  "note": "any authentication-of-POA service is relevant; query does not specify POA type"
+ },
+ {
+  "id": "q18",
+  "lang": "en",
+  "type": "direct",
+  "query": "book a driving test appointment",
+  "expected": [
+   "svc.request-to-book-driving-test-appointment"
+  ]
+ },
+ {
+  "id": "q19",
+  "lang": "en",
+  "type": "direct",
+  "query": "apply for a new driving licence",
+  "expected": [
+   "svc.apply-for-new-driving-license"
+  ]
+ },
+ {
+  "id": "q20",
+  "lang": "en",
+  "type": "direct",
+  "query": "permanent residency in Qatar",
+  "expected": [
+   "svc.request-permanent-residency-issuance",
+   "svc.inquire-about-the-eligibility-for-permanent-residency"
+  ]
+ },
+ {
+  "id": "q21",
+  "lang": "en",
+  "type": "direct",
+  "query": "extend my visit visa",
+  "expected": [
+   "svc.extend-visa"
+  ]
+ },
+ {
+  "id": "q22",
+  "lang": "en",
+  "type": "direct",
+  "query": "cancel residence permit of my employee",
+  "expected": [
+   "svc.request-to-cancel-residence-permit",
+   "svc.residency-cancellation-application-through-metrash2"
+  ]
+ },
+ {
+  "id": "q23",
+  "lang": "en",
+  "type": "direct",
+  "query": "visa for my newborn baby",
+  "expected": [
+   "svc.issue-newborn-visa-inside-the-country-via-metrash2"
+  ]
+ },
+ {
+  "id": "q24",
+  "lang": "en",
+  "type": "direct",
+  "query": "attest my employment contract",
+  "expected": [
+   "svc.attestation-of-work-contracts-inside-qatar"
+  ]
+ },
+ {
+  "id": "q25",
+  "lang": "en",
+  "type": "ambiguous",
+  "query": "exit permit",
+  "expected": [
+   "svc.apply-to-issue-exit-permit-for-citizens",
+   "svc.labor-exit-permit-service",
+   "svc.request-vehicle-exit-permit",
+   "svc.issue-exit-permit-for-those-under-the-qataris-personal-sponsorship",
+   "svc.service-for-registration-of-workers-requiring-an-exit-permit"
+  ]
+ },
+ {
+  "id": "q26",
+  "lang": "en",
+  "type": "direct",
+  "query": "replace lost driving license",
+  "expected": [
+   "svc.request-to-reissue-lost-or-damaged-driving-license"
+  ]
+ },
+ {
+  "id": "q27",
+  "lang": "ar",
+  "type": "direct",
+  "query": "تجديد الإقامة",
+  "expected": [
+   "svc.renew-residence-permit-for-expatriates",
+   "svc.residency-renewal-application-through-metrash2"
+  ]
+ },
+ {
+  "id": "q28",
+  "lang": "ar",
+  "type": "colloquial",
+  "query": "ضاعت بطاقتي الشخصية",
+  "expected": [
+   "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+   "svc.qatari-documents-service-for-citizens-passport-qid-card"
+  ]
+ },
+ {
+  "id": "q29",
+  "lang": "ar",
+  "type": "direct",
+  "query": "دفع المخالفات المرورية",
+  "expected": [
+   "svc.view-and-pay-traffic-violations",
+   "svc.inquire-about-traffic-violations"
+  ]
+ },
+ {
+  "id": "q30",
+  "lang": "ar",
+  "type": "direct",
+  "query": "تجديد رخصة القيادة",
+  "expected": [
+   "svc.request-to-renew-driving-license"
+  ]
+ },
+ {
+  "id": "q31",
+  "lang": "ar",
+  "type": "colloquial",
+  "query": "اشتريت سيارة مستعملة وأبي أنقل الملكية",
+  "expected": [
+   "svc.request-vehicle-ownership-transfer"
+  ]
+ },
+ {
+  "id": "q32",
+  "lang": "ar",
+  "type": "direct",
+  "query": "شهادة حسن السيرة والسلوك",
+  "expected": [
+   "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+   "svc.query-for-good-conduct-certificate"
+  ]
+ },
+ {
+  "id": "q33",
+  "lang": "ar",
+  "type": "direct",
+  "query": "تجديد السجل التجاري",
+  "expected": [
+   "svc.apply-for-commercial-register-renewal"
+  ]
+ },
+ {
+  "id": "q34",
+  "lang": "ar",
+  "type": "direct",
+  "query": "تحديث العنوان الوطني",
+  "expected": [
+   "svc.request-to-add-or-update-national-address-for-individuals",
+   "svc.my-address-service"
+  ]
+ },
+ {
+  "id": "q35",
+  "lang": "ar",
+  "type": "direct",
+  "query": "تسجيل عقد إيجار",
+  "expected": [
+   "svc.request-registration-of-real-estate-lease-contracts",
+   "svc.authenticate-a-property-rental-contract"
+  ]
+ },
+ {
+  "id": "q36",
+  "lang": "ar",
+  "type": "colloquial",
+  "query": "أبي أجيب زوجتي وعيالي قطر",
+  "expected": [
+   "svc.family-applications-service"
+  ]
+ },
+ {
+  "id": "q37",
+  "lang": "ar",
+  "type": "colloquial",
+  "query": "أبي أجدد استمارة السيارة",
+  "expected": [
+   "svc.request-to-renew-vehicle-registration"
+  ]
+ },
+ {
+  "id": "q38",
+  "lang": "ar",
+  "type": "direct",
+  "query": "الاستعلام عن منع السفر",
+  "expected": [
+   "svc.inquire-about-travel-ban"
+  ]
+ },
+ {
+  "id": "q39",
+  "lang": "en",
+  "type": "multi_intent",
+  "query": "I moved to Qatar for a new job, need my QID, want to bring my wife, and register a car",
+  "expected_all": [
+   [
+    "svc.issue-residence-permit-application-through-metrash2",
+    "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+    "svc.issue-smart-card-for-residents"
+   ],
+   [
+    "svc.family-applications-service"
+   ],
+   [
+    "svc.request-vehicle-ownership-transfer",
+    "svc.request-to-renew-vehicle-registration"
+   ]
+  ],
+  "expected": [
+   "svc.family-applications-service",
+   "svc.issue-residence-permit-application-through-metrash2",
+   "svc.issue-smart-card-for-residents",
+   "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+   "svc.request-to-renew-vehicle-registration",
+   "svc.request-vehicle-ownership-transfer"
+  ],
+  "note": "'register a car' is ambiguous (used-car transfer vs vehicle registration); either counts"
+ },
+ {
+  "id": "q40",
+  "lang": "en",
+  "type": "multi_intent",
+  "query": "My QID expires soon and I want to renew my driving license",
+  "expected_all": [
+   [
+    "svc.renew-residence-permit-for-expatriates",
+    "svc.residency-renewal-application-through-metrash2"
+   ],
+   [
+    "svc.request-to-renew-driving-license"
+   ]
+  ],
+  "expected": [
+   "svc.renew-residence-permit-for-expatriates",
+   "svc.residency-renewal-application-through-metrash2",
+   "svc.request-to-renew-driving-license"
+  ]
+ },
+ {
+  "id": "q41",
+  "lang": "ar",
+  "type": "multi_intent",
+  "query": "إقامتي بتنتهي وأبي أجدد رخصة القيادة",
+  "expected_all": [
+   [
+    "svc.renew-residence-permit-for-expatriates",
+    "svc.residency-renewal-application-through-metrash2"
+   ],
+   [
+    "svc.request-to-renew-driving-license"
+   ]
+  ],
+  "expected": [
+   "svc.renew-residence-permit-for-expatriates",
+   "svc.residency-renewal-application-through-metrash2",
+   "svc.request-to-renew-driving-license"
+  ]
+ }
+]

@@ -4,3 +4,11 @@ __pycache__/
 *.pyc
 .venv/
 .gradio/
+# knowledge base build artifacts (see docs/KNOWLEDGE_BASE.md)
+data/index/
+data/cache/
+data/raw/hukoomi_pages.jsonl
+data/raw/hukoomi_pages.jsonl.gz
+data/raw/qatarone_hukoomi_pages*.jsonl
+data/reports/crawl_log.jsonl
+*.tmp

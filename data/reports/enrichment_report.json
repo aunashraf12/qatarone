@@ -1,0 +1,78 @@
+{
+  "generated_at": "2026-11-06T12:17:57.303303+00:00",
+  "services_total": 2304,
+  "verification_status": {
+    "stale": 233,
+    "source_extracted": 2024,
+    "reviewed": 47
+  },
+  "enriched_non_health": 1800,
+  "enriched_moi": 229,
+  "moi_total": 249,
+  "metrash_explicit": 150,
+  "metrash_explicit_moi": 141,
+  "with_steps": 2031,
+  "fees": {
+    "unknown": 321,
+    "known": 621,
+    "not_applicable": 1150,
+    "conflicting": 212
+  },
+  "with_documents_section": 119,
+  "with_eligibility_section": 120,
+  "processing_time_known": 161,
+  "evidence_chunks": 16923,
+  "chunks_by_lang": {
+    "en": 8462,
+    "ar": 8461
+  },
+  "requirements": 4474,
+  "requirements_by_kind": {
+    "account": 569,
+    "document": 2175,
+    "precondition_state": 1273,
+    "eligibility": 457
+  },
+  "pattern_dependencies": 2659,
+  "pattern_dependency_types": {
+    "required_prerequisite": 484,
+    "documentary_requirement": 866,
+    "unverified_possible": 1103,
+    "conditional_prerequisite": 206
+  },
+  "conflicts": 214,
+  "sources": 4609,
+  "source_retrieval_status": {
+    "ok": 4142,
+    "failed": 467
+  },
+  "flags": {
+    "not_in_current_hukoomi_sitemap": 233,
+    "official_page_unavailable_http_500": 233,
+    "title_changed_since_catalog": 142,
+    "external_url_is_hukoomi": 58,
+    "legacy_metrash2_reference": 47,
+    "slug_renamed_since_catalog": 33,
+    "not_in_open_data_catalog": 612,
+    "provider_name_differs_from_catalog": 132,
+    "text_repaired_mojibake_or_escape": 86,
+    "apply_url_changed_since_catalog": 114,
+    "non_https_external_url": 133,
+    "external_url_missing": 41,
+    "legacy_moi_portal_url": 20,
+    "nonstandard_port_external_url": 15,
+    "official_page_content_mismatch": 1,
+    "service_mode_missing": 5
+  },
+  "notes": {
+    "matched_exact_slug": 1659,
+    "matched_renamed_slug_or_title": 33,
+    "hukoomi_only_services": 612,
+    "portal_page_failed_no_catalog_record": 1
+  },
+  "tiers_enriched": {
+    "2": 920,
+    "1": 229,
+    "3": 651
+  }
+}

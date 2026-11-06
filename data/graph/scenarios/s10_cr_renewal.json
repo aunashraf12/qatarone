@@ -1,0 +1,92 @@
+{
+  "scenario": {
+    "id": "s10_cr_renewal",
+    "query_en": "I need to renew my commercial registration.",
+    "query_ar": "أبي أجدد السجل التجاري",
+    "goal_service_ids": [
+      "svc.apply-for-commercial-register-renewal"
+    ],
+    "user_states": [],
+    "intents_en": [
+      "renew commercial register"
+    ]
+  },
+  "unresolved_goal_services": [],
+  "journey": {
+    "goal_service_ids": [
+      "svc.apply-for-commercial-register-renewal"
+    ],
+    "user_states": [],
+    "nodes": [
+      {
+        "id": "svc.apply-for-commercial-register-renewal",
+        "kind": "service",
+        "label": "Apply for Commercial Register Renewal",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Commerce and Industry",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-for-commercial-register-renewal"
+        }
+      }
+    ],
+    "edges": [],
+    "parallel_groups": [
+      [
+        "svc.apply-for-commercial-register-renewal"
+      ]
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.apply-for-commercial-register-renewal",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-for-commercial-register-renewal",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  },
+  "react_flow": {
+    "nodes": [
+      {
+        "id": "svc.apply-for-commercial-register-renewal",
+        "type": "default",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Apply for Commercial Register Renewal",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Commerce and Industry",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-for-commercial-register-renewal"
+        }
+      }
+    ],
+    "edges": [],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.apply-for-commercial-register-renewal",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-for-commercial-register-renewal",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  }
+}

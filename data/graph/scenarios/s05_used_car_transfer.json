@@ -1,0 +1,355 @@
+{
+  "scenario": {
+    "id": "s05_used_car_transfer",
+    "query_en": "I bought a second-hand car and need to transfer ownership.",
+    "query_ar": "اشتريت سيارة مستعملة وأبي أنقل ملكيتها",
+    "goal_service_ids": [
+      "svc.request-vehicle-ownership-transfer"
+    ],
+    "user_states": [
+      "state:has_valid_qid"
+    ],
+    "notes": "Conditional prerequisites: mortgagee approval (mortgaged vehicles), insurance in buyer's name + original registration (offline route). EN/AR fee conflict (QR100 vs QR200) is surfaced, not resolved.",
+    "intents_en": [
+      "vehicle ownership transfer"
+    ]
+  },
+  "unresolved_goal_services": [],
+  "journey": {
+    "goal_service_ids": [
+      "svc.request-vehicle-ownership-transfer"
+    ],
+    "user_states": [
+      "state:has_valid_qid"
+    ],
+    "nodes": [
+      {
+        "id": "svc.request-vehicle-ownership-transfer",
+        "kind": "service",
+        "label": "Request Vehicle Ownership Transfer",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "conflicting",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-vehicle-ownership-transfer"
+        }
+      },
+      {
+        "id": "state:has_vehicle_registration",
+        "kind": "state",
+        "label": "Vehicle registration (Istimara) is valid",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "استمارة المركبة سارية"
+        }
+      },
+      {
+        "id": "state:mortgagee_transfer_approval",
+        "kind": "state",
+        "label": "Mortgagee approved the ownership transfer (mortgaged vehicles)",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "موافقة الجهة المرتهنة على نقل الملكية"
+        }
+      },
+      {
+        "id": "state:vehicle_insured",
+        "kind": "state",
+        "label": "Vehicle has valid insurance",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "المركبة مؤمنة بتأمين ساري"
+        }
+      },
+      {
+        "id": "state:has_valid_qid",
+        "kind": "state",
+        "label": "Holds a valid Qatar ID (QID / smart card)",
+        "status": "satisfied",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.veh_transfer.registration",
+        "source": "state:has_vehicle_registration",
+        "target": "svc.request-vehicle-ownership-transfer",
+        "relationship": "conditional_prerequisite",
+        "blocking": true,
+        "explanation": "For the in-person (offline) route, the original vehicle registration is required.",
+        "condition": "applying offline at the Traffic Department",
+        "evidence": [
+          {
+            "chunk_id": "ev.request-vehicle-ownership-transfer.en.steps.0",
+            "quote": "Bring original vehicle registration, along with copies of ID from both seller and buyer and insurance document under the buyer’s name."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.veh_transfer.mortgage",
+        "source": "state:mortgagee_transfer_approval",
+        "target": "svc.request-vehicle-ownership-transfer",
+        "relationship": "conditional_prerequisite",
+        "blocking": true,
+        "explanation": "Mortgaged vehicles need the mortgagee's approval before ownership can be transferred.",
+        "condition": "the vehicle is mortgaged",
+        "evidence": [
+          {
+            "chunk_id": "ev.request-vehicle-ownership-transfer.en.additional.0",
+            "quote": "Ownership transfer can be made after getting approval from mortgagee under ownership transfer authorization."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.veh_transfer.insurance",
+        "source": "state:vehicle_insured",
+        "target": "svc.request-vehicle-ownership-transfer",
+        "relationship": "conditional_prerequisite",
+        "blocking": true,
+        "explanation": "For the in-person (offline) route, an insurance document under the buyer's name is required.",
+        "condition": "applying offline at the Traffic Department",
+        "evidence": [
+          {
+            "chunk_id": "ev.request-vehicle-ownership-transfer.en.steps.0",
+            "quote": "Bring original vehicle registration, along with copies of ID from both seller and buyer and insurance document under the buyer’s name."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "dep.svc.request-vehicle-ownership-transfer.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-vehicle-ownership-transfer",
+        "relationship": "documentary_requirement",
+        "blocking": false,
+        "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-vehicle-ownership-transfer.ar.steps.0",
+            "quote": "- تقديم نموذج الطلب مرفقًا به ملكية السيارة ووثيقة التأمين والبطاقة الشخصية الأصلية للبائع والمُشتري وحضورهما شخصيًا للتوقيع أمام الموظف المختص."
+          },
+          {
+            "chunk_id": "ev.request-vehicle-ownership-transfer.ar.additional.0",
+            "quote": "- بالنسبة لمواطني دول مجلس التعاون، مطلوب حضورهم للتوقيع وإبراز البطاقة الشخصية وأما المقيمين غير العاملين في الدوائر الحكومية إضافة إلى ما تقدم إحضار كتاب من الكفيل."
+          }
+        ],
+        "verification_status": "source_extracted"
+      }
+    ],
+    "parallel_groups": [
+      [
+        "state:has_valid_qid",
+        "state:has_vehicle_registration",
+        "state:mortgagee_transfer_approval",
+        "state:vehicle_insured"
+      ],
+      [
+        "svc.request-vehicle-ownership-transfer"
+      ]
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.request-vehicle-ownership-transfer",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-vehicle-ownership-transfer",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  },
+  "react_flow": {
+    "nodes": [
+      {
+        "id": "state:has_valid_qid",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Holds a valid Qatar ID (QID / smart card)",
+          "kind": "state",
+          "status": "satisfied",
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      },
+      {
+        "id": "state:has_vehicle_registration",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 110
+        },
+        "data": {
+          "label": "Vehicle registration (Istimara) is valid",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "استمارة المركبة سارية"
+        }
+      },
+      {
+        "id": "state:mortgagee_transfer_approval",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 220
+        },
+        "data": {
+          "label": "Mortgagee approved the ownership transfer (mortgaged vehicles)",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "موافقة الجهة المرتهنة على نقل الملكية"
+        }
+      },
+      {
+        "id": "state:vehicle_insured",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 330
+        },
+        "data": {
+          "label": "Vehicle has valid insurance",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "المركبة مؤمنة بتأمين ساري"
+        }
+      },
+      {
+        "id": "svc.request-vehicle-ownership-transfer",
+        "type": "default",
+        "position": {
+          "x": 320,
+          "y": 0
+        },
+        "data": {
+          "label": "Request Vehicle Ownership Transfer",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "conflicting",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-vehicle-ownership-transfer"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.veh_transfer.registration",
+        "source": "state:has_vehicle_registration",
+        "target": "svc.request-vehicle-ownership-transfer",
+        "label": "conditional prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": "applying offline at the Traffic Department",
+          "explanation": "For the in-person (offline) route, the original vehicle registration is required.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-vehicle-ownership-transfer.en.steps.0",
+              "quote": "Bring original vehicle registration, along with copies of ID from both seller and buyer and insurance document under the buyer’s name."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.veh_transfer.mortgage",
+        "source": "state:mortgagee_transfer_approval",
+        "target": "svc.request-vehicle-ownership-transfer",
+        "label": "conditional prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": "the vehicle is mortgaged",
+          "explanation": "Mortgaged vehicles need the mortgagee's approval before ownership can be transferred.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-vehicle-ownership-transfer.en.additional.0",
+              "quote": "Ownership transfer can be made after getting approval from mortgagee under ownership transfer authorization."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.veh_transfer.insurance",
+        "source": "state:vehicle_insured",
+        "target": "svc.request-vehicle-ownership-transfer",
+        "label": "conditional prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": "applying offline at the Traffic Department",
+          "explanation": "For the in-person (offline) route, an insurance document under the buyer's name is required.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-vehicle-ownership-transfer.en.steps.0",
+              "quote": "Bring original vehicle registration, along with copies of ID from both seller and buyer and insurance document under the buyer’s name."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "dep.svc.request-vehicle-ownership-transfer.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-vehicle-ownership-transfer",
+        "label": "documentary requirement",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-vehicle-ownership-transfer.ar.steps.0",
+              "quote": "- تقديم نموذج الطلب مرفقًا به ملكية السيارة ووثيقة التأمين والبطاقة الشخصية الأصلية للبائع والمُشتري وحضورهما شخصيًا للتوقيع أمام الموظف المختص."
+            },
+            {
+              "chunk_id": "ev.request-vehicle-ownership-transfer.ar.additional.0",
+              "quote": "- بالنسبة لمواطني دول مجلس التعاون، مطلوب حضورهم للتوقيع وإبراز البطاقة الشخصية وأما المقيمين غير العاملين في الدوائر الحكومية إضافة إلى ما تقدم إحضار كتاب من الكفيل."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      }
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.request-vehicle-ownership-transfer",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-vehicle-ownership-transfer",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  }
+}

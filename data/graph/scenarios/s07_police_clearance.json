@@ -1,0 +1,158 @@
+{
+  "scenario": {
+    "id": "s07_police_clearance",
+    "query_en": "I need a police clearance certificate.",
+    "query_ar": "أحتاج شهادة حسن سيرة وسلوك",
+    "goal_service_ids": [
+      "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
+    ],
+    "user_states": [],
+    "notes": "Smart card required only for the online route (conditional).",
+    "intents_en": [
+      "good conduct certificate"
+    ]
+  },
+  "unresolved_goal_services": [],
+  "journey": {
+    "goal_service_ids": [
+      "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
+    ],
+    "user_states": [],
+    "nodes": [
+      {
+        "id": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "kind": "service",
+        "label": "Apply for Good Conduct Certificate at Ministry of Interior",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-for-good-conduct-certificate-at-ministry-of-interior"
+        }
+      },
+      {
+        "id": "state:has_valid_qid",
+        "kind": "state",
+        "label": "Holds a valid Qatar ID (QID / smart card)",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.gcc.smartcard",
+        "source": "state:has_valid_qid",
+        "target": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "relationship": "conditional_prerequisite",
+        "blocking": true,
+        "explanation": "A smart card is needed only for the online route; an offline paper route exists.",
+        "condition": "applying online via the MOI e-services portal",
+        "evidence": [
+          {
+            "chunk_id": "ev.apply-for-good-conduct-certificate-at-ministry-of-interior.en.additional.0",
+            "quote": "The user shall own a smart card to use the service via the e-services portal."
+          }
+        ],
+        "verification_status": "reviewed"
+      }
+    ],
+    "parallel_groups": [
+      [
+        "state:has_valid_qid"
+      ],
+      [
+        "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
+      ]
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  },
+  "react_flow": {
+    "nodes": [
+      {
+        "id": "state:has_valid_qid",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Holds a valid Qatar ID (QID / smart card)",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      },
+      {
+        "id": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "type": "default",
+        "position": {
+          "x": 320,
+          "y": 0
+        },
+        "data": {
+          "label": "Apply for Good Conduct Certificate at Ministry of Interior",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-for-good-conduct-certificate-at-ministry-of-interior"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.gcc.smartcard",
+        "source": "state:has_valid_qid",
+        "target": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "label": "conditional prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": "applying online via the MOI e-services portal",
+          "explanation": "A smart card is needed only for the online route; an offline paper route exists.",
+          "evidence": [
+            {
+              "chunk_id": "ev.apply-for-good-conduct-certificate-at-ministry-of-interior.en.additional.0",
+              "quote": "The user shall own a smart card to use the service via the e-services portal."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      }
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  }
+}

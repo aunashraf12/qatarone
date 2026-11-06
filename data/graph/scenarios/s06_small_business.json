@@ -1,0 +1,1339 @@
+{
+  "scenario": {
+    "id": "s06_small_business",
+    "query_en": "I want to open a small business in Qatar.",
+    "query_ar": "أبي أفتح مشروع تجاري صغير في قطر",
+    "goal_service_ids": [
+      "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+      "svc.apply-for-new-commercial-license",
+      "svc.issuing-establishment-card-main-branch-through-metrash2",
+      "svc.request-registration-of-record-data-for-new-establishment"
+    ],
+    "user_states": [],
+    "notes": "Trade-name reservation is an evidenced prerequisite of LLC establishment. Order between CR, commercial licence, establishment card and MOL record is not stated explicitly in the sources (kept as parallel).",
+    "intents_en": [
+      "establish limited liability company",
+      "new commercial license",
+      "issue establishment card",
+      "register establishment at Ministry of Labour"
+    ]
+  },
+  "unresolved_goal_services": [],
+  "journey": {
+    "goal_service_ids": [
+      "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+      "svc.apply-for-new-commercial-license",
+      "svc.issuing-establishment-card-main-branch-through-metrash2",
+      "svc.request-registration-of-record-data-for-new-establishment"
+    ],
+    "user_states": [],
+    "nodes": [
+      {
+        "id": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "kind": "service",
+        "label": "Apply to Establish Limited Liability Company Owned by One Person",
+        "status": "pending",
+        "level": 2,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Commerce and Industry",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-to-establish-limited-liability-company-owned-by-one-person"
+        }
+      },
+      {
+        "id": "state:has_reserved_trade_name",
+        "kind": "state",
+        "label": "Has a reserved trade name",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "label_ar": "حجز الاسم التجاري"
+        }
+      },
+      {
+        "id": "svc.apply-for-reserving-trade-name",
+        "kind": "service",
+        "label": "Apply for Reserving Trade Name",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Commerce and Industry",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-for-reserving-trade-name"
+        }
+      },
+      {
+        "id": "svc.apply-for-new-commercial-license",
+        "kind": "service",
+        "label": "Apply for New Commercial License",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Commerce and Industry",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-for-new-commercial-license"
+        }
+      },
+      {
+        "id": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "kind": "service",
+        "label": "Request to Issue Establishment Card (Main - Branch) through Metrash",
+        "status": "pending",
+        "level": 5,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/issuing-establishment-card-main-branch-through-metrash"
+        }
+      },
+      {
+        "id": "state:has_valid_qid",
+        "kind": "state",
+        "label": "Holds a valid Qatar ID (QID / smart card)",
+        "status": "pending",
+        "level": 4,
+        "data": {
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      },
+      {
+        "id": "state:has_commercial_registration",
+        "kind": "state",
+        "label": "Holds an active Commercial Registration (CR)",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة سجل تجاري ساري"
+        }
+      },
+      {
+        "id": "state:has_trade_license",
+        "kind": "state",
+        "label": "Holds a valid trade (municipal) licence",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة رخصة تجارية سارية"
+        }
+      },
+      {
+        "id": "svc.request-registration-of-record-data-for-new-establishment",
+        "kind": "service",
+        "label": "Request Registration of Record Data for New Establishment",
+        "status": "pending",
+        "level": 5,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Ministry of Labour",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-registration-of-record-data-for-new-establishment"
+        }
+      },
+      {
+        "id": "state:has_nas_account",
+        "kind": "state",
+        "label": "Has a National Authentication System (Tawtheeq) account",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "لديه حساب في نظام التوثيق الوطني (توثيق)"
+        }
+      },
+      {
+        "id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "kind": "service",
+        "label": "Request to Issue or Reactivate Residence Permit by Visa Number",
+        "status": "pending",
+        "level": 3,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-issue-or-reactivate-residence-permit-by-visa-number"
+        }
+      },
+      {
+        "id": "state:entry_visa_valid_and_in_qatar",
+        "kind": "state",
+        "label": "Holds a valid entry visa and is inside Qatar",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة تأشيرة دخول سارية والتواجد داخل قطر"
+        }
+      },
+      {
+        "id": "state:fingerprints_registered",
+        "kind": "state",
+        "label": "Fingerprints/biometrics registered",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "تسجيل البصمات"
+        }
+      },
+      {
+        "id": "state:has_metrash_account",
+        "kind": "state",
+        "label": "Has a registered Metrash account",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "label_ar": "لديه حساب مسجل في مطراش"
+        }
+      },
+      {
+        "id": "svc.metrash2",
+        "kind": "service",
+        "label": "Metrash Service",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "unknown",
+          "provider": "Ministry of Interior",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/metrash2"
+        }
+      },
+      {
+        "id": "state:medical_exam_completed",
+        "kind": "state",
+        "label": "Completed the required medical examination",
+        "status": "pending",
+        "level": 2,
+        "data": {
+          "label_ar": "إتمام الفحص الطبي المطلوب"
+        }
+      },
+      {
+        "id": "svc.medical-examination-for-residence-permit",
+        "kind": "service",
+        "label": "Medical Examination for Residence Permit",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Public Health",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/medical-examination-for-residence-permit"
+        }
+      },
+      {
+        "id": "state:has_valid_passport",
+        "kind": "state",
+        "label": "Holds a valid passport",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة جواز سفر ساري"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.llc.trade_name",
+        "source": "state:has_reserved_trade_name",
+        "target": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "A reserved trade name is a precondition for establishing a single-owner LLC.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.apply-to-establish-limited-liability-company-owned-by-one-person.en.additional.0",
+            "quote": "There shall be a reserved trade name to get the service."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "produces.svc.apply-for-reserving-trade-name.state:has_reserved_trade_name",
+        "source": "svc.apply-for-reserving-trade-name",
+        "target": "state:has_reserved_trade_name",
+        "relationship": "produces",
+        "blocking": false,
+        "explanation": "Apply for Reserving Trade Name can provide: Has a reserved trade name",
+        "condition": null,
+        "evidence": [],
+        "verification_status": "curated"
+      },
+      {
+        "id": "dep.svc.issuing-establishment-card-main-branch-through-metrash2.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "relationship": "conditional_prerequisite",
+        "blocking": false,
+        "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+        "condition": "when applying through the Metrash app (login uses QID number)",
+        "evidence": [
+          {
+            "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.steps.0",
+            "quote": "- Log in to Metrash app, by entering QID number and password."
+          }
+        ],
+        "verification_status": "source_extracted"
+      },
+      {
+        "id": "dep.svc.issuing-establishment-card-main-branch-through-metrash2.has_commercial_registration",
+        "source": "state:has_commercial_registration",
+        "target": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "relationship": "required_prerequisite",
+        "blocking": false,
+        "explanation": "Official additional text for this service mentions: Holds an active Commercial Registration (CR).",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.additional.0",
+            "quote": "- The commercial register must be active in the Ministry of Commerce and Industry (MOCI)."
+          },
+          {
+            "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.additional.0",
+            "quote": "- The commercial register must be active in MOCI."
+          },
+          {
+            "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.ar.additional.0",
+            "quote": "- أن يكون السجل التجاري نشط في وزارة التجارة والصناعة."
+          }
+        ],
+        "verification_status": "source_extracted"
+      },
+      {
+        "id": "dep.svc.issuing-establishment-card-main-branch-through-metrash2.has_trade_license",
+        "source": "state:has_trade_license",
+        "target": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "relationship": "required_prerequisite",
+        "blocking": false,
+        "explanation": "Official additional text for this service mentions: Holds a valid trade (municipal) licence.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.additional.0",
+            "quote": "- The commercial license must be active in MOCI."
+          },
+          {
+            "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.additional.0",
+            "quote": "- The commercial license must be active in MOCI."
+          },
+          {
+            "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.ar.steps.0",
+            "quote": "- اختيار \"رئيسي\" أو \"فرعي\"، ثم ادخال رقم الرخصة التجارية."
+          }
+        ],
+        "verification_status": "source_extracted"
+      },
+      {
+        "id": "cur.mol_est_record.nas",
+        "source": "state:has_nas_account",
+        "target": "svc.request-registration-of-record-data-for-new-establishment",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "The authorised person logs in through Tawtheeq (NAS) with a smart card.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.en.additional.0",
+            "quote": "A smart card to verify the identity of the person authorized in the establishment to use the service through “Tawtheeq”."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.mol_est_record.qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-registration-of-record-data-for-new-establishment",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "The authorised person needs a smart card (QID).",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.en.additional.0",
+            "quote": "A smart card to verify the identity of the person authorized in the establishment to use the service through “Tawtheeq”."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "produces.svc.request-to-issue-or-reactivate-residence-permit-by-visa-number.state:has_valid_qid",
+        "source": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "target": "state:has_valid_qid",
+        "relationship": "produces",
+        "blocking": false,
+        "explanation": "Request to Issue or Reactivate Residence Permit by Visa Number can provide: Holds a valid Qatar ID (QID / smart card)",
+        "condition": null,
+        "evidence": [],
+        "verification_status": "curated"
+      },
+      {
+        "id": "cur.rp_issue.visa",
+        "source": "state:entry_visa_valid_and_in_qatar",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "The beneficiary must hold a valid entry visa and be physically in Qatar.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+            "quote": "The entry visa for the person to whom a new RP is issued or an old one is reactivated shall be valid, and the person must be in Qatar."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.rp_issue.fingerprint",
+        "source": "state:fingerprints_registered",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "MOI requires fingerprinting before RP issuance. Where fingerprints are taken is not described on any service page in the dataset.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+            "quote": "The visa holder shall start the RP procedures by completing the medical examination and fingerprint ones in order issue a new RP or reactivate a previous one."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.rp_issue.metrash",
+        "source": "state:has_metrash_account",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "The person submitting the request (sponsor or establishment representative) must be registered in Metrash.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+            "quote": "Login is by using a smart card, and the user must be registered in Metrash."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "produces.svc.metrash2.state:has_metrash_account",
+        "source": "svc.metrash2",
+        "target": "state:has_metrash_account",
+        "relationship": "produces",
+        "blocking": false,
+        "explanation": "Metrash Service can provide: Has a registered Metrash account",
+        "condition": null,
+        "evidence": [],
+        "verification_status": "curated"
+      },
+      {
+        "id": "cur.rp_issue.medical",
+        "source": "state:medical_exam_completed",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "MOI states the medical examination must be completed before a new RP is issued; the MOPH Medical Commission service produces the result and sends it to MOI's residency system.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+            "quote": "The visa holder shall start the RP procedures by completing the medical examination and fingerprint ones in order issue a new RP or reactivate a previous one."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "produces.svc.medical-examination-for-residence-permit.state:medical_exam_completed",
+        "source": "svc.medical-examination-for-residence-permit",
+        "target": "state:medical_exam_completed",
+        "relationship": "produces",
+        "blocking": false,
+        "explanation": "Medical Examination for Residence Permit can provide: Completed the required medical examination",
+        "condition": null,
+        "evidence": [],
+        "verification_status": "curated"
+      },
+      {
+        "id": "dep.svc.medical-examination-for-residence-permit.has_valid_passport",
+        "source": "state:has_valid_passport",
+        "target": "svc.medical-examination-for-residence-permit",
+        "relationship": "documentary_requirement",
+        "blocking": false,
+        "explanation": "Official steps text for this service mentions: Holds a valid passport.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.medical-examination-for-residence-permit.en.steps.0",
+            "quote": "- Submit original passport."
+          },
+          {
+            "chunk_id": "ev.medical-examination-for-residence-permit.ar.steps.0",
+            "quote": "- تقديم جواز السفر الأصلي."
+          }
+        ],
+        "verification_status": "source_extracted"
+      },
+      {
+        "id": "dep.svc.request-registration-of-record-data-for-new-establishment.has_commercial_registration",
+        "source": "state:has_commercial_registration",
+        "target": "svc.request-registration-of-record-data-for-new-establishment",
+        "relationship": "conditional_prerequisite",
+        "blocking": false,
+        "explanation": "Official description text for this service mentions: Holds an active Commercial Registration (CR).",
+        "condition": "However, if the establishment is not subject to the Labor Law, the data previously registered at the Ministry of Interior shall be entered since this type of establishments does not have a commercial register nor a commercial license.",
+        "evidence": [
+          {
+            "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.en.description.0",
+            "quote": "However, if the establishment is not subject to the Labor Law, the data previously registered at the Ministry of Interior shall be entered since this type of establishments does not have a commercial register nor a commercial license."
+          }
+        ],
+        "verification_status": "source_extracted"
+      },
+      {
+        "id": "dep.svc.request-registration-of-record-data-for-new-establishment.has_trade_license",
+        "source": "state:has_trade_license",
+        "target": "svc.request-registration-of-record-data-for-new-establishment",
+        "relationship": "conditional_prerequisite",
+        "blocking": false,
+        "explanation": "Official description text for this service mentions: Holds a valid trade (municipal) licence.",
+        "condition": "However, if the establishment is not subject to the Labor Law, the data previously registered at the Ministry of Interior shall be entered since this type of establishments does not have a commercial register nor a commercial license.",
+        "evidence": [
+          {
+            "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.en.description.0",
+            "quote": "However, if the establishment is not subject to the Labor Law, the data previously registered at the Ministry of Interior shall be entered since this type of establishments does not have a commercial register nor a commercial license."
+          },
+          {
+            "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.ar.description.0",
+            "quote": "أما إذا كانت المنشأة غير خاضعة لقانون العمل، فيجب عليها إدخال البيانات التي تم تسجيلها مسبقًا في وزارة الداخلية؛ حيث أن هذا النوع من المنشآت ليس له سجل تجاري ولا رخصة تجارية."
+          }
+        ],
+        "verification_status": "source_extracted"
+      }
+    ],
+    "parallel_groups": [
+      [
+        "state:entry_visa_valid_and_in_qatar",
+        "state:fingerprints_registered",
+        "state:has_commercial_registration",
+        "state:has_nas_account",
+        "state:has_trade_license",
+        "state:has_valid_passport",
+        "svc.apply-for-new-commercial-license",
+        "svc.apply-for-reserving-trade-name",
+        "svc.metrash2"
+      ],
+      [
+        "state:has_metrash_account",
+        "state:has_reserved_trade_name",
+        "svc.medical-examination-for-residence-permit"
+      ],
+      [
+        "state:medical_exam_completed",
+        "svc.apply-to-establish-limited-liability-company-owned-by-one-person"
+      ],
+      [
+        "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
+      ],
+      [
+        "state:has_valid_qid"
+      ],
+      [
+        "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "svc.request-registration-of-record-data-for-new-establishment"
+      ]
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-for-new-commercial-license",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-for-new-commercial-license",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-registration-of-record-data-for-new-establishment",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-registration-of-record-data-for-new-establishment",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "state": "state:has_nas_account",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      },
+      {
+        "state": "state:entry_visa_valid_and_in_qatar",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      },
+      {
+        "state": "state:fingerprints_registered",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      }
+    ]
+  },
+  "react_flow": {
+    "nodes": [
+      {
+        "id": "state:entry_visa_valid_and_in_qatar",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Holds a valid entry visa and is inside Qatar",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "حيازة تأشيرة دخول سارية والتواجد داخل قطر"
+        }
+      },
+      {
+        "id": "state:fingerprints_registered",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 110
+        },
+        "data": {
+          "label": "Fingerprints/biometrics registered",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "تسجيل البصمات"
+        }
+      },
+      {
+        "id": "state:has_commercial_registration",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 220
+        },
+        "data": {
+          "label": "Holds an active Commercial Registration (CR)",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "حيازة سجل تجاري ساري"
+        }
+      },
+      {
+        "id": "state:has_nas_account",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 330
+        },
+        "data": {
+          "label": "Has a National Authentication System (Tawtheeq) account",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "لديه حساب في نظام التوثيق الوطني (توثيق)"
+        }
+      },
+      {
+        "id": "state:has_trade_license",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 440
+        },
+        "data": {
+          "label": "Holds a valid trade (municipal) licence",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "حيازة رخصة تجارية سارية"
+        }
+      },
+      {
+        "id": "state:has_valid_passport",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 550
+        },
+        "data": {
+          "label": "Holds a valid passport",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "حيازة جواز سفر ساري"
+        }
+      },
+      {
+        "id": "svc.apply-for-new-commercial-license",
+        "type": "default",
+        "position": {
+          "x": 0,
+          "y": 660
+        },
+        "data": {
+          "label": "Apply for New Commercial License",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Commerce and Industry",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-for-new-commercial-license"
+        }
+      },
+      {
+        "id": "svc.apply-for-reserving-trade-name",
+        "type": "default",
+        "position": {
+          "x": 0,
+          "y": 770
+        },
+        "data": {
+          "label": "Apply for Reserving Trade Name",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Commerce and Industry",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-for-reserving-trade-name"
+        }
+      },
+      {
+        "id": "svc.metrash2",
+        "type": "default",
+        "position": {
+          "x": 0,
+          "y": 880
+        },
+        "data": {
+          "label": "Metrash Service",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "unknown",
+          "provider": "Ministry of Interior",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/metrash2"
+        }
+      },
+      {
+        "id": "state:has_metrash_account",
+        "type": "input",
+        "position": {
+          "x": 320,
+          "y": 0
+        },
+        "data": {
+          "label": "Has a registered Metrash account",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "لديه حساب مسجل في مطراش"
+        }
+      },
+      {
+        "id": "state:has_reserved_trade_name",
+        "type": "input",
+        "position": {
+          "x": 320,
+          "y": 110
+        },
+        "data": {
+          "label": "Has a reserved trade name",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "حجز الاسم التجاري"
+        }
+      },
+      {
+        "id": "svc.medical-examination-for-residence-permit",
+        "type": "default",
+        "position": {
+          "x": 320,
+          "y": 220
+        },
+        "data": {
+          "label": "Medical Examination for Residence Permit",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Public Health",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/medical-examination-for-residence-permit"
+        }
+      },
+      {
+        "id": "state:medical_exam_completed",
+        "type": "input",
+        "position": {
+          "x": 640,
+          "y": 0
+        },
+        "data": {
+          "label": "Completed the required medical examination",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "إتمام الفحص الطبي المطلوب"
+        }
+      },
+      {
+        "id": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "type": "default",
+        "position": {
+          "x": 640,
+          "y": 110
+        },
+        "data": {
+          "label": "Apply to Establish Limited Liability Company Owned by One Person",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Commerce and Industry",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/apply-to-establish-limited-liability-company-owned-by-one-person"
+        }
+      },
+      {
+        "id": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "type": "default",
+        "position": {
+          "x": 960,
+          "y": 0
+        },
+        "data": {
+          "label": "Request to Issue or Reactivate Residence Permit by Visa Number",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-issue-or-reactivate-residence-permit-by-visa-number"
+        }
+      },
+      {
+        "id": "state:has_valid_qid",
+        "type": "input",
+        "position": {
+          "x": 1280,
+          "y": 0
+        },
+        "data": {
+          "label": "Holds a valid Qatar ID (QID / smart card)",
+          "kind": "state",
+          "status": "pending",
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      },
+      {
+        "id": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "type": "default",
+        "position": {
+          "x": 1600,
+          "y": 0
+        },
+        "data": {
+          "label": "Request to Issue Establishment Card (Main - Branch) through Metrash",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "known",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/issuing-establishment-card-main-branch-through-metrash"
+        }
+      },
+      {
+        "id": "svc.request-registration-of-record-data-for-new-establishment",
+        "type": "default",
+        "position": {
+          "x": 1600,
+          "y": 110
+        },
+        "data": {
+          "label": "Request Registration of Record Data for New Establishment",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Ministry of Labour",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-registration-of-record-data-for-new-establishment"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "cur.llc.trade_name",
+        "source": "state:has_reserved_trade_name",
+        "target": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "A reserved trade name is a precondition for establishing a single-owner LLC.",
+          "evidence": [
+            {
+              "chunk_id": "ev.apply-to-establish-limited-liability-company-owned-by-one-person.en.additional.0",
+              "quote": "There shall be a reserved trade name to get the service."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "produces.svc.apply-for-reserving-trade-name.state:has_reserved_trade_name",
+        "source": "svc.apply-for-reserving-trade-name",
+        "target": "state:has_reserved_trade_name",
+        "label": "produces",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Apply for Reserving Trade Name can provide: Has a reserved trade name",
+          "evidence": [],
+          "verification_status": "curated"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "dep.svc.issuing-establishment-card-main-branch-through-metrash2.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "label": "conditional prerequisite",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": "when applying through the Metrash app (login uses QID number)",
+          "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+          "evidence": [
+            {
+              "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.steps.0",
+              "quote": "- Log in to Metrash app, by entering QID number and password."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "dep.svc.issuing-establishment-card-main-branch-through-metrash2.has_commercial_registration",
+        "source": "state:has_commercial_registration",
+        "target": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "label": "required prerequisite",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Official additional text for this service mentions: Holds an active Commercial Registration (CR).",
+          "evidence": [
+            {
+              "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.additional.0",
+              "quote": "- The commercial register must be active in the Ministry of Commerce and Industry (MOCI)."
+            },
+            {
+              "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.additional.0",
+              "quote": "- The commercial register must be active in MOCI."
+            },
+            {
+              "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.ar.additional.0",
+              "quote": "- أن يكون السجل التجاري نشط في وزارة التجارة والصناعة."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "dep.svc.issuing-establishment-card-main-branch-through-metrash2.has_trade_license",
+        "source": "state:has_trade_license",
+        "target": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "label": "required prerequisite",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Official additional text for this service mentions: Holds a valid trade (municipal) licence.",
+          "evidence": [
+            {
+              "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.additional.0",
+              "quote": "- The commercial license must be active in MOCI."
+            },
+            {
+              "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.en.additional.0",
+              "quote": "- The commercial license must be active in MOCI."
+            },
+            {
+              "chunk_id": "ev.issuing-establishment-card-main-branch-through-metrash.ar.steps.0",
+              "quote": "- اختيار \"رئيسي\" أو \"فرعي\"، ثم ادخال رقم الرخصة التجارية."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "cur.mol_est_record.nas",
+        "source": "state:has_nas_account",
+        "target": "svc.request-registration-of-record-data-for-new-establishment",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "The authorised person logs in through Tawtheeq (NAS) with a smart card.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.en.additional.0",
+              "quote": "A smart card to verify the identity of the person authorized in the establishment to use the service through “Tawtheeq”."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.mol_est_record.qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-registration-of-record-data-for-new-establishment",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "The authorised person needs a smart card (QID).",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.en.additional.0",
+              "quote": "A smart card to verify the identity of the person authorized in the establishment to use the service through “Tawtheeq”."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "produces.svc.request-to-issue-or-reactivate-residence-permit-by-visa-number.state:has_valid_qid",
+        "source": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "target": "state:has_valid_qid",
+        "label": "produces",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Request to Issue or Reactivate Residence Permit by Visa Number can provide: Holds a valid Qatar ID (QID / smart card)",
+          "evidence": [],
+          "verification_status": "curated"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "cur.rp_issue.visa",
+        "source": "state:entry_visa_valid_and_in_qatar",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "The beneficiary must hold a valid entry visa and be physically in Qatar.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+              "quote": "The entry visa for the person to whom a new RP is issued or an old one is reactivated shall be valid, and the person must be in Qatar."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.rp_issue.fingerprint",
+        "source": "state:fingerprints_registered",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "MOI requires fingerprinting before RP issuance. Where fingerprints are taken is not described on any service page in the dataset.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+              "quote": "The visa holder shall start the RP procedures by completing the medical examination and fingerprint ones in order issue a new RP or reactivate a previous one."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.rp_issue.metrash",
+        "source": "state:has_metrash_account",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "The person submitting the request (sponsor or establishment representative) must be registered in Metrash.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+              "quote": "Login is by using a smart card, and the user must be registered in Metrash."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "produces.svc.metrash2.state:has_metrash_account",
+        "source": "svc.metrash2",
+        "target": "state:has_metrash_account",
+        "label": "produces",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Metrash Service can provide: Has a registered Metrash account",
+          "evidence": [],
+          "verification_status": "curated"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "cur.rp_issue.medical",
+        "source": "state:medical_exam_completed",
+        "target": "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "MOI states the medical examination must be completed before a new RP is issued; the MOPH Medical Commission service produces the result and sends it to MOI's residency system.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-issue-or-reactivate-residence-permit-by-visa-number.en.additional.0",
+              "quote": "The visa holder shall start the RP procedures by completing the medical examination and fingerprint ones in order issue a new RP or reactivate a previous one."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "produces.svc.medical-examination-for-residence-permit.state:medical_exam_completed",
+        "source": "svc.medical-examination-for-residence-permit",
+        "target": "state:medical_exam_completed",
+        "label": "produces",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Medical Examination for Residence Permit can provide: Completed the required medical examination",
+          "evidence": [],
+          "verification_status": "curated"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "dep.svc.medical-examination-for-residence-permit.has_valid_passport",
+        "source": "state:has_valid_passport",
+        "target": "svc.medical-examination-for-residence-permit",
+        "label": "documentary requirement",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": null,
+          "explanation": "Official steps text for this service mentions: Holds a valid passport.",
+          "evidence": [
+            {
+              "chunk_id": "ev.medical-examination-for-residence-permit.en.steps.0",
+              "quote": "- Submit original passport."
+            },
+            {
+              "chunk_id": "ev.medical-examination-for-residence-permit.ar.steps.0",
+              "quote": "- تقديم جواز السفر الأصلي."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "dep.svc.request-registration-of-record-data-for-new-establishment.has_commercial_registration",
+        "source": "state:has_commercial_registration",
+        "target": "svc.request-registration-of-record-data-for-new-establishment",
+        "label": "conditional prerequisite",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": "However, if the establishment is not subject to the Labor Law, the data previously registered at the Ministry of Interior shall be entered since this type of establishments does not have a commercial register nor a commercial license.",
+          "explanation": "Official description text for this service mentions: Holds an active Commercial Registration (CR).",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.en.description.0",
+              "quote": "However, if the establishment is not subject to the Labor Law, the data previously registered at the Ministry of Interior shall be entered since this type of establishments does not have a commercial register nor a commercial license."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "dep.svc.request-registration-of-record-data-for-new-establishment.has_trade_license",
+        "source": "state:has_trade_license",
+        "target": "svc.request-registration-of-record-data-for-new-establishment",
+        "label": "conditional prerequisite",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": "However, if the establishment is not subject to the Labor Law, the data previously registered at the Ministry of Interior shall be entered since this type of establishments does not have a commercial register nor a commercial license.",
+          "explanation": "Official description text for this service mentions: Holds a valid trade (municipal) licence.",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.en.description.0",
+              "quote": "However, if the establishment is not subject to the Labor Law, the data previously registered at the Ministry of Interior shall be entered since this type of establishments does not have a commercial register nor a commercial license."
+            },
+            {
+              "chunk_id": "ev.request-registration-of-record-data-for-new-establishment.ar.description.0",
+              "quote": "أما إذا كانت المنشأة غير خاضعة لقانون العمل، فيجب عليها إدخال البيانات التي تم تسجيلها مسبقًا في وزارة الداخلية؛ حيث أن هذا النوع من المنشآت ليس له سجل تجاري ولا رخصة تجارية."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      }
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-for-new-commercial-license",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.apply-for-new-commercial-license",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.issuing-establishment-card-main-branch-through-metrash2",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-registration-of-record-data-for-new-establishment",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-registration-of-record-data-for-new-establishment",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "state": "state:has_nas_account",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      },
+      {
+        "state": "state:entry_visa_valid_and_in_qatar",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      },
+      {
+        "state": "state:fingerprints_registered",
+        "field": "producer",
+        "note": "no service in the dataset is identified as producing this state (it may be arranged outside government e-services, e.g. an insurer or inspection centre, or the official path is not published)"
+      }
+    ]
+  }
+}

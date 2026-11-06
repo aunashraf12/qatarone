@@ -1,0 +1,7 @@
+{
+  "backend": "hash",
+  "model": "hash-char-ngram-tfidf",
+  "services": 2304,
+  "chunks": 16923,
+  "seconds": 8.1
+}

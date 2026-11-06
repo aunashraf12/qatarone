@@ -1,0 +1,179 @@
+{
+  "scenario": {
+    "id": "s08_address_outdated",
+    "query_en": "I changed my residence and my registered address is outdated.",
+    "query_ar": "غيرت سكني والعنوان المسجل عندي قديم",
+    "goal_service_ids": [
+      "svc.request-to-add-or-update-national-address-for-individuals"
+    ],
+    "user_states": [
+      "state:has_valid_qid"
+    ],
+    "intents_en": [
+      "update national address"
+    ]
+  },
+  "unresolved_goal_services": [],
+  "journey": {
+    "goal_service_ids": [
+      "svc.request-to-add-or-update-national-address-for-individuals"
+    ],
+    "user_states": [
+      "state:has_valid_qid"
+    ],
+    "nodes": [
+      {
+        "id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "kind": "service",
+        "label": "Request to Add or Update National Address for Individuals",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-add-or-update-national-address-for-individuals"
+        }
+      },
+      {
+        "id": "state:has_valid_qid",
+        "kind": "state",
+        "label": "Holds a valid Qatar ID (QID / smart card)",
+        "status": "satisfied",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "dep.svc.request-to-add-or-update-national-address-for-individuals.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-to-add-or-update-national-address-for-individuals",
+        "relationship": "conditional_prerequisite",
+        "blocking": false,
+        "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+        "condition": "when applying online through the MOI e-services portal (smart card login)",
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.en.steps.0",
+            "quote": "- Log in with your smartcard to the MOI e-services portal."
+          },
+          {
+            "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.en.additional.0",
+            "quote": "- The user shall own a smart card to use the service."
+          },
+          {
+            "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.ar.steps.0",
+            "quote": "- تسجيل الدخول بالبطاقة الذكية إلى بوّابة الخدمات الإلكترونية لوزارة الداخلية."
+          }
+        ],
+        "verification_status": "source_extracted"
+      }
+    ],
+    "parallel_groups": [
+      [
+        "state:has_valid_qid"
+      ],
+      [
+        "svc.request-to-add-or-update-national-address-for-individuals"
+      ]
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  },
+  "react_flow": {
+    "nodes": [
+      {
+        "id": "state:has_valid_qid",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Holds a valid Qatar ID (QID / smart card)",
+          "kind": "state",
+          "status": "satisfied",
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      },
+      {
+        "id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "type": "default",
+        "position": {
+          "x": 320,
+          "y": 0
+        },
+        "data": {
+          "label": "Request to Add or Update National Address for Individuals",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-add-or-update-national-address-for-individuals"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "dep.svc.request-to-add-or-update-national-address-for-individuals.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-to-add-or-update-national-address-for-individuals",
+        "label": "conditional prerequisite",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": "when applying online through the MOI e-services portal (smart card login)",
+          "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.en.steps.0",
+              "quote": "- Log in with your smartcard to the MOI e-services portal."
+            },
+            {
+              "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.en.additional.0",
+              "quote": "- The user shall own a smart card to use the service."
+            },
+            {
+              "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.ar.steps.0",
+              "quote": "- تسجيل الدخول بالبطاقة الذكية إلى بوّابة الخدمات الإلكترونية لوزارة الداخلية."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      }
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  }
+}

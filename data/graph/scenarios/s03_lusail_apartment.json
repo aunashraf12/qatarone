@@ -1,0 +1,451 @@
+{
+  "scenario": {
+    "id": "s03_lusail_apartment",
+    "query_en": "I rented a new apartment in Lusail. Which administrative services should I check?",
+    "query_ar": "استأجرت شقة جديدة في لوسيل، ما الخدمات الإدارية التي يجب أن أتحقق منها؟",
+    "goal_service_ids": [
+      "svc.request-registration-of-real-estate-lease-contracts",
+      "svc.request-to-add-or-update-national-address-for-individuals",
+      "svc.activate-your-kahramaa-account"
+    ],
+    "user_states": [
+      "state:has_valid_qid"
+    ],
+    "notes": "Related but independent services; only the KAHRAMAA activation -> online registration edge is evidenced. Nothing Lusail-specific is published in the sources.",
+    "intents_en": [
+      "register lease contract",
+      "update national address",
+      "activate KAHRAMAA account"
+    ]
+  },
+  "unresolved_goal_services": [],
+  "journey": {
+    "goal_service_ids": [
+      "svc.request-registration-of-real-estate-lease-contracts",
+      "svc.request-to-add-or-update-national-address-for-individuals",
+      "svc.activate-your-kahramaa-account"
+    ],
+    "user_states": [
+      "state:has_valid_qid"
+    ],
+    "nodes": [
+      {
+        "id": "svc.request-registration-of-real-estate-lease-contracts",
+        "kind": "service",
+        "label": "Request Registration of Real Estate Lease Contracts",
+        "status": "pending",
+        "level": 0,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "unknown",
+          "provider": "Ministry of Municipality",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-registration-of-real-estate-lease-contracts"
+        }
+      },
+      {
+        "id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "kind": "service",
+        "label": "Request to Add or Update National Address for Individuals",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-add-or-update-national-address-for-individuals"
+        }
+      },
+      {
+        "id": "state:has_valid_qid",
+        "kind": "state",
+        "label": "Holds a valid Qatar ID (QID / smart card)",
+        "status": "satisfied",
+        "level": 0,
+        "data": {
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      },
+      {
+        "id": "svc.activate-your-kahramaa-account",
+        "kind": "service",
+        "label": "Activate Your KAHRAMAA Account",
+        "status": "pending",
+        "level": 2,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Qatar General Electricity and Water Corporation (KAHRAMAA)",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/activate-your-kahramaa-account"
+        }
+      },
+      {
+        "id": "svc.customers-registration-in-kahramaa-website",
+        "kind": "service",
+        "label": "Customers' Registration in KAHRAMAA Website",
+        "status": "pending",
+        "level": 1,
+        "data": {
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Qatar General Electricity and Water Corporation (KAHRAMAA)",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/customers-registration-in-kahramaa-website"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "dep.svc.request-to-add-or-update-national-address-for-individuals.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-to-add-or-update-national-address-for-individuals",
+        "relationship": "conditional_prerequisite",
+        "blocking": false,
+        "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+        "condition": "when applying online through the MOI e-services portal (smart card login)",
+        "evidence": [
+          {
+            "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.en.steps.0",
+            "quote": "- Log in with your smartcard to the MOI e-services portal."
+          },
+          {
+            "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.en.additional.0",
+            "quote": "- The user shall own a smart card to use the service."
+          },
+          {
+            "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.ar.steps.0",
+            "quote": "- تسجيل الدخول بالبطاقة الذكية إلى بوّابة الخدمات الإلكترونية لوزارة الداخلية."
+          }
+        ],
+        "verification_status": "source_extracted"
+      },
+      {
+        "id": "cur.km_activate.qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.activate-your-kahramaa-account",
+        "relationship": "documentary_requirement",
+        "blocking": true,
+        "explanation": "The QID is shown/submitted at the KAHRAMAA service centre.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.activate-your-kahramaa-account.en.steps.0",
+            "quote": "Submit your QID."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.km_activate.registration",
+        "source": "svc.customers-registration-in-kahramaa-website",
+        "target": "svc.activate-your-kahramaa-account",
+        "relationship": "required_prerequisite",
+        "blocking": true,
+        "explanation": "KAHRAMAA account activation at a service centre happens after online registration on the KAHRAMAA portal.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.activate-your-kahramaa-account.en.description.0",
+            "quote": "after completing the online registration process on the KAHRAMAA online portal."
+          }
+        ],
+        "verification_status": "reviewed"
+      },
+      {
+        "id": "cur.km_register.qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.customers-registration-in-kahramaa-website",
+        "relationship": "documentary_requirement",
+        "blocking": true,
+        "explanation": "Online KAHRAMAA registration asks for the QID number.",
+        "condition": null,
+        "evidence": [
+          {
+            "chunk_id": "ev.customers-registration-in-kahramaa-website.en.steps.0",
+            "quote": "Enter your QID."
+          }
+        ],
+        "verification_status": "reviewed"
+      }
+    ],
+    "parallel_groups": [
+      [
+        "state:has_valid_qid",
+        "svc.request-registration-of-real-estate-lease-contracts"
+      ],
+      [
+        "svc.customers-registration-in-kahramaa-website",
+        "svc.request-to-add-or-update-national-address-for-individuals"
+      ],
+      [
+        "svc.activate-your-kahramaa-account"
+      ]
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+        "field": "fees",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.activate-your-kahramaa-account",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.activate-your-kahramaa-account",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  },
+  "react_flow": {
+    "nodes": [
+      {
+        "id": "state:has_valid_qid",
+        "type": "input",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "data": {
+          "label": "Holds a valid Qatar ID (QID / smart card)",
+          "kind": "state",
+          "status": "satisfied",
+          "label_ar": "حيازة بطاقة شخصية قطرية سارية"
+        }
+      },
+      {
+        "id": "svc.request-registration-of-real-estate-lease-contracts",
+        "type": "default",
+        "position": {
+          "x": 0,
+          "y": 110
+        },
+        "data": {
+          "label": "Request Registration of Real Estate Lease Contracts",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "unknown",
+          "provider": "Ministry of Municipality",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-registration-of-real-estate-lease-contracts"
+        }
+      },
+      {
+        "id": "svc.customers-registration-in-kahramaa-website",
+        "type": "default",
+        "position": {
+          "x": 320,
+          "y": 0
+        },
+        "data": {
+          "label": "Customers' Registration in KAHRAMAA Website",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Qatar General Electricity and Water Corporation (KAHRAMAA)",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/customers-registration-in-kahramaa-website"
+        }
+      },
+      {
+        "id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "type": "default",
+        "position": {
+          "x": 320,
+          "y": 110
+        },
+        "data": {
+          "label": "Request to Add or Update National Address for Individuals",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Ministry of Interior",
+          "metrash": "explicitly_supported",
+          "page_en": "https://hukoomi.gov.qa/en/services/request-to-add-or-update-national-address-for-individuals"
+        }
+      },
+      {
+        "id": "svc.activate-your-kahramaa-account",
+        "type": "default",
+        "position": {
+          "x": 640,
+          "y": 0
+        },
+        "data": {
+          "label": "Activate Your KAHRAMAA Account",
+          "kind": "service",
+          "status": "pending",
+          "documents_status": "unknown",
+          "eligibility_status": "unknown",
+          "fees_status": "not_applicable",
+          "provider": "Qatar General Electricity and Water Corporation (KAHRAMAA)",
+          "metrash": "not_stated",
+          "page_en": "https://hukoomi.gov.qa/en/services/activate-your-kahramaa-account"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "dep.svc.request-to-add-or-update-national-address-for-individuals.has_valid_qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.request-to-add-or-update-national-address-for-individuals",
+        "label": "conditional prerequisite",
+        "animated": false,
+        "data": {
+          "blocking": false,
+          "condition": "when applying online through the MOI e-services portal (smart card login)",
+          "explanation": "Official steps text for this service mentions: Holds a valid Qatar ID (QID / smart card).",
+          "evidence": [
+            {
+              "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.en.steps.0",
+              "quote": "- Log in with your smartcard to the MOI e-services portal."
+            },
+            {
+              "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.en.additional.0",
+              "quote": "- The user shall own a smart card to use the service."
+            },
+            {
+              "chunk_id": "ev.request-to-add-or-update-national-address-for-individuals.ar.steps.0",
+              "quote": "- تسجيل الدخول بالبطاقة الذكية إلى بوّابة الخدمات الإلكترونية لوزارة الداخلية."
+            }
+          ],
+          "verification_status": "source_extracted"
+        },
+        "style": {
+          "strokeDasharray": "6 4"
+        }
+      },
+      {
+        "id": "cur.km_activate.qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.activate-your-kahramaa-account",
+        "label": "documentary requirement",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "The QID is shown/submitted at the KAHRAMAA service centre.",
+          "evidence": [
+            {
+              "chunk_id": "ev.activate-your-kahramaa-account.en.steps.0",
+              "quote": "Submit your QID."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.km_activate.registration",
+        "source": "svc.customers-registration-in-kahramaa-website",
+        "target": "svc.activate-your-kahramaa-account",
+        "label": "required prerequisite",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "KAHRAMAA account activation at a service centre happens after online registration on the KAHRAMAA portal.",
+          "evidence": [
+            {
+              "chunk_id": "ev.activate-your-kahramaa-account.en.description.0",
+              "quote": "after completing the online registration process on the KAHRAMAA online portal."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      },
+      {
+        "id": "cur.km_register.qid",
+        "source": "state:has_valid_qid",
+        "target": "svc.customers-registration-in-kahramaa-website",
+        "label": "documentary requirement",
+        "animated": true,
+        "data": {
+          "blocking": true,
+          "condition": null,
+          "explanation": "Online KAHRAMAA registration asks for the QID number.",
+          "evidence": [
+            {
+              "chunk_id": "ev.customers-registration-in-kahramaa-website.en.steps.0",
+              "quote": "Enter your QID."
+            }
+          ],
+          "verification_status": "reviewed"
+        },
+        "style": {}
+      }
+    ],
+    "missing_knowledge": [
+      {
+        "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-registration-of-real-estate-lease-contracts",
+        "field": "fees",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.request-to-add-or-update-national-address-for-individuals",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.activate-your-kahramaa-account",
+        "field": "documents",
+        "note": "not published in the accessible official source"
+      },
+      {
+        "service_id": "svc.activate-your-kahramaa-account",
+        "field": "eligibility",
+        "note": "not published in the accessible official source"
+      }
+    ]
+  }
+}
