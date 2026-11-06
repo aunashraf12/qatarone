@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .synonyms import expand_query
+from .synonyms import downweights, expand_query, weighted_expansions
 from .textutil import tokenize
 
 
@@ -50,6 +50,13 @@ def query_tokens(query: str, expand: bool = True) -> List[Tuple[str, float]]:
         for phrase in expand_query(query):
             for t in tokenize(phrase):
                 weights[t] = max(weights.get(t, 0.0), 0.5)
+        for phrase, w in weighted_expansions(query):
+            for t in tokenize(phrase):
+                weights[t] = max(weights.get(t, 0.0), w)
+        for terms, cap in downweights(query):          # caps are applied last so no expansion can undo them
+            for t in tokenize(terms):
+                if t in weights:
+                    weights[t] = min(weights[t], cap)
     return list(weights.items())
 
 

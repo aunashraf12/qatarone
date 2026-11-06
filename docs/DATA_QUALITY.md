@@ -89,6 +89,21 @@ production use.
 * Pattern extraction maps vocabulary to user states (e.g. "smart card" → `state:has_valid_qid`). False positives
   are possible, which is why these edges are advisory.
 
+## Search as deployed
+
+The vector index (`data/index/`) is a build artifact and is not committed, so the app and API run **BM25 with
+query expansion only** unless `python scripts/build_embeddings.py` is run at deploy time. The generated metrics now
+reflect that configuration (`vector_index: None`). Earlier numbers in the PR #1 description included the hashed
+fallback index and are not directly comparable.
+
+Arabic handling (2026-11-06 follow-up): sound feminine plurals (`المركبات` → `مركبة`), possessive suffixes on
+ta-marbuta nouns (`بطاقتي` → `بطاقة`), Gulf colloquial stopwords (`أبي`, `ابغى`, …), colloquial verbs (`أجدد` →
+`تجديد`), and context rules that boost the official vocabulary and cap misleading literal terms. Example: in a car
+context, `استمارة` means vehicle registration, not "form". Single-letter proclitics are deliberately **not** stripped
+(`بطاقة` would become `طاقة`). These rules were designed while looking at failing eval queries, so six further
+colloquial Arabic queries (`h01`–`h06`, type `colloquial_heldout`) were added afterwards and are reported separately as
+a less biased check.
+
 ## Evaluation methodology
 
 * **Retrieval**: 41 manually labelled queries (28 EN, 13 AR: direct, colloquial, ambiguous and multi-intent) in

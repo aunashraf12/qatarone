@@ -1,6 +1,6 @@
 # Scenario evaluation
 
-Summary: {"scenarios": 10, "mean_recall@10_en": 0.6, "mean_recall@10_ar": 0.425, "mean_recall@5_with_intents": 0.975}
+Summary: {"scenarios": 10, "mean_recall@10_en": 0.6, "mean_recall@10_ar": 0.625, "mean_recall@5_with_intents": 0.975}
 
 Discovery = expected services found in the top-10 multi-intent search results. Evidence columns show what the official sources publish; `unknown` means not published in the accessible source.
 
@@ -71,7 +71,7 @@ Notes: The Hukoomi 'family applications' page covers family VISIT visas and its 
 
 Arabic: اشتريت سيارة مستعملة وأبي أنقل ملكيتها
 
-Discovery recall@10 from the raw message: EN 1.0 | AR 0.0; with LLM-style intents (vehicle ownership transfer): recall@5 1.0
+Discovery recall@10 from the raw message: EN 1.0 | AR 1.0; with LLM-style intents (vehicle ownership transfer): recall@5 1.0
 
 | service | agency | verification | Metrash | fees | documents | eligibility | page |
 |---|---|---|---|---|---|---|---|
@@ -130,7 +130,7 @@ Notes:
 
 Arabic: ضاعت بطاقتي الشخصية
 
-Discovery recall@10 from the raw message: EN 1.0 | AR 0.0; with LLM-style intents (replace lost residence permit card): recall@5 1.0
+Discovery recall@10 from the raw message: EN 1.0 | AR 1.0; with LLM-style intents (replace lost residence permit card): recall@5 1.0
 
 | service | agency | verification | Metrash | fees | documents | eligibility | page |
 |---|---|---|---|---|---|---|---|

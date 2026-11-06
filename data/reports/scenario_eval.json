@@ -2,7 +2,7 @@
   "summary": {
     "scenarios": 10,
     "mean_recall@10_en": 0.6,
-    "mean_recall@10_ar": 0.425,
+    "mean_recall@10_ar": 0.625,
     "mean_recall@5_with_intents": 0.975
   },
   "scenarios": [
@@ -13,20 +13,20 @@
       "found_en": [],
       "recall@10_en": 0.0,
       "top5_en": [
-        "svc.register-moving-to-new-premises",
-        "svc.transfer-students-from-one-government-school-to-another",
         "svc.request-new-labour-fast-track",
-        "svc.government-services-complex",
+        "svc.transfer-students-from-one-government-school-to-another",
+        "svc.register-moving-to-new-premises",
+        "svc.new-event-organization-request",
         "svc.submit-requests-for-recruiting-new-labor-with-different-nationalities"
       ],
       "found_ar": [],
       "recall@10_ar": 0.0,
       "top5_ar": [
         "svc.apply-for-a-job-at-qnl",
+        "svc.register-new-students-in-public-schools",
+        "svc.apply-for-a-job-in-the-permanent-population-committee",
         "svc.search-for-schools-by-the-electricity-number",
-        "svc.apply-for-job-in-kahramaa",
-        "svc.qu-core-curriculum-program",
-        "svc.apply-for-a-job-in-the-permanent-population-committee"
+        "svc.apply-for-a-job-at-qatar-museums"
       ],
       "found_with_intents": [
         "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number",
@@ -196,17 +196,17 @@
         "svc.request-to-renew-driving-license",
         "svc.reactivate-residence-permit-based-on-qid",
         "svc.request-to-renew-temporary-driving-licens",
-        "svc.qatari-documents-service-for-citizens-passport-qid-card"
+        "svc.renew-residence-permit-for-expatriates"
       ],
       "found_ar": [
         "svc.request-to-renew-driving-license"
       ],
       "recall@10_ar": 0.5,
       "top5_ar": [
-        "svc.request-to-activate-eservices-on-smart-qi",
-        "svc.query-for-driving-license",
         "svc.qatari-documents-service-for-citizens-passport-qid-card",
-        "svc.request-driving-license-certificate",
+        "svc.request-to-renew-driving-license",
+        "svc.request-to-activate-eservices-on-smart-qi",
+        "svc.request-to-renew-temporary-driving-licens",
         "svc.issue-smart-card-for-residents"
       ],
       "found_with_intents": [
@@ -289,11 +289,11 @@
       "found_en": [],
       "recall@10_en": 0.0,
       "top5_en": [
-        "svc.apply-to-document-car-rental-contract",
-        "svc.excise-tax-return-amendment",
         "svc.vacant-units-service",
-        "svc.check-qfc-tax-system",
-        "svc.receive-rent-from-tenant-and-disburse-to-landlord"
+        "svc.excise-tax-return-amendment",
+        "svc.receive-rent-from-tenant-and-disburse-to-landlord",
+        "svc.send-suggestions-to-administrative-control-and-transparency-authority",
+        "svc.residential-lease-for-those-under-gama-care"
       ],
       "found_ar": [],
       "recall@10_ar": 0.0,
@@ -301,8 +301,8 @@
         "svc.apply-for-new-commercial-license",
         "svc.send-complaints-on-acts-involving-corruption-and-dishonesty",
         "svc.request-newseparate-electricity-service-connection",
-        "svc.government-services-complex",
-        "svc.register-new-company-public-prosecution"
+        "svc.whatsapp-service-to-receive-incoming-inquiries-about-complaints-submitted-to-administrative-control-and-transparency-aut",
+        "svc.request-to-issue-or-reactivate-residence-permit-by-visa-number"
       ],
       "found_with_intents": [
         "svc.request-registration-of-real-estate-lease-contracts",
@@ -424,9 +424,9 @@
       "top5_en": [
         "svc.issue-newborn-visa-inside-the-country-via-metrash2",
         "svc.changing-family-sponsor-through-metrash2",
-        "svc.request-housing-under-a-loan-for-a-qatari-married-manbreadwinner-of-children",
-        "svc.query-and-pay-sponsors-visas-fee",
-        "svc.request-to-benefit-from-housing-under-loan-for-divorced-woman-with-her-children"
+        "svc.request-to-benefit-from-housing-under-loan-for-divorced-woman-with-her-children",
+        "svc.follow-up-on-application-of-work-permit-on-sponsorship-of-company-officials",
+        "svc.request-to-benefit-from-housing-under-loan-for-widowed-woman-without-children"
       ],
       "found_ar": [
         "svc.family-applications-service"
@@ -436,7 +436,7 @@
         "svc.issue-newborn-visa-inside-the-country-via-metrash2",
         "svc.changing-family-sponsor-through-metrash2",
         "svc.family-applications-service",
-        "svc.personal-development-and-family-support-programs",
+        "svc.medical-examination-to-transfer-from-visit-to-residence-permit",
         "svc.request-to-join-the-labour-market-for-residents-without-the-purpose-of-work-family-residency"
       ],
       "found_with_intents": [
@@ -546,19 +546,21 @@
       "recall@10_en": 1.0,
       "top5_en": [
         "svc.apply-to-document-car-rental-contract",
-        "svc.request-to-transfer-ownership-by-inheritance",
-        "svc.request-preliminary-approval-for-renting-cars-and-limousin",
         "svc.request-to-transfer-ownership-of-vehicles-significant-plate-number",
-        "svc.request-to-demolish-and-reconstruct-prefabricated-houses-phase-ii"
+        "svc.apply-for-authenticating-power-of-attorney-of-car",
+        "svc.request-to-transfer-ownership-by-inheritance",
+        "svc.apply-for-big-ships-transfer-ownership"
       ],
-      "found_ar": [],
-      "recall@10_ar": 0.0,
+      "found_ar": [
+        "svc.request-vehicle-ownership-transfer"
+      ],
+      "recall@10_ar": 1.0,
       "top5_ar": [
         "svc.request-vehicle-registration-and-licensing",
-        "svc.request-certificate-of-previously-owned-vehicles",
-        "svc.apply-to-document-car-rental-contract",
         "svc.request-vehicle-ownership-transfer-certificat",
-        "svc.redeem-abandoned-vehicles"
+        "svc.request-to-transfer-ownership-of-vehicles-significant-plate-number",
+        "svc.request-certificate-of-previously-owned-vehicles",
+        "svc.request-acknowledgment-of-ownership-transfer-of-un-vehicle"
       ],
       "found_with_intents": [
         "svc.request-vehicle-ownership-transfer"
@@ -621,11 +623,11 @@
       "found_en": [],
       "recall@10_en": 0.0,
       "top5_en": [
-        "svc.license-request-to-operate-small-printing-house",
         "svc.request-to-open-commercial-representative-office",
+        "svc.license-request-to-operate-small-printing-house",
         "svc.apply-to-open-private-educational-facility",
-        "svc.apply-for-opening-branch-of-private-school-or-kindergarten",
-        "svc.request-nursery-permit-for-govt-and-semi-govt-entities"
+        "svc.request-nursery-permit-for-govt-and-semi-govt-entities",
+        "svc.apply-for-a-license-to-open-a-branch-of-an-existing-private-educational-facility"
       ],
       "found_ar": [
         "svc.apply-to-establish-limited-liability-company-owned-by-one-person"
@@ -634,8 +636,8 @@
       "top5_ar": [
         "svc.change-firm-location-service",
         "svc.apply-for-establishing-joint-stock-company",
-        "svc.apply-for-establishing-private-joint-stock-company",
         "svc.register-company",
+        "svc.apply-for-establishing-private-joint-stock-company",
         "svc.apply-to-establish-limited-liability-company-with-multiple-members"
       ],
       "found_with_intents": [
@@ -816,11 +818,11 @@
       ],
       "recall@10_en": 1.0,
       "top5_en": [
-        "svc.request-vehicle-clearance-certificate",
-        "svc.request-customs-clearance-certificate",
         "svc.query-for-good-conduct-certificate",
         "svc.apply-for-good-conduct-certificate-at-ministry-of-interior",
-        "svc.request-for-no-objection-certificate-change-of-ownership-clearance"
+        "svc.request-vehicle-clearance-certificate",
+        "svc.request-customs-clearance-certificate",
+        "svc.issuance-of-good-conduct-certificate-through-foreign-ministry"
       ],
       "found_ar": [
         "svc.apply-for-good-conduct-certificate-at-ministry-of-interior"
@@ -892,9 +894,9 @@
       "recall@10_en": 1.0,
       "top5_en": [
         "svc.residence-permit-application-tracking",
-        "svc.request-to-add-or-update-national-address-for-establishments",
+        "svc.national-address-certificate-service-via-metrash2",
         "svc.residence-permit-renewal-tracking",
-        "svc.request-national-address-certificate-for-establishments",
+        "svc.request-to-add-or-update-national-address-for-establishments",
         "svc.request-to-cancel-residence-permit"
       ],
       "found_ar": [
@@ -904,9 +906,9 @@
       "top5_ar": [
         "svc.submit-housing-request-for-a-person-in-need",
         "svc.request-to-add-or-update-national-address-for-establishments",
-        "svc.unclog-drains-inside-housing-units",
-        "svc.request-national-address-certificate-for-establishments",
-        "svc.apply-for-change-of-use-of-residential-plot"
+        "svc.request-housing-loan-installments-exemption",
+        "svc.national-address-certificate-service-via-metrash2",
+        "svc.request-national-address-certificate-for-establishments"
       ],
       "found_with_intents": [
         "svc.request-to-add-or-update-national-address-for-individuals"
@@ -966,18 +968,20 @@
       "top5_en": [
         "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
         "svc.qatari-documents-service-for-citizens-passport-qid-card",
-        "svc.issuing-a-replacement",
         "svc.reactivate-residence-permit-based-on-qid",
-        "svc.request-to-replace-lost-or-damaged-vehicle-plate"
+        "svc.issuing-a-replacement",
+        "svc.request-to-reissue-lost-or-damaged-driving-license"
       ],
-      "found_ar": [],
-      "recall@10_ar": 0.0,
+      "found_ar": [
+        "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"
+      ],
+      "recall@10_ar": 1.0,
       "top5_ar": [
-        "svc.qatari-documents-service-for-citizens-passport-qid-card",
+        "svc.replace-lost-or-damaged-residence-permit-for-nonqataris",
+        "svc.request-to-reissue-lost-or-damaged-driving-license",
+        "svc.request-to-reissue-lost-or-damaged-vehicle-license",
         "svc.request-to-reissue-lost-or-damaged-ration-card-or-reissue-card-in-case-of-divorce-or-death",
-        "svc.request-to-activate-eservices-on-smart-qi",
-        "svc.request-to-reprint-lost-or-damaged-health-card",
-        "svc.request-to-reissue-lost-or-damaged-fish-export-card"
+        "svc.request-to-replace-lost-or-damaged-vehicle-plate"
       ],
       "found_with_intents": [
         "svc.replace-lost-or-damaged-residence-permit-for-nonqataris"
@@ -1048,7 +1052,7 @@
         "svc.apply-for-commercial-register-renewal",
         "svc.apply-for-commercial-license-renewal",
         "svc.renew-registration-of-commercial-agency",
-        "svc.request-to-extend-activity-period-for-foreign-companies"
+        "svc.apply-for-commercial-permit-renewal-from-civil-defense"
       ],
       "found_ar": [
         "svc.apply-for-commercial-register-renewal"
@@ -1056,10 +1060,10 @@
       "recall@10_ar": 1.0,
       "top5_ar": [
         "svc.apply-for-establishing-joint-stock-company",
+        "svc.apply-for-commercial-register-renewal",
         "svc.apply-for-establishing-private-joint-stock-company",
         "svc.apply-to-establish-limited-liability-company-with-multiple-members",
-        "svc.apply-to-establish-limited-liability-company-owned-by-one-person",
-        "svc.apply-for-commercial-register-renewal"
+        "svc.apply-to-establish-limited-liability-company-owned-by-one-person"
       ],
       "found_with_intents": [
         "svc.apply-for-commercial-register-renewal"

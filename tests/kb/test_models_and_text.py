@@ -100,3 +100,18 @@ def test_url_and_slug_helpers():
     assert hukoomi_slug("https://hukoomi.gov.qa/ar/services/renew-x/") == "renew-x"
     assert canonical_url("HTTPS://www.Hukoomi.gov.qa/en/services/a/#top") == "https://hukoomi.gov.qa/en/services/a"
     assert service_id_from_slug("Renew X") == "svc.renew-x"
+
+
+def test_arabic_plural_possessive_and_no_overstemming():
+    assert tokenize("ترخيص المركبات") == tokenize("ترخيص المركبة")          # sound feminine plural
+    assert tokenize("بطاقتي") == tokenize("البطاقة")                         # possessive on ta-marbuta
+    assert tokenize("بطاقة") != tokenize("طاقة") and tokenize("وزارة") == ["وزاره"]   # no single-letter proclitic stripping
+    assert tokenize("أبي أجدد") == ["اجدد"]                                   # Gulf "I want" is a stopword
+
+
+def test_colloquial_context_reweights_ambiguous_terms():
+    from knowledge_base.search import query_tokens
+    w = dict(query_tokens("أبي أجدد استمارة السيارة"))
+    assert w["استماره"] <= 0.2 and w["مركبه"] >= 0.9 and w["ترخيص"] >= 0.9   # استمارة = vehicle registration here
+    w2 = dict(query_tokens("تعبئة استمارة الطلب"))
+    assert w2["استماره"] == 1.0                                              # unchanged outside a vehicle context
