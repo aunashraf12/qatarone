@@ -1,6 +1,6 @@
 ---
 title: QatarOne — Government Services Copilot
-emoji: 🇶🇦
+emoji: 🧭
 colorFrom: blue
 colorTo: indigo
 sdk: gradio
