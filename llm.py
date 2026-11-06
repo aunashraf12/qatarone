@@ -14,6 +14,7 @@ Configuration (environment):
     HF_MAX_RETRIES      extra attempts for transient failures, default 2
     HF_JSON_MODE        ``1`` to send ``response_format={"type": "json_object"}``
     QATARONE_OFFLINE    ``1`` to disable inference entirely
+    QATARONE_AI_REPLIES ``0`` to keep template replies (the model then only understands messages)
 
 Logs contain provider, model, status, latency, error category and a request
 id. They never contain the token or any message content.
@@ -218,8 +219,9 @@ class QwenClient:
 
     # ------------------------------------------------------------------ public API
     def chat(self, messages: list[dict], max_tokens: int = 500, json_mode: bool = False,
-             request_id: Optional[str] = None) -> LLMResult:
+             request_id: Optional[str] = None, max_retries: Optional[int] = None) -> LLMResult:
         """One completion with bounded retry + exponential backoff for transient failures."""
+        retries = self.config.max_retries if max_retries is None else max_retries
         request_id = request_id or uuid.uuid4().hex[:12]
         if self.config.disabled:
             return self._result(ok=False, category="disabled", request_id=request_id)
@@ -228,7 +230,7 @@ class QwenClient:
         started = time.monotonic()
         category, status, attempts = "unknown", None, 0
         use_json = json_mode
-        for attempt in range(self.config.max_retries + 1):
+        for attempt in range(retries + 1):
             attempts = attempt + 1
             try:
                 self._finish_reason = None
@@ -241,7 +243,7 @@ class QwenClient:
                 if category == "bad_request" and use_json:
                     use_json = False          # provider may not support response_format; retry once without it
                     continue
-                if category not in TRANSIENT or attempt >= self.config.max_retries:
+                if category not in TRANSIENT or attempt >= retries:
                     break
                 self._sleep(min(8.0, 0.6 * (2 ** attempt)))
         return self._result(ok=False, category=category, http_status=status, attempts=attempts,
