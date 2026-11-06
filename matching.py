@@ -50,7 +50,7 @@ EVENTS: list[tuple[str, str]] = [
 # First match wins, so the specific verbs come before the weak "new".
 ACTIONS: list[tuple[str, str]] = [
     ("replace", r"\blost\b|stolen|damaged|replac|ضاع|ضايع|فقد|مفقود|تالف|بدل فاقد|انسرق"),
-    ("renew", r"renew|expir|extend|تجديد|اجدد|نجدد|يجدد|تجدد|جدد|منتهي|انته"),
+    ("renew", r"renew|expir|extend|\b(ran|run|running) out\b|lapsed|تجديد|اجدد|نجدد|يجدد|تجدد|جدد|منتهي|انته"),
     ("transfer", r"transfer|نقل"),
     ("pay", r"\bpay|دفع|سداد"),
     ("update", r"update|change|switch|modify|تغيير|تحديث|تعديل|اغير|احدث"),

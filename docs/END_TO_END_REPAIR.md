@@ -91,9 +91,13 @@ Scenarios 1–15, 17 and 18 run with the model off (deterministic rules). Scenar
 
 ## 6. Known limitations
 
-- **Live Qwen inference was not exercised.** No `HF_TOKEN` was available where this work was done, so the real
-  provider round-trip, and whether `Qwen/Qwen3.8-27B` is served by the selected provider, are unverified. Run
-  `python scripts/live_smoke.py` with a token before relying on it.
+- **Live Qwen inference is only partly confirmed.** A run of `python scripts/live_smoke.py` on 2026-11-06 with a real
+  token reached `Qwen/Qwen3.8-27B` through provider `auto`: the health check and two of three extraction cases
+  (English and Arabic multi-intent) were live and correct, at roughly 3 s per call. The third, a colloquial
+  message, was rejected as malformed after its single retry and fell back to the rules. The client was then
+  changed to retry a cut-off answer with a larger token budget, to accept looser JSON shapes, and to log why
+  an answer was rejected (`detail=truncated|empty|not_json|schema`). That change is covered by unit tests but
+  has not been re-run against the live model.
 - **Offline understanding is rule-based.** It covers the catalogue's vocabulary in English and Arabic. Freer
   paraphrases need the live model.
 - **Arabic replies are partial.** Plan summaries, questions and checkpoint prompts are in Arabic; service details

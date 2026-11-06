@@ -21,9 +21,11 @@ import llm  # noqa: E402
 CASES = [
     ("I need to renew my QID and health card.", {"svc.renew-residence-permit-for-expatriates", "svc.request-to-renew-health-card"}),
     ("أبغى أجدد رخصة القيادة واستمارة السيارة", {"svc.request-to-renew-driving-license", "svc.request-to-renew-vehicle-registration"}),
+    # "sort out the istimara" does not say renew/register/transfer: resolving it OR asking which is correct.
     ("my iqama ran out last month and I also have to sort out the car's istimara", {"svc.renew-residence-permit-for-expatriates",
                                                                                  "svc.request-to-renew-vehicle-registration"}),
 ]
+MAY_ASK = {"svc.request-to-renew-vehicle-registration"}
 
 
 def main() -> int:
@@ -40,9 +42,10 @@ def main() -> int:
     for i, (message, expected) in enumerate(CASES, 1):
         state, _ = conversation.handle_message(None, message)
         got = set(journey.journey_service_ids(state))
-        ok = state["ai"]["status"] == "live" and got == expected
+        asked = any(g.get("status") == "ambiguous" for g in state["goals"])
+        ok = state["ai"]["status"] == "live" and (got == expected or (asked and expected - got <= MAY_ASK and got <= expected))
         failed += not ok
-        print(f"case {i}", "PASS" if ok else "FAIL", json.dumps(state["ai"]), "services_matched=%d/%d" % (len(got & expected), len(expected)))
+        print(f"case {i}", "PASS" if ok else "FAIL", json.dumps(state["ai"]), "services_matched=%d/%d" % (len(got & expected), len(expected)), "asked_to_clarify=%s" % asked)
     print("RESULT:", "all live checks passed" if not failed else f"{failed} live check(s) failed")
     return 1 if failed else 0
 

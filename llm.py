@@ -57,6 +57,8 @@ class LLMConfig:
     timeout: float = 25.0
     max_retries: int = 2
     json_mode: bool = False
+    max_tokens: int = 1500           # budget for structured calls; reasoning models spend part of it thinking
+    extra_body: Optional[dict] = None   # provider-specific options, e.g. to switch reasoning off
     token: Optional[str] = field(default=None, repr=False)   # repr=False: never printed
     disabled: bool = False
 
@@ -67,7 +69,13 @@ class LLMConfig:
                 return cast(os.getenv(name, default))
             except ValueError:
                 return cast(default)
+        try:
+            extra = json.loads(os.getenv("HF_EXTRA_BODY") or "null")
+        except ValueError:
+            extra = None
         return cls(
+            max_tokens=max(300, min(8000, number("HF_MAX_TOKENS", "1500", int))),
+            extra_body=extra if isinstance(extra, dict) else None,
             model=os.getenv("HF_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL,
             provider=os.getenv("HF_PROVIDER", "auto").strip() or "auto",
             timeout=max(3.0, number("HF_TIMEOUT", "25", float)),
@@ -91,6 +99,10 @@ class LLMResult:
     request_id: str = ""
     provider: str = ""
     model: str = ""
+    finish_reason: Optional[str] = None
+    output_chars: int = 0
+    #: Why a structured answer was rejected: "truncated" | "empty" | "not_json" | "schema". Never content.
+    detail: str = ""
 
     @property
     def status(self) -> str:
@@ -107,7 +119,8 @@ class LLMResult:
         """Safe diagnostic record (no content, no token)."""
         return {"status": self.status, "category": self.category, "http_status": self.http_status,
                 "latency_ms": self.latency_ms, "attempts": self.attempts, "repaired": self.repaired,
-                "request_id": self.request_id, "provider": self.provider, "model": self.model}
+                "request_id": self.request_id, "provider": self.provider, "model": self.model,
+                "finish_reason": self.finish_reason, "output_chars": self.output_chars, "detail": self.detail}
 
 
 def classify_error(exc: BaseException) -> tuple[str, Optional[int]]:
@@ -178,9 +191,11 @@ class QwenClient:
         result = LLMResult(provider=self.config.provider, model=self.config.model, **kw)
         self.last = result
         level = logging.INFO if result.ok else logging.DEBUG if result.category in ("no_token", "disabled") else logging.WARNING
-        log.log(level, "llm_call request_id=%s provider=%s model=%s status=%s category=%s http=%s latency_ms=%s attempts=%s repaired=%s",
+        log.log(level, "llm_call request_id=%s provider=%s model=%s status=%s category=%s http=%s latency_ms=%s attempts=%s "
+                       "repaired=%s finish=%s output_chars=%s detail=%s",
                 result.request_id, result.provider, result.model, result.status, result.category,
-                result.http_status, result.latency_ms, result.attempts, result.repaired)
+                result.http_status, result.latency_ms, result.attempts, result.repaired, result.finish_reason,
+                result.output_chars, result.detail or "-")
         return result
 
     def _raw_client(self):
@@ -194,8 +209,12 @@ class QwenClient:
         kwargs: dict[str, Any] = dict(model=self.config.model, messages=messages, temperature=0, max_tokens=max_tokens)
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
+        if self.config.extra_body:
+            kwargs["extra_body"] = self.config.extra_body
         response = self._raw_client().chat.completions.create(**kwargs)
-        return response.choices[0].message.content or ""
+        choice = response.choices[0]
+        self._finish_reason = getattr(choice, "finish_reason", None)
+        return choice.message.content or ""
 
     # ------------------------------------------------------------------ public API
     def chat(self, messages: list[dict], max_tokens: int = 500, json_mode: bool = False,
@@ -212,8 +231,10 @@ class QwenClient:
         for attempt in range(self.config.max_retries + 1):
             attempts = attempt + 1
             try:
+                self._finish_reason = None
                 text = self._complete(messages, max_tokens, use_json)
                 return self._result(ok=True, text=text, attempts=attempts, request_id=request_id,
+                                    finish_reason=self._finish_reason, output_chars=len(text),
                                     latency_ms=int((time.monotonic() - started) * 1000))
             except Exception as exc:  # classified below; never re-raised to the UI
                 category, status = classify_error(exc)
@@ -226,39 +247,62 @@ class QwenClient:
         return self._result(ok=False, category=category, http_status=status, attempts=attempts,
                             request_id=request_id, latency_ms=int((time.monotonic() - started) * 1000))
 
-    def structured(self, system: str, user: str, validate: Callable[[Any], Any], max_tokens: int = 700,
+    @staticmethod
+    def _check(result: LLMResult, validate: Callable[[Any], Any]) -> tuple[Any, str, str]:
+        """Parse + validate one answer. Returns ``(data, detail, reason)``; ``detail`` is empty on success."""
+        if not result.text.strip():
+            return None, "truncated" if result.finish_reason == "length" else "empty", "the reply was empty"
+        try:
+            parsed = parse_json(result.text)
+        except ValueError:
+            return None, "truncated" if result.finish_reason == "length" else "not_json", "the reply was not a JSON object"
+        try:
+            return validate(parsed), "", ""
+        except (ValueError, TypeError, KeyError) as problem:
+            return None, "schema", str(problem)[:200]
+
+    def structured(self, system: str, user: str, validate: Callable[[Any], Any], max_tokens: Optional[int] = None,
                    request_id: Optional[str] = None) -> LLMResult:
-        """JSON completion → ``validate`` → at most ONE repair round-trip if the output is malformed.
+        """JSON completion → ``validate`` → at most ONE further round-trip if the output is unusable.
+
+        * cut off by the token limit (reasoning models can spend the budget thinking): ask again with a
+          larger budget;
+        * otherwise malformed: show the model its answer and the reason, and ask for a corrected object.
 
         ``validate`` returns the cleaned value or raises ``ValueError`` with a short reason.
         """
         request_id = request_id or uuid.uuid4().hex[:12]
+        max_tokens = max_tokens or self.config.max_tokens
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         result = self.chat(messages, max_tokens=max_tokens, json_mode=self.config.json_mode, request_id=request_id)
         if not result.ok:
             return result
         total_latency, attempts = result.latency_ms, result.attempts
-        try:
-            result.data = validate(parse_json(result.text))
+        result.data, detail, reason = self._check(result, validate)
+        if not detail:
             return result
-        except (ValueError, TypeError, KeyError) as problem:
-            reason = str(problem)[:200]
-        repair = messages + [
-            {"role": "assistant", "content": result.text[:2000]},
-            {"role": "user", "content": "Your previous reply was not valid for the required JSON schema "
-                                        f"({reason}). Reply again with ONLY the corrected JSON object."}]
-        second = self.chat(repair, max_tokens=max_tokens, json_mode=self.config.json_mode, request_id=request_id)
+        log.warning("llm_retry request_id=%s detail=%s finish=%s output_chars=%s", request_id, detail,
+                    result.finish_reason, result.output_chars)
+        if detail in ("truncated", "empty"):
+            second = self.chat(messages, max_tokens=min(8000, max_tokens * 3), json_mode=self.config.json_mode,
+                               request_id=request_id)
+        else:
+            repair = messages + [
+                {"role": "assistant", "content": result.text[:2000]},
+                {"role": "user", "content": "Your previous reply was not valid for the required JSON schema "
+                                            f"({reason}). Reply again with ONLY the corrected JSON object."}]
+            second = self.chat(repair, max_tokens=max_tokens, json_mode=self.config.json_mode, request_id=request_id)
         second.latency_ms += total_latency
         second.attempts += attempts
         if not second.ok:
             return second
-        try:
-            second.data = validate(parse_json(second.text))
+        second.data, detail, _ = self._check(second, validate)
+        if not detail:
             second.repaired = True
             return second
-        except (ValueError, TypeError, KeyError):
-            return self._result(ok=False, category="malformed", attempts=second.attempts, request_id=request_id,
-                                latency_ms=second.latency_ms)
+        return self._result(ok=False, category="malformed", attempts=second.attempts, request_id=request_id,
+                            latency_ms=second.latency_ms, finish_reason=second.finish_reason,
+                            output_chars=second.output_chars, detail=detail)
 
     def health_check(self) -> LLMResult:
         """Cheap round-trip used at startup and by the status badge."""

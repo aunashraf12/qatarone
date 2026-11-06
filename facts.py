@@ -44,7 +44,7 @@ _S: dict[str, tuple[str, str, str, Optional[str]]] = {
                                   r"driv(ing|er'?s?) licen[cs]e|رخصه (ال)?(قياده|سواقه)", r"expired|منتهي|انتهت"),
     "has_valid_passport": ("Is your passport valid?", "هل جواز سفرك ساري؟", r"passport|جواز", r"expired|منتهي|انته"),
     "has_valid_qid": ("Is your QID still valid right now, or has it already expired?", "هل بطاقتك الشخصية (الإقامة) ما زالت سارية أم انتهت؟",
-                      r"\bq\.?\s?id\b|qatar(i)? id|\bid card\b|smart ?card|بطاق[هت]\w{0,2} (ال)?شخصي|هوي[هت]|اقام[هت]", r"expired|lapsed|منتهي|انتهت|انتهي|\blost\b|ضاع"),
+                      r"\bq\.?\s?id\b|qatar(i)? id|\bid card\b|smart ?card|بطاق[هت]\w{0,2} (ال)?شخصي|هوي[هت]|اقام[هت]", r"expired|lapsed|\bran out\b|منتهي|انتهت|انتهي|\blost\b|ضاع"),
     "has_valid_residence_permit": ("Do you currently hold a valid residence permit?", "هل لديك إقامة سارية؟",
                                    r"residence permit|residency|\brp\b|اقام[هت]", r"expired|lapsed|منتهي|انتهت|انتهي"),
     "has_vehicle_registration": ("Is the vehicle's registration (Istimara) currently valid?", "هل استمارة المركبة سارية؟",

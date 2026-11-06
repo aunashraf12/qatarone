@@ -168,12 +168,16 @@ def _validator(state: dict):
         if not isinstance(data, dict):
             raise ValueError("top level must be a JSON object")
         u = _empty(data.get("language") if data.get("language") in ("en", "ar", "mixed") else "en")
-        goals = data.get("goals", [])
+        goals = data.get("goals") or []
+        if isinstance(goals, (str, dict)):
+            goals = [goals]
         if not isinstance(goals, list):
             raise ValueError("'goals' must be an array")
         for g in goals[:6]:
+            if isinstance(g, str):                       # a bare id or phrase instead of an object
+                g = {"catalog_id": g} if g in catalog else {"search_query": g}
             if not isinstance(g, dict):
-                raise ValueError("each goal must be an object")
+                continue
             cid, obj, query = g.get("catalog_id"), g.get("object"), g.get("search_query")
             if isinstance(cid, str) and cid in catalog:
                 u["goals"].append({"catalog_id": cid})
@@ -184,16 +188,18 @@ def _validator(state: dict):
                 u["goals"].append({"object": obj, "options": [c["id"] for c in matching.catalog_for_object(obj)]})
             elif isinstance(query, str) and query.strip():
                 u["goals"].append({"query": query.strip()[:120]})
-        removals = data.get("remove_goals", [])
+        removals = data.get("remove_goals") or []
         if not isinstance(removals, list):
-            raise ValueError("'remove_goals' must be an array")
+            removals = [removals]
         u["removals"] = [{"catalog_id": r} for r in removals if isinstance(r, str) and r in current]
-        fact_values = data.get("facts", {})
+        fact_values = data.get("facts") or {}
         if not isinstance(fact_values, dict):
-            raise ValueError("'facts' must be an object")
+            fact_values = {}
         u["facts"] = {k: v for k, v in fact_values.items() if k in known_facts and type(v) is bool}
         u["unsure"] = data.get("unsure") is True
         choice = data.get("choice")
+        if isinstance(choice, str) and choice.strip().isdigit():
+            choice = int(choice)
         u["choice"] = choice if type(choice) is int and 1 <= choice <= option_count else None
         u["question"] = data.get("question") if data.get("question") in ("fees", "documents", "steps", "time", "next", "status") else None
         u["command"] = data.get("command") if data.get("command") in ("reset", "approve", "done", "paid", "skip") else None

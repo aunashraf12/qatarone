@@ -191,3 +191,47 @@ def test_pdf_with_text_layer_is_read():
     values = {f["field"]: f for f in doc["fields"]}
     assert doc["type"] == "qid_card" and values["qid_number"]["value"] == "29860812345"
     assert values["date_of_birth"]["value"] == "" and values["date_of_birth"]["flag"]      # absent in the PDF: flagged, not invented
+
+
+def test_truncated_answer_is_retried_with_a_larger_budget_not_a_repair_prompt():
+    """Reasoning models can spend the whole budget thinking; the retry must raise the budget."""
+    client = llm.QwenClient(llm.LLMConfig(token="hf_secret_test_token", max_tokens=1000), sleep=lambda s: None)
+    budgets = []
+
+    def complete(messages, max_tokens, json_mode):
+        budgets.append((max_tokens, len(messages)))
+        client._finish_reason = "length" if len(budgets) == 1 else "stop"
+        return "<think>long reasoning that never reaches the" if len(budgets) == 1 else '{"ok": true}'
+    client._complete = complete
+    result = client.structured("sys", "user", need_dict)
+    assert result.ok and result.repaired and budgets == [(1000, 2), (3000, 2)]      # same prompt, 3x budget
+    always_cut = llm.QwenClient(llm.LLMConfig(token="hf_secret_test_token"), sleep=lambda s: None)
+
+    def cut(messages, max_tokens, json_mode):
+        always_cut._finish_reason = "length"
+        return ""
+    always_cut._complete = cut
+    failed = always_cut.structured("sys", "user", need_dict)
+    assert not failed.ok and failed.category == "malformed" and failed.detail == "truncated" and failed.finish_reason == "length"
+    assert failed.public()["detail"] == "truncated"
+
+
+def test_rejection_reason_is_reported_without_content():
+    client, _, _ = client_with(["sorry, I cannot do that", "still prose with secret 29860812345"])
+    result = client.structured("sys", "user", need_dict)
+    assert result.detail == "not_json" and "29860812345" not in str(result.public())
+    client, _, _ = client_with(['{"wrong": 1}', '{"wrong": 2}'])
+    assert client.structured("sys", "user", need_dict).detail == "schema"
+
+
+def test_understanding_tolerates_loose_model_json(monkeypatch, tmp_path):
+    import conversation
+    monkeypatch.setenv("QATARONE_DB", str(tmp_path / "v.db"))
+    validate = conversation._validator(conversation.new_state())
+    u = validate({"language": "en", "goals": ["qid.renew", "sort out the car registration", {"catalog_id": None, "object": "vehicle_registration"}],
+                  "remove_goals": None, "facts": None, "choice": "2"})
+    assert u["goals"][0] == {"catalog_id": "qid.renew"} and u["goals"][1] == {"query": "sort out the car registration"}
+    assert u["goals"][2]["object"] == "vehicle_registration" and u["facts"] == {} and u["removals"] == []
+    with pytest.raises(ValueError):
+        validate(["not", "an", "object"])
+    assert [m.get("catalog_id") for m in matching.find_mentions("my iqama ran out last month")["goals"]] == ["qid.renew"]
