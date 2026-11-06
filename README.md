@@ -25,6 +25,17 @@ A hackathon prototype that turns goals such as *moving apartments* or *getting a
 - Changing PHCC health center, including conditional prerequisites.
 - Verified official source links and progress checklist.
 - Hugging Face inference to classify intents and extract circumstances; transparent rules-only fallback if no token is provided.
+- Document upload with local text extraction, an editable preview and an explicit copy-to-message action.
+
+## Document uploads
+
+Open **Add a document** below the conversation. Upload one `.pdf`, `.docx` or `.txt` file (maximum 5 MB; PDFs limited to 20 pages). Review the extracted text, then select **Use reviewed text** to copy it into the message box. Add your question and select **Build my plan** when ready.
+
+Extraction runs on the app server without an AI call. Common QID, phone, email and labelled credential patterns are redacted using the existing redactor; this is not comprehensive anonymization. Use sample or non-sensitive documents and remove any remaining private information. Sending the composed message uses the existing HF inference path when configured. Uploads do not become authoritative sources or expand the three supported service journeys.
+
+Text-based PDFs, Word document body text (including tables) and UTF-8/UTF-16 text files are supported. Images, scanned PDFs without a text layer, password-protected PDFs and legacy `.doc` files are not supported. The preview is limited to 12,000 characters, with an explicit notice when truncated. PDF pages without readable text are reported. Word headers, footers, images and text boxes may be omitted; always review the result.
+
+Gradio stores uploads in its temporary cache, with cleanup every minute for files older than one hour while the server runs. Clearing an upload clears the preview and file selector, not immediate disk erasure or text already copied into the message. Starting a new journey also clears the composer and upload preview. Files are not saved into the repository or a document database.
 
 ## Run locally
 
