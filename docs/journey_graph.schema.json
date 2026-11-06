@@ -1,0 +1,986 @@
+{
+  "$defs": {
+    "BlockingReason": {
+      "additionalProperties": false,
+      "description": "Machine-readable reason a task cannot proceed (or is not applicable).",
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "dependency_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dependency Id"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "fact_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Fact Ids",
+          "type": "array"
+        },
+        "prerequisite_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Prerequisite Ids",
+          "type": "array"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "verification_status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VerificationStatus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "code",
+        "explanation"
+      ],
+      "title": "BlockingReason",
+      "type": "object"
+    },
+    "DependencyEvaluation": {
+      "additionalProperties": false,
+      "description": "How one dependency was evaluated for one task.",
+      "properties": {
+        "active": {
+          "$ref": "#/$defs/Tri"
+        },
+        "dependency_id": {
+          "title": "Dependency Id",
+          "type": "string"
+        },
+        "enforced": {
+          "title": "Enforced",
+          "type": "boolean"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "missing_facts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Facts",
+          "type": "array"
+        },
+        "mode": {
+          "$ref": "#/$defs/PrerequisiteMode"
+        },
+        "outcome": {
+          "title": "Outcome",
+          "type": "string"
+        },
+        "prerequisite_task_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Prerequisite Task Ids",
+          "type": "array"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "type": {
+          "$ref": "#/$defs/DependencyType"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/VerificationStatus"
+        }
+      },
+      "required": [
+        "dependency_id",
+        "type",
+        "mode",
+        "enforced",
+        "verification_status",
+        "active",
+        "outcome",
+        "explanation"
+      ],
+      "title": "DependencyEvaluation",
+      "type": "object"
+    },
+    "DependencyType": {
+      "enum": [
+        "task",
+        "fact"
+      ],
+      "title": "DependencyType",
+      "type": "string"
+    },
+    "EdgeData": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "title": "Active",
+          "type": "string"
+        },
+        "cyclic": {
+          "title": "Cyclic",
+          "type": "boolean"
+        },
+        "dependency_id": {
+          "title": "Dependency Id",
+          "type": "string"
+        },
+        "enforced": {
+          "title": "Enforced",
+          "type": "boolean"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "satisfied": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Satisfied"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "verification_status": {
+          "title": "Verification Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dependency_id",
+        "mode",
+        "enforced",
+        "verification_status",
+        "active",
+        "satisfied",
+        "cyclic",
+        "explanation",
+        "source_ids"
+      ],
+      "title": "EdgeData",
+      "type": "object"
+    },
+    "FlowEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/EdgeData"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target",
+        "type",
+        "data"
+      ],
+      "title": "FlowEdge",
+      "type": "object"
+    },
+    "FlowNode": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/NodeData"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Position"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "position",
+        "data"
+      ],
+      "title": "FlowNode",
+      "type": "object"
+    },
+    "JourneyStateSnapshot": {
+      "additionalProperties": false,
+      "description": "Everything needed to rebuild the journey (persist this).",
+      "properties": {
+        "completed_task_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Completed Task Ids",
+          "type": "array"
+        },
+        "facts": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Facts",
+          "type": "object"
+        },
+        "journey_id": {
+          "title": "Journey Id",
+          "type": "string"
+        },
+        "requested_intents": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Requested Intents",
+          "type": "array"
+        }
+      },
+      "required": [
+        "journey_id",
+        "requested_intents",
+        "facts",
+        "completed_task_ids"
+      ],
+      "title": "JourneyStateSnapshot",
+      "type": "object"
+    },
+    "JourneyWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "dependency_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dependency Id"
+        },
+        "fact_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fact Id"
+        },
+        "intent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Id"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "JourneyWarning",
+      "type": "object"
+    },
+    "MissingFact": {
+      "additionalProperties": false,
+      "properties": {
+        "blocking": {
+          "title": "Blocking",
+          "type": "boolean"
+        },
+        "fact_id": {
+          "title": "Fact Id",
+          "type": "string"
+        },
+        "needed_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Needed By",
+          "type": "array"
+        },
+        "options": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Options"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "value_type": {
+          "title": "Value Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fact_id",
+        "question",
+        "value_type",
+        "needed_by",
+        "blocking"
+      ],
+      "title": "MissingFact",
+      "type": "object"
+    },
+    "NodeData": {
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "blocking_reasons": {
+          "items": {
+            "$ref": "#/$defs/BlockingReason"
+          },
+          "title": "Blocking Reasons",
+          "type": "array"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Category"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "intents": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Intents",
+          "type": "array"
+        },
+        "is_goal": {
+          "title": "Is Goal",
+          "type": "boolean"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "missing_facts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Facts",
+          "type": "array"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider"
+        },
+        "record_found": {
+          "title": "Record Found",
+          "type": "boolean"
+        },
+        "requirements": {
+          "items": {
+            "$ref": "#/$defs/DependencyEvaluation"
+          },
+          "title": "Requirements",
+          "type": "array"
+        },
+        "service_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Service Id"
+        },
+        "service_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Service Title"
+        },
+        "service_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Service Url"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "stage": {
+          "title": "Stage",
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/TaskStatus"
+        },
+        "verification_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verification Status"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/JourneyWarning"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "description",
+        "status",
+        "service_id",
+        "service_title",
+        "provider",
+        "category",
+        "service_url",
+        "intents",
+        "is_goal",
+        "stage",
+        "verification_status",
+        "record_found",
+        "blocking_reasons",
+        "missing_facts",
+        "requirements",
+        "warnings",
+        "source_ids",
+        "actions"
+      ],
+      "title": "NodeData",
+      "type": "object"
+    },
+    "Position": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "title": "Y",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Position",
+      "type": "object"
+    },
+    "PrerequisiteMode": {
+      "enum": [
+        "all_of",
+        "any_of"
+      ],
+      "title": "PrerequisiteMode",
+      "type": "string"
+    },
+    "Question": {
+      "additionalProperties": false,
+      "properties": {
+        "blocking": {
+          "title": "Blocking",
+          "type": "boolean"
+        },
+        "fact_id": {
+          "title": "Fact Id",
+          "type": "string"
+        },
+        "options": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Options"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "value_type": {
+          "title": "Value Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fact_id",
+        "text",
+        "value_type",
+        "options",
+        "blocking"
+      ],
+      "title": "Question",
+      "type": "object"
+    },
+    "SourceReference": {
+      "additionalProperties": false,
+      "description": "Evidence for a record. Synthetic sources must say so in ``note``.",
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:#-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "publisher": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publisher"
+        },
+        "retrieved_on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved On"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/VerificationStatus"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "verification_status"
+      ],
+      "title": "SourceReference",
+      "type": "object"
+    },
+    "Summary": {
+      "additionalProperties": false,
+      "properties": {
+        "blocked": {
+          "title": "Blocked",
+          "type": "integer"
+        },
+        "completed": {
+          "title": "Completed",
+          "type": "integer"
+        },
+        "needs_info": {
+          "title": "Needs Info",
+          "type": "integer"
+        },
+        "not_applicable": {
+          "title": "Not Applicable",
+          "type": "integer"
+        },
+        "ready": {
+          "title": "Ready",
+          "type": "integer"
+        },
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "ready",
+        "blocked",
+        "needs_info",
+        "completed",
+        "not_applicable"
+      ],
+      "title": "Summary",
+      "type": "object"
+    },
+    "TaskStatus": {
+      "enum": [
+        "ready",
+        "blocked",
+        "needs_info",
+        "completed",
+        "not_applicable"
+      ],
+      "title": "TaskStatus",
+      "type": "string"
+    },
+    "Tri": {
+      "description": "Three-valued (Kleene) truth value.",
+      "enum": [
+        "true",
+        "false",
+        "unknown"
+      ],
+      "title": "Tri",
+      "type": "string"
+    },
+    "VerificationStatus": {
+      "description": "How much a record can be trusted.\n\n``verified``   \u2013 backed by an official source reviewed by the dataset team.\n``unverified`` \u2013 plausible but not yet checked; never blocks a user.\n``synthetic``  \u2013 an illustrative development rule; always labeled as such.",
+      "enum": [
+        "verified",
+        "unverified",
+        "synthetic"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "blocked_task_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Blocked Task Ids",
+      "type": "array"
+    },
+    "completed_task_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Completed Task Ids",
+      "type": "array"
+    },
+    "cycles": {
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Cycles",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/FlowEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "intents": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Intents",
+      "type": "array"
+    },
+    "journey_id": {
+      "title": "Journey Id",
+      "type": "string"
+    },
+    "missing_facts": {
+      "items": {
+        "$ref": "#/$defs/MissingFact"
+      },
+      "title": "Missing Facts",
+      "type": "array"
+    },
+    "needs_info_task_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Needs Info Task Ids",
+      "type": "array"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/FlowNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "not_applicable_task_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Not Applicable Task Ids",
+      "type": "array"
+    },
+    "questions": {
+      "items": {
+        "$ref": "#/$defs/Question"
+      },
+      "title": "Questions",
+      "type": "array"
+    },
+    "ready_task_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Ready Task Ids",
+      "type": "array"
+    },
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceReference"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "stages": {
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Stages",
+      "type": "array"
+    },
+    "state": {
+      "$ref": "#/$defs/JourneyStateSnapshot"
+    },
+    "summary": {
+      "$ref": "#/$defs/Summary"
+    },
+    "topological_order": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Topological Order",
+      "type": "array"
+    },
+    "unsupported_intents": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unsupported Intents",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/JourneyWarning"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "journey_id",
+    "intents",
+    "unsupported_intents",
+    "summary",
+    "ready_task_ids",
+    "blocked_task_ids",
+    "needs_info_task_ids",
+    "completed_task_ids",
+    "not_applicable_task_ids",
+    "topological_order",
+    "stages",
+    "cycles",
+    "nodes",
+    "edges",
+    "missing_facts",
+    "questions",
+    "warnings",
+    "sources",
+    "state"
+  ],
+  "title": "JourneyGraphPayload",
+  "type": "object"
+}
