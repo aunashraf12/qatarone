@@ -52,8 +52,17 @@ COMMAND_PATTERNS = [
 ]
 _Q = [(k, re.compile(p)) for k, p in QUESTION_PATTERNS]
 _C = [(k, re.compile(p)) for k, p in COMMAND_PATTERNS]
-_GREETING = re.compile(r"^(hi|hello|hey|good (morning|afternoon|evening)|salam|السلام عليكم|مرحبا|هلا|اهلا)\b[\s!.,]*$")
+_GREETING = re.compile(r"^(hi|hello|hey|hiya|yo|good (morning|afternoon|evening)|salam|السلام عليكم|مرحبا|هلا|اهلا)\b( there| again)?[\s!.,]*$")
 _THANKS = re.compile(r"^(thanks|thank you|thx|great|perfect|ok|okay|cool|شكرا|مشكور|تمام)\b[\s!.,]*$")
+#: small talk the built-in rules can recognise without the model (kind -> pattern on normalised text)
+_SMALLTALK = [(k, re.compile(p)) for k, p in [
+    ("wellbeing", r"^(hi |hello |hey )?(how are you|how('?s| is) it going|how are things|how do you do|what'?s up|كيف حالك|شلونك)\b"),
+    ("identity", r"\b(who|what) are you\b|\bwhat('?s| is) your name\b|\bare you (a |an )?(bot|robot|human|ai|person|real)\b|من انت|ما اسمك|وش اسمك"),
+    ("capability", r"\bwhat (can|do) you do\b|\bhow (can|do) you help\b|\bwhat can i ask\b|^help[\s!?.]*$|\bhow does this work\b|ماذا تستطيع|كيف تساعد"),
+    ("farewell", r"^(bye|goodbye|see you|good night|مع السلامه|الى اللقاء)\b[\s!.,]*$"),
+]]
+ROUTES = ("service", "followup", "casual", "out_of_scope")
+SMALLTALK_KINDS = ("greeting", "thanks", "wellbeing", "identity", "capability", "farewell", "other")
 
 SYSTEM_PROMPT = """You are the language-understanding component of QatarOne, an assistant for Qatar government services.
 You do NOT answer the user and you NEVER state requirements, fees or advice. You convert the user's latest message into ONE JSON object.
@@ -76,7 +85,21 @@ Keys (all required):
 "choice": 1-based index when the user picks one of PENDING_OPTIONS, else null.
 "question": "fees" | "documents" | "steps" | "time" | "next" | "status" | null (what the user asks about their plan).
 "command": "reset" | "approve" | "done" | "paid" | "skip" | null.
-"smalltalk": "greeting" | "thanks" | null.
+"smalltalk": "greeting" | "thanks" | "wellbeing" | "identity" | "capability" | "farewell" | "other" | null.
+"route": how this message should be handled, exactly one of:
+  "service"      the user asks for, changes or asks about a government service or their plan;
+  "followup"     the user answers PENDING_QUESTION or picks one of PENDING_OPTIONS (including short replies
+                 such as "yes", "no", "expired", "the second one", "not sure"). Use RECENT_TURNS to resolve what
+                 a short reply refers to;
+  "casual"       ONLY social talk: a greeting, thanks, goodbye, "how are you", or a question about you
+                 (who you are, what you can do). Nothing else is casual;
+  "out_of_scope" any question or task that is not about Qatar government services and is not social talk:
+                 weather, sports, news, jokes, trivia, general knowledge, homework, writing, coding, maths,
+                 opinions, shopping, travel tips, or another country's services. A factual question on any
+                 other topic is "out_of_scope" even when asked casually.
+  A request for a government service you do not recognise is still "service" (set "search_query").
+RECENT_TURNS is background so you can interpret MESSAGE; classify MESSAGE only. Always return every key listed
+above, even when most are empty. Never return an empty object.
 Understand English, Arabic (including Gulf dialect) and mixed messages. Reply with the JSON object only."""
 
 
@@ -84,7 +107,7 @@ def new_state() -> dict:
     return {"v": 1, "journey_key": storage.new_key(), "created_at": journey.now(), "lang": "en", "goals": [], "goal_seq": 0,
             "facts": {}, "fact_sources": {}, "asked": [], "pending": None, "completed": {}, "profile": {}, "documents": [],
             "forms": {}, "execution": {}, "events": [], "history": [], "unsupported": [],
-            "ai": {"status": "offline", "category": "no_token"}}
+            "ai": {"status": "offline", "category": "no_token", "understanding": "rules", "reply": "fallback"}}
 
 
 def redact_sensitive(text: str) -> str:
@@ -99,7 +122,7 @@ def redact_sensitive(text: str) -> str:
 # --------------------------------------------------------------------------- understanding
 def _empty(language: str = "en") -> dict:
     return {"language": language, "goals": [], "removals": [], "facts": {}, "unsure": False, "choice": None,
-            "question": None, "command": None, "smalltalk": None, "guess": False, "source": "rules"}
+            "question": None, "command": None, "smalltalk": None, "guess": False, "source": "rules", "route": "service"}
 
 
 def _pending_options(state: dict) -> list[dict]:
@@ -144,6 +167,8 @@ def understand_offline(state: dict, message: str) -> dict:
         u["smalltalk"] = "greeting"
     elif _THANKS.match(text) and pending.get("kind") != "checkpoint":
         u["smalltalk"] = "thanks"
+    else:
+        u["smalltalk"] = next((k for k, rx in _SMALLTALK if rx.search(text)), None)
     u["command"] = next((k for k, rx in _C if rx.search(text)), None)
     u["question"] = next((k for k, rx in _Q if rx.search(text)), None)
     if u["choice"] is None:
@@ -161,7 +186,21 @@ def understand_offline(state: dict, message: str) -> dict:
     if nothing and matching.content_tokens(message):
         u["goals"] = [{"query": message.strip()}]          # last resort: treat the whole message as a search
         u["guess"] = True
+    u["route"] = _route_of(u, None, bool(pending))
     return u
+
+
+def _route_of(u: dict, model_route: Optional[str], pending: bool = False) -> str:
+    """Final routing decision. Concrete, extracted content always outranks a label."""
+    if u["goals"] or u["removals"] or u["question"] or u["command"]:
+        return "service"
+    if u["facts"] or u["unsure"] or u["choice"] is not None:
+        return "followup"
+    if model_route in ROUTES:
+        return model_route
+    if u["smalltalk"] or not pending:
+        return "casual"                                     # small talk, or nothing actionable was said
+    return "followup"                                       # an unclear reply while a question is open: ask it again
 
 
 def _validator(state: dict):
@@ -173,6 +212,11 @@ def _validator(state: dict):
     def validate(data: Any) -> dict:
         if not isinstance(data, dict):
             raise ValueError("top level must be a JSON object")
+        if data.get("route") not in ROUTES and not any(data.get(k) for k in ("goals", "remove_goals", "facts", "choice", "question",
+                                                                              "command", "smalltalk", "unsure")):
+            # an empty answer ("{}") says nothing about the message: ask once more instead of guessing
+            raise ValueError('the required key "route" is missing or invalid; return every key, with "route" set to one of '
+                             + ", ".join(ROUTES))
         u = _empty(data.get("language") if data.get("language") in ("en", "ar", "mixed") else "en")
         goals = data.get("goals") or []
         if isinstance(goals, (str, dict)):
@@ -209,21 +253,27 @@ def _validator(state: dict):
         u["choice"] = choice if type(choice) is int and 1 <= choice <= option_count else None
         u["question"] = data.get("question") if data.get("question") in ("fees", "documents", "steps", "time", "next", "status") else None
         u["command"] = data.get("command") if data.get("command") in ("reset", "approve", "done", "paid", "skip") else None
-        u["smalltalk"] = data.get("smalltalk") if data.get("smalltalk") in ("greeting", "thanks") else None
+        u["smalltalk"] = data.get("smalltalk") if data.get("smalltalk") in SMALLTALK_KINDS else None
+        u["route"] = data.get("route") if data.get("route") in ROUTES else None
         return u
     return validate
 
 
 def understand(state: dict, message: str) -> tuple[dict, llm.LLMResult]:
-    """Structured understanding. Uses Qwen when it answers; otherwise the offline rules (and says so)."""
+    """Structured understanding + routing. Uses Qwen when it answers; otherwise the offline rules (and says so)."""
     offline = understand_offline(state, message)
     client = llm.get_client()
     pending = state.get("pending") or {}
+    views = journey.task_views(state) if state["goals"] else []
     payload = {
         "CATALOG": {k: v["label_en"] for k, v in matching.catalog().items()},
         "FACTS": {f: F.question_for(f) for f in F.known_facts()},
         "CURRENT_GOALS": [g.get("catalog_id") or g["label"] for g in state["goals"]],
+        # already redacted; lets short replies be understood. A flat transcript: the model answers "{}" far
+        # more often when earlier turns are given as a list of role/content objects.
+        "RECENT_TURNS": "\n".join(f"{t['role']}: {t['content'][:240]}" for t in _recent(state, 6)),
         "PENDING_QUESTION": pending.get("fact_ids", []) if pending.get("kind") == "facts" else [],
+        "PENDING_QUESTION_TEXT": _pending_text(state, views),
         "PENDING_OPTIONS": [o["label"] for o in _pending_options(state)],
         "MESSAGE": redact_sensitive(message)[:1500],
     }
@@ -232,16 +282,17 @@ def understand(state: dict, message: str) -> tuple[dict, llm.LLMResult]:
         return offline, result                              # source stays "rules"
     u = result.data
     u["source"] = "model"
-    model_empty = not (u["goals"] or u["removals"] or u["facts"] or u["question"] or u["command"] or u["smalltalk"]
-                       or u["unsure"] or u["choice"] is not None)
+    model_route = u.get("route")
+    model_empty = not (u["goals"] or u["removals"] or u["facts"] or u["question"] or u["command"] or u["unsure"]
+                       or u["choice"] is not None)
     if model_empty:
-        # The model answered but extracted nothing. Explicit, rule-readable signals are still honoured, and
-        # the turn is then labelled as understood by the rules. The rules' last-resort guess (search for
-        # the whole message) is NOT applied over the model's verdict that nothing was asked for.
-        if not offline["guess"] and any(offline[k] for k in ("goals", "removals", "facts", "question", "command",
-                                                             "smalltalk", "unsure", "choice")):
+        # The model extracted nothing actionable. Explicit, rule-readable signals are still honoured (and the
+        # turn is labelled as understood by the rules); the rules' last-resort whole-message search is not.
+        if not offline["guess"] and any(offline[k] for k in ("goals", "removals", "facts", "question", "command", "unsure", "choice")):
             offline["language"] = u["language"]
             return offline, result
+        u["smalltalk"] = u["smalltalk"] or offline["smalltalk"]
+        u["route"] = _route_of(u, model_route, bool(pending))
         return u, result
     # Deterministic safety net: explicit, rule-readable signals are never lost to a vague model answer.
     helped = False
@@ -254,76 +305,252 @@ def understand(state: dict, message: str) -> tuple[dict, llm.LLMResult]:
         u["command"], helped = offline["command"], True
     if helped:
         u["source"] = "model+rules"
+    if model_route in ("casual", "out_of_scope") and not (u["facts"] or u["command"] or u["choice"] is not None or u["removals"]
+                                                          or u["question"]) and not any("catalog_id" in g or "options" in g for g in u["goals"]):
+        u["goals"] = []                                     # the model says it is not a service request: do not search for it
+    u["route"] = _route_of(u, model_route, bool(pending))
     return u, result
 
 
 # --------------------------------------------------------------------------- reply writing
 WRITER_PROMPT = """You are QatarOne, an AI assistant that helps people get Qatar government services done. Write the reply the user will read.
 
-You receive JSON with LANGUAGE, the user's MESSAGE and a DRAFT. The DRAFT was assembled from official government records and the user's own plan. It is your ONLY source of facts.
+You receive JSON with LANGUAGE, RECENT_TURNS, the user's MESSAGE and a DRAFT. The DRAFT was assembled from official government records and the user's own plan. It is your ONLY source of facts.
 
 Rules:
-- Say what the DRAFT says in a natural, friendly, concise voice, and respond to how the user phrased their MESSAGE. Write in LANGUAGE ("ar" = Arabic, otherwise English).
-- Do not copy the DRAFT's sentences stiffly: explain it the way a helpful person would, in plain everyday words and short paragraphs. When a service was just added to the plan, briefly explain what it is, who runs it, where to apply, and what it costs or needs, as far as the DRAFT says. If the DRAFT states the same fact twice, say it once.
-- Never add a requirement, document, fee, amount, date, duration, step, eligibility rule, service or link that is not in the DRAFT, and never leave one out. If the DRAFT says something is not published or not found, say so; do not fill the gap.
-- Copy unchanged: every Markdown link [text](url), every **bold** name, every number, and any text inside “curly quotation marks”.
+- Say what the DRAFT says the way a helpful person would: natural, friendly, concise, in plain everyday words and short paragraphs, responding to how the user phrased their MESSAGE. Do not repeat wording you already used in RECENT_TURNS. Write in LANGUAGE ("ar" = Arabic, otherwise English).
+- Never add a requirement, document, fee, amount, date, duration, step, eligibility rule, service or link that is not in the DRAFT. If the DRAFT says something is not published or not found, say so; do not fill the gap.
+- Links in the DRAFT look like [official page](link:1). Keep every one of them, written exactly as (link:1), (link:2) and so on. Never write a web address yourself.
+- Keep every amount of money and every date exactly as written. Where the DRAFT introduces a service in **bold** next to a link, keep that official name exactly. Keep text that follows "The official text says:" word for word.
+- When a service was just added to the plan, briefly explain what it is, who runs it, where to apply, and what it costs or needs, as far as the DRAFT says. If the DRAFT states the same fact twice, say it once.
 - If the DRAFT asks the user a question or lists numbered options, end with the same question and the same options in the same order.
-- If the MESSAGE is small talk or asks about you, answer that in one short sentence (you are QatarOne, an AI assistant for Qatar government services, not a government official), then continue with the DRAFT. Do not answer questions unrelated to Qatar government services.
 - Never ask for passwords, OTPs, card details or ID numbers.
 Output only the reply text in Markdown. No preamble, no JSON, no code fence."""
+
+CHAT_PROMPT = """You are QatarOne, a friendly AI assistant that helps people get Qatar government services done: residence permits (QID), health cards, driving licences, vehicle registration, moving home, family sponsorship, business registration and similar. You are an AI assistant, not a government official.
+
+Right now the user is making small talk, asking about you, or asking for something outside your scope. The final user message is JSON with KIND, PLAN, PENDING_QUESTION and MESSAGE.
+
+Rules:
+- Reply naturally and briefly (one to three sentences) in the language of MESSAGE. Be warm, not scripted, and do not reuse sentences you already said earlier in this conversation.
+- KIND "casual": answer the greeting, thanks or question about yourself like a person would, then, if it fits, invite them to say what they need.
+- KIND "out_of_scope": say kindly that this is outside what you can help with and do not attempt it. Mention in a few words what you can help with.
+- Never state a government requirement, fee, document, step, timeline, eligibility rule, phone number or web address. If the user wants that kind of information, ask which service they mean so it can be looked up in the official records.
+- PLAN names what is already in the user's plan; you may mention those names. If PENDING_QUESTION is not empty the app repeats it right after your reply, so do not answer or restate it.
+- Never ask for passwords, OTPs, card details or ID numbers.
+Output only the reply text."""
 
 _URL = re.compile(r"https?://[^\s)\]>\"']+")
 _NUM = re.compile(r"\d+(?:[.,]\d+)*")
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_LINK_REF = re.compile(r"\(link:(\d+)\)")
+_LIST_MARKER = re.compile(r"(?m)(?:^[ \t]*(?:[-*•][ \t]*)?|(?<=[.:;] ))\d{1,2}[.)](?=\s)")
+_MONEY = re.compile(r"(?i)(?:QR|QAR|ر\.?\s?ق)\.?\s?(\d+(?:[.,]\d+)*)|(\d+(?:[.,]\d+)*)\s?(?:QR|QAR|ر\.?\s?ق|riyals?)")
+_RETRIEVED = re.compile(r"retrieved (?:on )?(\d{1,2} [A-Z][a-z]+ \d{4})")    # provenance, re-attached if the model drops it
+GUARD_REASONS = {
+    "empty": "it was empty", "truncated": "it was cut off before the end", "too_long": "it was much longer than the draft",
+    "links_changed": "a link was dropped, changed or added. Keep each (link:N) exactly once or more, and write no other web address",
+    "numbers_changed": "an amount, date or number was changed, dropped or added",
+    "names_changed": "an official service name was changed or dropped",
+    "quotes_changed": "text inside curly quotation marks was changed or dropped",
+    "sensitive": "it contained something that looks like a personal identifier",
+}
 
 
-def _facts_of(text: str) -> tuple[set, set]:
-    urls = set(_URL.findall(text))
-    numbers = {n.rstrip(".,") for n in _NUM.findall(_URL.sub(" ", text).translate(_DIGITS))}
-    return urls, numbers
+def mask_links(draft: str) -> tuple[str, dict[str, str]]:
+    """Replace each URL with a short reference so the model cannot mangle it. Returns (text, ref -> url)."""
+    refs: dict[str, str] = {}
+
+    def swap(match):
+        url = match.group(0)
+        ref = next((k for k, v in refs.items() if v == url), None)
+        if ref is None:
+            ref = f"link:{len(refs) + 1}"
+            refs[ref] = url
+        return ref
+    return _URL.sub(swap, draft), refs
 
 
-def check_rewrite(draft: str, text: str) -> str:
-    """Why ``text`` may not replace ``draft`` ("" = it may). Every official detail must survive unchanged."""
+def _numbers(text: str) -> set[str]:
+    text = _LIST_MARKER.sub(" ", _LINK_REF.sub(" ", _URL.sub(" ", text)).translate(_DIGITS))
+    return {n.rstrip(".,").lstrip("0") or "0" for n in _NUM.findall(text)}
+
+
+def _key_numbers(text: str) -> set[str]:
+    """Numbers that are official facts: money amounts, and anything with two or more digits (dates, IDs, days)."""
+    text = _RETRIEVED.sub(" ", _LINK_REF.sub(" ", _URL.sub(" ", text))).translate(_DIGITS)
+    money = {(a or b).rstrip(".,").lstrip("0") or "0" for a, b in _MONEY.findall(text)}
+    return money | {n for n in _numbers(text) if len(re.sub(r"\D", "", n)) >= 2}
+
+
+def check_rewrite(draft: str, text: str, names: Optional[list[str]] = None) -> str:
+    """Why ``text`` may not replace ``draft`` ("" = it may).
+
+    Both are in link-reference form (see ``mask_links``). The reply may be reworded freely, but:
+    every link reference survives and no other address appears; no number is introduced; every money
+    amount and multi-digit number survives; an official service name (``names``) survives wherever the draft
+    introduces it with a citation; quoted official text survives word for word.
+    """
     if not text.strip():
         return "empty"
     if len(text) > 2 * len(draft) + 400:
         return "too_long"
-    draft_urls, draft_numbers = _facts_of(draft)
-    urls, numbers = _facts_of(text)
-    if urls != draft_urls:
+    if set(_LINK_REF.findall(text)) != set(_LINK_REF.findall(draft)) or _URL.search(text) or re.search(r"(?i)\bwww\.|https?\b", text):
         return "links_changed"
-    if numbers != draft_numbers:
+    if not _numbers(text) <= _numbers(draft) or not _key_numbers(draft) <= _numbers(text):
         return "numbers_changed"
-    if any(name not in text for name in re.findall(r"\*\*(.+?)\*\*", draft)):
-        return "names_changed"
-    if any(quote not in text for quote in re.findall(r"“[^”]+”", draft)):
-        return "quotes_changed"
+    cited = [p for p in draft.split("\n\n") if _LINK_REF.search(p)]
+    if any(name not in text for name in names or [] if any(name in p for p in cited)):
+        return "names_changed"                              # a service introduced with its source keeps its official name
+    if any(quote not in text for quote in re.findall(r"says: “([^”]+)”", draft)):
+        return "quotes_changed"                             # quoted official text stays word for word
     if redact_sensitive(text) != text:
         return "sensitive"
     return ""
 
 
-def write_reply(state: dict, message: str, draft: str) -> tuple[str, str]:
-    """Let the model word the reply. Returns ``(reply, writer)`` where writer is "model" or "template:<why>"."""
+def human_date(iso: Optional[str]) -> str:
+    """"2026-11-06" -> "6 November 2026": a form the model keeps intact when it rewords a reply."""
+    try:
+        from datetime import date
+        d = date.fromisoformat((iso or "")[:10])
+        return f"{d.day} {d.strftime('%B')} {d.year}"
+    except ValueError:
+        return iso or ""
+
+
+def _clean(text: str) -> str:
+    text = re.sub(r"(?s)<think>.*?</think>", "", text or "").strip()
+    return re.sub(r"^```(?:markdown|md)?\s*\n(?s:(.*?))\n```$", r"\1", text).strip()
+
+
+def _recent(state: dict, limit: int = 6) -> list[dict]:
+    return [{"role": t["role"], "content": t["content"][:400]} for t in state.get("history", [])[-limit:]]
+
+
+def write_reply(state: dict, message: str, draft: str, names: Optional[list[str]] = None) -> tuple[str, str]:
+    """Let the model word a grounded reply. Returns ``(reply, outcome)``; outcome is "model" or "fallback:<why>".
+
+    On any failure the grounded draft itself is returned: it is specific to this turn and fully cited.
+    """
     if os.getenv("QATARONE_AI_REPLIES", "1") == "0":
-        return draft, "template:switched_off"
+        return draft, "fallback:switched_off"
     if redact_sensitive(draft) != draft:
-        return draft, "template:private_details"            # never send personal details just to reword them
+        return draft, "fallback:private_details"            # never send personal details just to reword them
     client = llm.get_client()
-    payload = {"LANGUAGE": state["lang"], "MESSAGE": redact_sensitive(message)[:1500], "DRAFT": draft}
-    result = client.chat([{"role": "system", "content": WRITER_PROMPT},
-                          {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-                         max_tokens=client.config.max_tokens, max_retries=0)
-    if not result.ok:
-        return draft, f"template:{result.category}"
-    text = re.sub(r"(?s)<think>.*?</think>", "", result.text).strip()
-    text = re.sub(r"^```(?:markdown|md)?\s*\n(?s:(.*?))\n```$", r"\1", text).strip()
-    problem = check_rewrite(draft, text)
-    if problem:
-        llm.log.warning("reply_rewrite_discarded request_id=%s reason=%s", result.request_id, problem)
-        return draft, f"template:{problem}"
-    return text, "model"
+    # Paragraphs written entirely in _italics_ are notes about the answer itself (for example that a live check
+    # failed). They are kept out of the rewording and re-attached word for word.
+    paragraphs = draft.split("\n\n")
+    notes = [p for p in paragraphs if re.fullmatch(r"_[^_]+_", p.strip())]
+    body = "\n\n".join(p for p in paragraphs if p not in notes) or draft
+    masked, refs = mask_links(body)
+    payload = {"LANGUAGE": state["lang"], "RECENT_TURNS": _recent(state, 4), "MESSAGE": redact_sensitive(message)[:1500], "DRAFT": masked}
+    messages = [{"role": "system", "content": WRITER_PROMPT}, {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}]
+    budget = max(500, min(client.config.max_tokens, len(body) // 2 + 350))
+    problem = "unknown"
+    for attempt in (1, 2):
+        result = client.chat(messages, max_tokens=budget, max_retries=1)
+        if not result.ok:
+            return draft, f"fallback:{result.category}"
+        text = _clean(result.text)
+        problem = "truncated" if result.finish_reason == "length" else check_rewrite(masked, text, names)
+        if not problem:
+            text = _LINK_REF.sub(lambda m: "(" + refs.get("link:" + m.group(1), "") + ")", text)
+            dropped = [d for d in dict.fromkeys(_RETRIEVED.findall(draft)) if d not in text]
+            if dropped:                                     # when a live page was read, its retrieval date always shows
+                text += "\n\n" + f"_Official page retrieved {dropped[0]}._"
+            return "\n\n".join([text, *notes]), "model"
+        llm.log.warning("reply_rewrite_rejected request_id=%s attempt=%s reason=%s", result.request_id, attempt, problem)
+        if problem == "truncated":
+            budget = min(4000, budget * 2)
+        else:                                               # show the model what was wrong and let it fix it once
+            messages = messages[:2] + [{"role": "assistant", "content": text[:3000]},
+                                       {"role": "user", "content": f"That reply cannot be used because {GUARD_REASONS.get(problem, 'it changed the facts')}. "
+                                                                   "Write the reply again, following every rule."}]
+    return draft, f"fallback:{problem}"
+
+
+# --------------------------------------------------------------------------- casual conversation
+CASUAL_FALLBACKS = {
+    "greeting": ["Hi there! What would you like to get done today?", "Hello again! What can I help you sort out?",
+                 "Hey! Tell me what you need and I'll line up the steps."],
+    "thanks": ["You're welcome!", "Any time.", "Happy to help."],
+    "wellbeing": ["Doing well, thanks for asking! What can I help you with?", "All good here, thanks. What do you need to get done?"],
+    "identity": ["I'm QatarOne, an AI assistant for Qatar government services. I'm not a government official, but I can walk you through the official steps.",
+                 "I'm QatarOne: an AI guide to Qatar government services, working from official records."],
+    "capability": [f"I can help with things like {SUGGESTIONS}. Tell me what you need in your own words.",
+                   "Tell me what you need to get done (for example renewing a QID) and I'll lay out the official steps, documents and fees."],
+    "farewell": ["Goodbye, and good luck with it!", "Take care! Your plan will be here when you come back."],
+    "out_of_scope": ["That's outside what I can help with. I'm focused on Qatar government services, like renewing a QID or a health card.",
+                     "I can't help with that one, sorry. I can help with Qatar government services, though: just tell me what you need."],
+    "other": ["I'm here to help with Qatar government services. What would you like to get done?",
+              "Tell me what you need to get done and I'll take it from there."],
+}
+CASUAL_FALLBACKS_AR = {
+    "greeting": ["أهلاً بك! ما المعاملة التي تريد إنجازها اليوم؟", "مرحباً! كيف أساعدك اليوم؟"],
+    "thanks": ["عفواً!", "على الرحب والسعة."],
+    "identity": ["أنا QatarOne، مساعد ذكي للخدمات الحكومية في قطر، ولست جهة حكومية."],
+    "out_of_scope": ["هذا خارج ما أستطيع المساعدة فيه. أنا مختص بالخدمات الحكومية في قطر مثل تجديد الإقامة أو البطاقة الصحية."],
+    "other": ["أنا هنا للمساعدة في الخدمات الحكومية في قطر. ما الذي تريد إنجازه؟"],
+}
+
+
+def check_chat(text: str) -> str:
+    """Why a free-form casual reply may not be shown ("" = it may): it must not carry anything fact-like."""
+    if not text.strip():
+        return "empty"
+    if len(text) > 700:
+        return "too_long"
+    if _URL.search(text) or re.search(r"(?i)\bwww\.|\b\w+\.(gov|com|qa)\b", text):
+        return "links_changed"
+    plain = text.translate(_DIGITS)
+    if _MONEY.search(plain) or re.search(r"(?i)\b\d+\s*(working |business )?(day|week|month|year|hour)s?\b|\b\d{5,}\b", plain):
+        return "numbers_changed"
+    if redact_sensitive(text) != text:
+        return "sensitive"
+    return ""
+
+
+def _pending_text(state: dict, views: list[dict]) -> str:
+    pending = state.get("pending") or {}
+    if pending.get("kind") == "choice":
+        goal = next((g for g in state["goals"] if g["id"] == pending.get("goal_id")), None)
+        return _choice_text(goal, state["lang"]) if goal else ""
+    if pending.get("kind") == "facts":
+        return _question_text(state, pending["fact_ids"], views)
+    return ""
+
+
+def casual_fallback(state: dict, kind: str) -> str:
+    table = CASUAL_FALLBACKS_AR if state["lang"] == "ar" else CASUAL_FALLBACKS
+    options = table.get(kind) or table["other"]
+    return options[(len(state.get("history", [])) // 2) % len(options)]      # rotate so it does not repeat verbatim
+
+
+def converse(state: dict, message: str, route: str, kind: str, model_ok: bool) -> tuple[str, str]:
+    """Small talk and out-of-scope replies: no retrieval, no workflow change. Returns ``(reply, outcome)``."""
+    views = journey.task_views(state) if state["goals"] else []
+    reminder = _pending_text(state, views)
+    fallback_kind = "out_of_scope" if route == "out_of_scope" else (kind or "other")
+    reply, outcome = casual_fallback(state, fallback_kind), "fallback:not_called"
+    if model_ok and os.getenv("QATARONE_AI_REPLIES", "1") != "0":
+        client = llm.get_client()
+        payload = {"KIND": route, "PLAN": [v["title"] for v in views][:6], "PENDING_QUESTION": reminder,
+                   "MESSAGE": redact_sensitive(message)[:1000]}
+        messages = ([{"role": "system", "content": CHAT_PROMPT}] + _recent(state, 8)
+                    + [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}])
+        result = client.chat(messages, max_tokens=300, max_retries=1, timeout=client.quick_timeout())
+        text = _clean(result.text) if result.ok else ""
+        problem = result.category if not result.ok else "truncated" if result.finish_reason == "length" else check_chat(text)
+        if result.ok and not problem:
+            reply, outcome = text, "model"
+        else:
+            outcome = f"fallback:{problem}"
+            llm.log.warning("chat_reply_rejected request_id=%s reason=%s", result.request_id, problem)
+    if reminder:
+        lead = "عودةً إلى خطتك: " if state["lang"] == "ar" else "Back to your plan when you're ready: "
+        reply += "\n\n" + lead + reminder
+    return reply, outcome
 
 
 # --------------------------------------------------------------------------- context update
@@ -562,6 +789,9 @@ def _plan_lines(views: list[dict], before: Optional[dict] = None, lang: str = "e
     return lines
 
 
+UNREACHABLE_NOTE = "_I couldn't reach the official page just now to check it live, so this is from my saved record._"
+
+
 def _targets(state: dict, message: str, views: list[dict]) -> list[dict]:
     text = matching.normalize(message)
     objects = [k for k, rx in matching._OBJ if rx.search(text)]
@@ -588,7 +818,7 @@ def answer_question(state: dict, topic: str, message: str, views: list[dict]) ->
     if topic == "next":
         point = execution.current(state, views)
         return point["prompt"] if point else (" ".join(_plan_lines(views, {}, state["lang"])) or "Everything in your plan is completed.")
-    out = []
+    out, unreachable = [], False
     for view in _targets(state, message, views):
         d = view["detail"]
         lead, extra = "", ""
@@ -603,10 +833,12 @@ def answer_question(state: dict, topic: str, message: str, views: list[dict]) ->
             if live is not None:
                 if live.get(field):
                     d = dict(d, **{field: live[field]}, page_url=live["page_url"])
-                    lead = f"my saved record doesn't include this, so I checked the official page (retrieved {live['verified_on']}): "
+                    lead = f"my saved record doesn't include this, so I checked the official page (retrieved {human_date(live['verified_on'])}): "
                 else:
-                    lead = f"I checked the official page as well (retrieved {live['verified_on']}); "
+                    lead = f"I checked the official page as well (retrieved {human_date(live['verified_on'])}); "
                 extra = "".join(" " + web_rag.conflict_sentence(c) for c in live.get("conflicts", []))
+            elif web_rag.can_refresh(d):
+                unreachable = True
         if topic == "fees":
             body = d["fees"] or "the official page does not publish a fee, so I can't quote one."
         elif topic == "time":
@@ -617,6 +849,8 @@ def answer_question(state: dict, topic: str, message: str, views: list[dict]) ->
         else:
             body = (" ".join(f"{i}. {s}" for i, s in enumerate(d["steps"][:5], 1))) if d["steps"] else "the official page does not publish step-by-step instructions."
         out.append(f"**{d['title']}**: {lead}{body}{_link(d)}{extra}")
+    if unreachable:                                         # a note the model may not drop (see write_reply)
+        out.append(UNREACHABLE_NOTE)
     return "\n\n".join(out)
 
 
@@ -717,8 +951,8 @@ def compose_reply(state: dict, u: dict, notes: dict, views: list[dict], message:
             parts.append(f"Got it: {_join(notes['added'])}. " + ("Both are" if len(notes["added"]) == 2 else "It's" if len(notes["added"]) == 1 else "They're")
                          + " in your plan with the official sources.")
     for detail in notes["web"]:
-        when = (f"from the copy retrieved on {detail['verified_on']}" if detail.get("cache") in ("hit", "stale")
-                else f"just now (retrieved {detail['verified_on']})")
+        when = (f"from the copy retrieved on {human_date(detail['verified_on'])}" if detail.get("cache") in ("hit", "stale")
+                else f"just now (retrieved {human_date(detail['verified_on'])})")
         parts.append(f"That wasn't in my saved records, so I looked it up on the official government portal {when}. "
                      "It's a live page I haven't reviewed, so check it before you apply.")
     if notes["web_options"]:
@@ -800,26 +1034,40 @@ def refresh(state: dict) -> tuple[list[dict], Optional[dict]]:
 
 
 def handle_message(state: Optional[dict], message: str) -> tuple[dict, str]:
-    """Full pipeline for one user turn. Returns the new state and the assistant reply."""
+    """Full pipeline for one user turn. Returns the new state and the assistant reply.
+
+    Routing: casual and out-of-scope messages get a short conversational reply and never touch retrieval or
+    the workflow. Service requests and follow-up answers run local RAG -> official web fallback -> grounded
+    draft -> model wording. ``state["ai"]`` records connectivity, who understood, and who wrote the reply.
+    """
     state = deepcopy(state) if state else new_state()
     message = (message or "").strip()
     if not message:
         return state, ""
     u, result = understand(state, message)
     previous_ai = state.get("ai", {})
-    state["ai"] = dict(result.public(), understanding=u["source"], reply="template")
+    state["ai"] = dict(result.public(), understanding=u["source"], route=u["route"], reply="fallback", reply_reason="not_called")
+    if u["language"] in ("en", "ar"):
+        state["lang"] = u["language"]
     if u["command"] == "reset":
         fresh = new_state()
         fresh["ai"] = state["ai"]
         reply = "Started a new journey. What would you like to get done?"
         fresh["history"] = [{"role": "assistant", "content": reply}]
         return fresh, reply
-    before = {v["id"]: v["status"] for v in journey.task_views(state)} if state["goals"] else {}
-    notes = update_context(state, u)
-    views, pending = refresh(state)
-    reply = compose_reply(state, u, notes, views, message, pending, before)
-    if result.ok:                                            # the model is reachable: let it word the reply
-        reply, state["ai"]["reply"] = write_reply(state, message, reply)
+    if u["route"] in ("casual", "out_of_scope"):
+        reply, outcome = converse(state, message, u["route"], u["smalltalk"], result.ok)
+    else:
+        before = {v["id"]: v["status"] for v in journey.task_views(state)} if state["goals"] else {}
+        notes = update_context(state, u)
+        views, pending = refresh(state)
+        reply = compose_reply(state, u, notes, views, message, pending, before)
+        outcome = "fallback:not_called"
+        if result.ok:                                        # the model is reachable: let it word the grounded draft
+            reply, outcome = write_reply(state, message, reply, [v["title"] for v in views])
+    state["ai"]["reply"], _, state["ai"]["reply_reason"] = outcome.partition(":")
+    llm.log.info("turn request_id=%s route=%s understanding=%s reply=%s reason=%s", result.request_id, u["route"], u["source"],
+                 state["ai"]["reply"], state["ai"]["reply_reason"] or "-")
     if result.status == "degraded" and previous_ai.get("category") != result.category:
         reply += f"\n\n_{result.user_message}_"
     state["history"] = (state["history"] + [{"role": "user", "content": redact_sensitive(message)},
@@ -836,7 +1084,7 @@ def system_note(state: dict, text: str) -> dict:
 def _mark_no_model(state: dict) -> None:
     """Buttons and uploads do not involve the model: do not leave the last chat turn's label on screen."""
     if state.get("ai", {}).get("status") == "live":
-        state["ai"] = dict(state["ai"], understanding="none", reply="template")
+        state["ai"] = dict(state["ai"], understanding="none", reply="fallback", reply_reason="no_model_needed", route="action")
 
 
 def _blank_notes() -> dict:

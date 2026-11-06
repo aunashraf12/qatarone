@@ -131,9 +131,9 @@ def test_every_cited_fact_comes_from_the_fetched_page_with_its_url(portal):
     assert "QID copy" in reply
     detail = web_goals(state)[0]["web"]
     assert all(json.dumps(step)[1:-1] in source for step in detail["steps"]) and all(doc in source for doc in detail["documents"])
-    assert detail["page_url"] == EN and detail["verified_on"] in reply
+    assert detail["page_url"] == EN and conversation.human_date(detail["verified_on"]) in reply
     numbers = set(re.findall(r"\d+", re.sub(r"https://\S+", "", reply)))
-    assert numbers <= set(re.findall(r"\d+", source)) | set(detail["verified_on"].split("-"))     # no number from nowhere
+    assert numbers <= set(re.findall(r"\d+", source)) | set(re.findall(r"\d+", conversation.human_date(detail["verified_on"])))   # no number from nowhere
     state, answer = conversation.handle_message(state, "what are the steps?")
     assert "1. Log in to the portal. 2. Enter the camel's microchip number." in answer and f"({EN})" in answer
 
@@ -157,7 +157,7 @@ def test_pages_and_index_are_cached_until_the_ttl_expires(portal, monkeypatch):
     again = web_rag.lookup(ASK)["results"][0]
     assert again["cache"] == "hit" and len(portal.calls) == 3 and again["retrieved_at"] == first["retrieved_at"]
     state, reply = conversation.handle_message(None, ASK)
-    assert f"from the copy retrieved on {first['verified_on']}" in reply and len(portal.calls) == 3
+    assert f"from the copy retrieved on {conversation.human_date(first['verified_on'])}" in reply and len(portal.calls) == 3
     clock[0] += 25 * 3600                                                        # past the 24 h page TTL, within the 7 d index TTL
     portal.pages[EN] = page("Issue Camel Racing Permit", fee="QR 75")
     portal.pages[AR] = page("إصدار تصريح سباق الهجن", lang="ar", fee="75 ر.ق")
@@ -223,6 +223,10 @@ def test_coverage_gap_checks_the_live_page_and_reports_a_fee_that_differs_from_t
     calls = len(portal.calls)
     state, _ = conversation.handle_message(state, "how much does it cost?")     # the saved record covers this: no request
     assert len(portal.calls) == calls
+    portal.down = True
+    web_rag.cache_clear()
+    state, answer = conversation.handle_message(state, "how long does it take?")
+    assert conversation.UNREACHABLE_NOTE in answer and "does not publish a processing time" in answer
 
 
 # --------------------------------------------------------------------------- several matches, and the model
@@ -239,20 +243,23 @@ def test_several_equally_good_pages_are_offered_as_a_choice(portal):
 
 def test_qwen_words_the_web_answer_but_cannot_change_its_facts_or_citations(portal, monkeypatch):
     understood = ('{"language":"en","goals":[{"catalog_id":null,"object":null,"search_query":"camel racing permit"}],"remove_goals":[],'
-                  '"facts":{},"unsure":false,"choice":null,"question":null,"command":null,"smalltalk":null}')
+                  '"facts":{},"unsure":false,"choice":null,"question":null,"command":null,"smalltalk":null,"route":"service"}')
 
     def model(rewrite):
         client = llm.QwenClient(llm.LLMConfig(token="fake-token-for-tests"), sleep=lambda s: None)
 
         def complete(messages, max_tokens, json_mode):
             if messages[0]["content"] == conversation.WRITER_PROMPT:
-                return rewrite(json.loads(messages[-1]["content"])["DRAFT"])
+                return rewrite(json.loads(messages[1]["content"])["DRAFT"])
             return understood
         monkeypatch.setattr(client, "_complete", complete)
         llm.set_client(client)
     model(lambda draft: "Good news, I found it. " + draft)
     state, reply = conversation.handle_message(None, "can I race my camel? need the permit for it")
     assert reply.startswith("Good news") and state["ai"]["reply"] == "model" and f"({EN})" in reply and web_goals(state)
-    model(lambda draft: draft.replace("QR 50", "QR 5").replace(EN, "https://hukoomi.gov.qa/en/services/other"))
+    model(lambda draft: draft.replace("QR 50", "QR 5"))
     state, reply = conversation.handle_message(None, "can I race my camel? need the permit for it")
-    assert state["ai"]["reply"].startswith("template:") and "QR 50" in reply and f"({EN})" in reply
+    assert state["ai"]["reply"] == "fallback" and state["ai"]["reply_reason"] == "numbers_changed" and "QR 50" in reply and f"({EN})" in reply
+    model(lambda draft: draft.replace("(link:1)", "(https://hukoomi.gov.qa/en/services/other)"))
+    state, reply = conversation.handle_message(None, "can I race my camel? need the permit for it")
+    assert state["ai"]["reply_reason"] == "links_changed" and f"({EN})" in reply and "/services/other" not in reply
