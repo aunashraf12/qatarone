@@ -139,8 +139,13 @@ def _format_plan(steps):
     return "\n".join(lines)
 
 
-def _journey_reply(session, planning, first):
+def _journey_reply(session, planning, first, documents=()):
     from planning.render import checklist_titles, compose_reply, plan_markdown
+    if documents:
+        # Facts from documents the user confirmed count before choosing the next question.
+        from docintel.readiness import sync_document_facts
+        session.setdefault("notices", []).extend(
+            sync_document_facts(session, list(documents), planning.planner.provider))
     session, graph = planning.refresh(session)
     reply = compose_reply(session, graph, planning.planner.provider, first=first)
     return reply, plan_markdown(session, graph), checklist_titles(graph), session
@@ -151,12 +156,13 @@ def _journey_turn(message, state):
     from planning.session import PlanningSession
     planning = PlanningSession()
     session = planning.handle(message, state["journey"])
-    reply, plan_md, titles, session = _journey_reply(session, planning, first=False)
+    reply, plan_md, titles, session = _journey_reply(session, planning, first=False,
+                                                     documents=state.get("documents", []))
     state["journey"] = session
     return reply, plan_md, titles, state, "offline"
 
 
-def _maybe_start_journey(message):
+def _maybe_start_journey(message, documents=()):
     """Start a multi-intent journey when a message names two or more distinct services."""
     from planning.session import PlanningSession
     planning = PlanningSession()
@@ -164,8 +170,8 @@ def _maybe_start_journey(message):
     if not PlanningSession.is_multi_intent(result, local_extract(message).get("intent")):
         return None
     session = planning.start(result)
-    reply, plan_md, titles, session = _journey_reply(session, planning, first=True)
-    state = {**new_state(), "intent": "journey", "journey": session}
+    reply, plan_md, titles, session = _journey_reply(session, planning, first=True, documents=documents)
+    state = {**new_state(), "intent": "journey", "journey": session, "documents": list(documents)}
     return reply, plan_md, titles, state, "offline"
 
 
@@ -198,7 +204,7 @@ def process_message(message, state):
         steps = make_plan(state)
         return "You're welcome. Follow the official links in your plan.", _format_plan(steps), [s["title"] for s in steps], state, "offline"
     if not state.get("last_question"):
-        journey = _maybe_start_journey(message)
+        journey = _maybe_start_journey(message, state.get("documents", []))
         if journey:
             return journey
     pending = state.get("last_question")

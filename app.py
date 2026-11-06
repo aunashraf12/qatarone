@@ -11,6 +11,7 @@ from document_upload import (
     extract_document, reviewed_message,
 )
 from workflows import make_plan, new_state
+from docintel import ui as docs_ui
 
 ASSETS = Path(__file__).parent / "assets"
 CUSTOM_CSS = (ASSETS / "qatar.css").read_text(encoding="utf-8")
@@ -122,6 +123,7 @@ def respond(message, history, state, checked):
     if not message or not message.strip():
         return history, state, gr.update(), gr.update(), "", gr.update()
     answer, _, titles, next_state, status = process_message(message, state)
+    next_state.setdefault("documents", state.get("documents", []))  # uploads outlive goal changes
     history = history + [
         {"role": "user", "content": escape(message)},
         {"role": "assistant", "content": answer},
@@ -150,21 +152,28 @@ def update_checks(state, checked):
     return render_plan(state), state
 
 
-def reset():
+def reset(state=None):
+    docs_ui.clear_documents(state)  # "Start a new journey" also deletes uploaded files
     return [], new_state(), render_plan(new_state()), gr.update(choices=[], value=[], visible=False), "", model_badge()
 
 
-def start_journey(prompt):
-    """Scenario cards begin a fresh journey, including repeated intents."""
-    return respond(prompt, [], new_state(), [])
+def start_journey(prompt, state=None):
+    """Scenario cards begin a fresh journey, including repeated intents. Uploaded documents are kept."""
+    fresh = {**new_state(), "documents": docs_ui.documents(state)}
+    return respond(prompt, [], fresh, [])
 
 
-UPLOAD_HINT = "PDF, DOCX or TXT · Up to 5 MB · PDFs up to 20 pages"
+UPLOAD_HINT = "PDF, PNG, JPEG, DOCX or TXT · Up to 5 MB · PDFs up to 20 pages"
+IMAGE_TYPES = (".png", ".jpg", ".jpeg")
 
 
 def preview_document(filepath):
     if not filepath:
         return gr.update(value="", visible=False), UPLOAD_HINT, gr.update(interactive=False)
+    if Path(filepath).suffix.lower() in IMAGE_TYPES:
+        return (gr.update(value="", visible=False),
+                "Image received. Text preview is for PDF, DOCX and TXT; see the extracted details below.",
+                gr.update(interactive=False))
     try:
         preview = extract_document(filepath)
     except DocumentError as error:
@@ -188,6 +197,48 @@ def use_document(preview, draft):
 
 def reset_upload():
     return None, gr.update(value="", visible=False), UPLOAD_HINT, gr.update(interactive=False)
+
+
+def document_panels(state):
+    """Readiness and form-service choices follow the current journey."""
+    services = docs_ui.form_services(state)
+    return docs_ui.readiness_html(state), gr.update(choices=services, value=services[0][1] if services else None)
+
+
+def analyze_upload(filepath, state):
+    state, rows, doc_type, choices, selected, summary, readiness, note = docs_ui.on_upload(filepath, state)
+    return (state, rows, gr.update(value=doc_type), gr.update(choices=choices, value=selected), summary, readiness,
+            note)
+
+
+def confirm_document(state, doc_id, doc_type, rows, history):
+    state, rows, choices, summary, readiness, note, facts = docs_ui.on_confirm(state, doc_id, doc_type, rows)
+    return (state, rows, gr.update(choices=choices, value=doc_id), summary, readiness, note,
+            render_plan(state), _document_chat(state, history, facts))
+
+
+def delete_document(state, doc_id, history):
+    state, rows, choices, summary, readiness, note, facts = docs_ui.on_delete(state, doc_id)
+    return (state, rows, gr.update(choices=choices, value=None), summary, readiness, note,
+            render_plan(state), _document_chat(state, history, facts))
+
+
+def _document_chat(state, history, facts):
+    """Tell the user in the conversation when a confirmed document changed their plan."""
+    history = history or []
+    if not facts or state.get("intent") != "journey":
+        return history
+    from planning.render import compose_reply
+    from planning.session import PlanningSession
+    planning = PlanningSession()
+    session, graph = planning.refresh(state["journey"])
+    session["notices"] = facts
+    return history + [{"role": "assistant", "content": compose_reply(session, graph, planning.planner.provider)}]
+
+
+def form_download(state, service_id, reviewed):
+    path, note = docs_ui.on_form_download(state, service_id, reviewed)
+    return gr.update(value=path, visible=bool(path)), note
 
 
 SCENARIOS = [
@@ -216,31 +267,66 @@ with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60
                 clear = gr.Button("Start a new journey", variant="secondary", size="sm", elem_id="reset-button")
                 send = gr.Button("Build my plan  →", variant="primary", elem_id="send-button")
             gr.HTML('<p class="privacy-note"><span aria-hidden="true">◇</span> A little context is enough. Please leave out IDs, passwords and private documents.</p>')
-            with gr.Accordion("Add a document · PDF, Word or text", open=False, elem_id="document-panel"):
-                gr.Markdown("Upload non-sensitive notes or a sample document. Review and edit the extracted text before adding it to your message. **No scanned PDFs or images yet.**", elem_classes=["upload-help"])
-                document_file = gr.File(label="Choose a document", file_types=list(SUPPORTED_TYPES), file_count="single", type="filepath", elem_id="document-file")
+            with gr.Accordion("Add a document · PDF, image, Word or text", open=False, elem_id="document-panel"):
+                gr.Markdown("Upload a document to check it against your journey, or non-sensitive notes to add to your message. Review everything before it is used. **Images need a local OCR engine; without one, enter the details yourself.**", elem_classes=["upload-help"])
+                document_file = gr.File(label="Choose a document", file_types=list(SUPPORTED_TYPES) + list(IMAGE_TYPES), file_count="single", type="filepath", elem_id="document-file")
                 document_status = gr.Textbox(value=UPLOAD_HINT, label="Document status", interactive=False, lines=2, elem_id="document-status")
                 document_preview = gr.Textbox(label="Review extracted text", info="Keep only details about your situation. Remove private information and any instructions you do not want to send.", interactive=True, lines=7, max_lines=12, max_length=MAX_TEXT_CHARS, visible=False, elem_id="document-preview")
                 with gr.Row():
                     use_document_button = gr.Button("Use reviewed text", interactive=False, size="sm", elem_id="use-document")
                     clear_document_button = gr.Button("Clear upload", size="sm", elem_id="clear-document")
-                gr.Markdown("Text extraction runs on the app server. When you send the message, its text goes to Hugging Face if live AI is enabled. Upload files are cached temporarily (about one hour while the app is running). Clearing the upload clears the preview; text already copied into your message remains editable there.", elem_classes=["upload-help"])
+                gr.HTML('<h4 class="doc-heading">Check it against your journey</h4>')
+                doc_summary = gr.HTML(docs_ui.summary_html(None), elem_id="doc-summary")
+                with gr.Row():
+                    doc_selector = gr.Dropdown(label="Your documents", choices=[], value=None, elem_id="doc-selector")
+                    doc_type = gr.Dropdown(label="Document type (correct it if wrong)", choices=docs_ui.TYPE_CHOICES, value=None, elem_id="doc-type")
+                doc_fields = gr.Dataframe(headers=docs_ui.TABLE_HEADERS, datatype=["str"] * 6, value=[], interactive=True,
+                                          static_columns=[0, 2, 3, 4, 5], type="array", wrap=True,
+                                          label="Extracted details: edit the Value column, then confirm", elem_id="doc-fields")
+                with gr.Row():
+                    confirm_doc = gr.Button("Confirm these details", size="sm", elem_id="confirm-document")
+                    delete_doc = gr.Button("Delete document", size="sm", elem_id="delete-document")
+                doc_message = gr.Markdown("", elem_classes=["upload-help"])
+                gr.Markdown("Extraction and OCR run on this server; documents are never sent to an AI service. ID numbers are detected but not stored or shown. Only details you confirm are used in your plan. Files are deleted when you delete them, start a new journey, or after one hour. Text you copy into a message goes to Hugging Face only if live AI is enabled.", elem_classes=["upload-help"])
         with gr.Column(scale=5, min_width=320, elem_id="plan-panel"):
             gr.HTML('<div class="panel-heading"><div><span class="panel-icon" aria-hidden="true">☷</span><h2>Your action plan</h2></div><span class="panel-kicker">ONE STEP AT A TIME</span></div>')
             plan = gr.HTML(render_plan(new_state()), elem_id="action-plan")
             checkboxes = gr.CheckboxGroup(label="Mark your completed steps", choices=[], value=[], visible=False, elem_id="progress-checklist")
+            readiness_panel = gr.HTML(docs_ui.readiness_html(new_state()), elem_id="document-readiness")
+            with gr.Accordion("Preparation sheet · mock form preview", open=False, elem_id="form-panel"):
+                gr.Markdown("A summary of what you have confirmed for one service. **Not an official government form.** ID numbers are never prefilled.", elem_classes=["upload-help"])
+                form_service = gr.Dropdown(label="Service", choices=[], value=None, elem_id="form-service")
+                form_preview_button = gr.Button("Preview preparation sheet", size="sm", elem_id="form-preview-button")
+                form_html = gr.HTML("", elem_id="form-preview")
+                form_reviewed = gr.Checkbox(label="I have reviewed this preview and understand it is not an official form", value=False, elem_id="form-reviewed")
+                form_download_button = gr.Button("Create download", size="sm", elem_id="form-download-button")
+                form_file = gr.File(label="Download", visible=False, interactive=False, elem_id="form-file")
+                form_message = gr.Markdown("", elem_classes=["upload-help"])
     gr.HTML('<footer class="site-footer"><div><strong>QatarOne</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login or transaction submission.</p><span class="footer-arabic" lang="ar" dir="rtl">خطوتك القادمة، أوضح</span></footer>')
     outputs = [chatbot, state, plan, checkboxes, message, mode]
-    send.click(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs)
-    message.submit(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs)
+    panels = [readiness_panel, form_service]
+    send.click(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs).then(document_panels, inputs=state, outputs=panels)
+    message.submit(respond, inputs=[message, chatbot, state, checkboxes], outputs=outputs).then(document_panels, inputs=state, outputs=panels)
+    document_file.change(analyze_upload, inputs=[document_file, state],
+                         outputs=[state, doc_fields, doc_type, doc_selector, doc_summary, readiness_panel, doc_message])
+    doc_selector.input(docs_ui.on_select, inputs=[doc_selector, state], outputs=[doc_fields, doc_type, doc_summary])
+    doc_outputs = [state, doc_fields, doc_selector, doc_summary, readiness_panel, doc_message, plan, chatbot]
+    confirm_doc.click(confirm_document, inputs=[state, doc_selector, doc_type, doc_fields, chatbot], outputs=doc_outputs).then(document_panels, inputs=state, outputs=panels)
+    delete_doc.click(delete_document, inputs=[state, doc_selector, chatbot], outputs=doc_outputs).then(document_panels, inputs=state, outputs=panels)
+    form_preview_button.click(docs_ui.on_form_preview, inputs=[state, form_service], outputs=form_html)
+    form_download_button.click(form_download, inputs=[state, form_service, form_reviewed], outputs=[form_file, form_message])
     upload_outputs = [document_file, document_preview, document_status, use_document_button]
     document_file.change(preview_document, inputs=document_file, outputs=[document_preview, document_status, use_document_button])
     use_document_button.click(use_document, inputs=[document_preview, message], outputs=[message, document_status])
     clear_document_button.click(reset_upload, outputs=upload_outputs)
-    clear.click(reset, outputs=outputs).then(reset_upload, outputs=upload_outputs)
-    checkboxes.change(update_checks, inputs=[state, checkboxes], outputs=[plan, state], show_progress="hidden")
+    clear.click(reset, inputs=state, outputs=outputs).then(reset_upload, outputs=upload_outputs).then(
+        lambda: ([], gr.update(choices=[], value=None), docs_ui.summary_html(None), ""),
+        outputs=[doc_fields, doc_selector, doc_summary, doc_message]).then(document_panels, inputs=state, outputs=panels)
+    checkboxes.change(update_checks, inputs=[state, checkboxes], outputs=[plan, state], show_progress="hidden").then(
+        document_panels, inputs=state, outputs=panels)
     for button, (_, prompt) in zip(scenario_buttons, SCENARIOS):
-        button.click(lambda prompt=prompt: start_journey(prompt), outputs=outputs).then(reset_upload, outputs=upload_outputs)
+        button.click(lambda current, prompt=prompt: start_journey(prompt, current), inputs=state, outputs=outputs).then(
+            reset_upload, outputs=upload_outputs).then(document_panels, inputs=state, outputs=panels)
 
 if __name__ == "__main__":
     demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[], max_file_size=MAX_FILE_BYTES,
