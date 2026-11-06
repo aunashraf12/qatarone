@@ -4,7 +4,7 @@ import os
 import re
 from copy import deepcopy
 
-from knowledge import SERVICES_BY_ID, search_services
+from knowledge import SERVICES_BY_ID, search_services, get_service
 from workflows import INTENTS, FIELDS, get_missing_question, make_plan, new_state
 
 MODEL_ID = os.getenv("HF_MODEL", "Qwen/Qwen3.8-27B")
@@ -141,6 +141,30 @@ def _format_plan(steps):
 
 def process_message(message, state):
     state = deepcopy(state or new_state())
+    # Search results are choices, not inferred goals or policy. A user selects
+    # a result before any catalog workflow is created. No HF call is needed.
+    choices = state.get("service_choices", [])
+    selection = re.fullmatch(r"\s*(?:choose\s+|select\s+)?([1-3])\s*[.!]?\s*", message, re.I)
+    explicit = re.fullmatch(r"\s*service:\s*(svc\.[a-z0-9_-]+)\s*", message)
+    sid = None
+    if selection and choices and int(selection[1]) <= len(choices):
+        sid = choices[int(selection[1]) - 1]
+    elif explicit:
+        try:
+            record = get_service(explicit[1])
+            if record.get("verification_status") in ("source_extracted", "reviewed"):
+                sid = record["id"]
+        except KeyError:
+            pass
+    if sid:
+        state.update(intent="catalog_service", facts={}, last_question=None,
+                     selected_service_ids=[sid], service_choices=[])
+        steps = make_plan(state)
+        return ("Here is the published guidance for your selected service. Confirm any unknown or conflicting details with the agency.",
+                _format_plan(steps), [s["title"] for s in steps], state, "offline")
+    if state.get("intent") == "catalog_service" and message.strip().lower() in ("thanks", "thank you"):
+        steps = make_plan(state)
+        return "You're welcome. Follow the official links in your plan.", _format_plan(steps), [s["title"] for s in steps], state, "offline"
     pending = state.get("last_question")
     extracted, model_status = model_extract(message, state)
     if not extracted:
@@ -151,11 +175,14 @@ def process_message(message, state):
             extracted.setdefault("facts", {})[pending] = answer
     _merge_extraction(state, extracted)
     intent = state.get("intent")
-    if intent is None or intent == "unsupported":
+    if intent is None or intent == "unsupported" or (intent == "catalog_service" and not extracted.get("intent")):
         fallback = search_services(message)
         if fallback:
-            hints = ", ".join(service["title"] for service in fallback)
-            answer = "I can currently guide you through moving home, requesting a PHCC health card, or changing your health center. Related official services: " + hints + ". What would you like to do?"
+            state["service_choices"] = [service["id"] for service in fallback]
+            answer = "I found these source-backed service matches. **Reply with a number to choose one:**\n\n" + "\n".join(
+                f"{i}. [{service['title']}]({service['source_url']}) — {service['agency']}"
+                for i, service in enumerate(fallback, 1))
+            answer += "\n\nThese are search matches, not an eligibility decision. Describe your goal more precisely if none fits."
         else:
             answer = "The prototype currently supports **moving home**, **new PHCC health cards**, and **changing your PHCC health center**. Which one are you trying to do?"
         state["last_question"] = None

@@ -51,7 +51,10 @@ def demo():
 
 @pytest.fixture
 def strict():
-    return TestClient(create_app(Settings()))
+    # This suite tests strict policy over known synthetic fixtures. The normal
+    # default KB provider has separate end-to-end integration tests.
+    from journey_engine import fixture_catalog
+    return TestClient(create_app(Settings(), provider=fixture_catalog()))
 
 
 def plan(client, intents, facts=None, completed=None, expect=200):

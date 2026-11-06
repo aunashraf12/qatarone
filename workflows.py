@@ -2,9 +2,9 @@
 
 These are navigation/checklist aids, not claims of eligibility or transaction completion.
 """
-from knowledge import get_service
+from knowledge import get_service, get_knowledge_base
 
-INTENTS = ("move_home", "new_health_card", "change_health_center", "unsupported")
+INTENTS = ("move_home", "new_health_card", "change_health_center", "catalog_service", "unsupported")
 YES_NO = (True, False, None)
 
 FIELDS = {
@@ -51,6 +51,25 @@ def make_plan(state):
     intent = state.get("intent")
     facts = state.get("facts", {})
     steps = []
+    if intent == "catalog_service":
+        kb = get_knowledge_base()
+        for sid in state.get("selected_service_ids", []):
+            source = get_service(sid)
+            detail = source["summary"] or "Review the official service page for the published procedure."
+            if source["requirements"]:
+                detail += " Published requirements: " + "; ".join(source["requirements"])
+            dependencies = kb.get_dependencies(sid)
+            for dependency in dependencies:
+                if dependency["blocking"] and dependency["verification_status"] == "reviewed":
+                    qualifier = "Conditional prerequisite" if dependency.get("condition") else "Published prerequisite"
+                    detail += f" {qualifier}: {dependency['explanation']}"
+                    if dependency.get("condition"):
+                        detail += " Applies when: " + dependency["condition"] + "."
+            if source.get("unknown_fields"):
+                detail += " Not published or unknown: " + ", ".join(source["unknown_fields"]) + "."
+            detail += " " + " ".join(source.get("caveats", []))
+            steps.append(item(source["title"], detail.strip(), sid, "Review official guidance"))
+        return steps
     if intent == "move_home":
         steps.append(item("Review or update your National Address",
                           "Review the MOI National Address change/registration guidance for your new home.",

@@ -43,8 +43,10 @@ def test_facts_are_not_inferred():
 
 def test_journey_from_message_runs_offline(no_network):
     graph = journey_from_message(EXAMPLE)
-    assert len(graph.intents) == 4
-    assert graph.missing_facts[0].fact_id == "residency.has_qid"
+    assert len(graph.intents) == 3
+    assert graph.unsupported_intents == ["family_sponsorship"]
+    assert any(m.fact_id == "kb.medical_exam_completed" for m in graph.missing_facts)
+    assert all(not n.id.startswith("syn.") for n in graph.nodes)
     assert "Questions to tailor your plan" in journey_markdown(graph)
 
 
@@ -54,10 +56,10 @@ def test_existing_agent_state_maps_into_engine(no_network):
     graph = journey_from_agent_state(state)
     assert graph.intents == ["housing_setup"]
     assert graph.context.facts == {"housing.renting": True}
-    lease = graph.node("syn.housing.lease_registration")
-    assert lease.status is TaskStatus.BLOCKED                       # waits on QID collection...
-    assert lease.blocking_reasons[0].code == "prerequisite_needs_info"  # ...whose applicability is unknown
-    assert graph.missing_facts[0].fact_id == "residency.has_qid"
+    address = graph.node("svc.request-to-add-or-update-national-address-for-individuals")
+    assert address.task is not None
+    assert not any(n.id.startswith("syn.") for n in graph.nodes)
+    assert not any(m.fact_id == "residency.has_qid" for m in graph.missing_facts)
 
 
 def test_legacy_records_map_to_verified_services():

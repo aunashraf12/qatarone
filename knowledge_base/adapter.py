@@ -13,6 +13,7 @@ Nothing here modifies the app. Wiring it into ``knowledge.py`` is left to that f
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlsplit
 
 from .loader import KnowledgeBase
 from .models import FactStatus, Necessity, RequirementKind
@@ -44,14 +45,32 @@ def to_app_record(kb: KnowledgeBase, service_id: str, max_requirements: int = 8)
     if rec["fees"]["status"] == FactStatus.unknown.value:
         caveats.append("Fees are not published in the official source.")
     verified = rec.get("last_verified_at") or ""
+    source_url = urls.get("page_en") or urls.get("page_ar") or urls.get("catalog_page_en")
+    # Legacy HTTP/port links remain in raw provenance, never live app links.
+    def safe_url(url):
+        try:
+            parsed = urlsplit(url or "")
+            return bool(parsed.scheme == "https" and parsed.hostname and not parsed.username
+                        and not parsed.password and parsed.port in (None, 443))
+        except ValueError:
+            return False
+    if not safe_url(source_url):
+        source_url = None
+    service_url = next((u for u in (urls.get("apply_en"), urls.get("external_en"), source_url) if safe_url(u)), source_url)
+    if source_url:
+        source_url = urlsplit(source_url)._replace(scheme="https").geturl()
+    if service_url:
+        service_url = urlsplit(service_url)._replace(scheme="https").geturl()
+    if rec["verification_status"] == "reviewed":
+        caveats.append("AI-reviewed against source text; not reviewed by a government official or domain expert.")
     return {
         "id": sid,
         "title": rec["title_en"] or rec["title_ar"],
         "title_ar": rec["title_ar"],
         "agency": rec["provider_en"],
         "summary": rec["description_en"]["value_en"] or "",
-        "source_url": urls.get("page_en") or urls.get("catalog_page_en"),
-        "service_url": urls.get("apply_en") or urls.get("external_en") or urls.get("page_en"),
+        "source_url": source_url,
+        "service_url": service_url,
         "requirements": reqs,
         "verified_on": verified[:10] if verified else None,
         "keywords": (rec["search_terms"] or [])[:15],
@@ -64,6 +83,8 @@ def to_app_record(kb: KnowledgeBase, service_id: str, max_requirements: int = 8)
 
 def search_app_records(kb: KnowledgeBase, query: str, limit: int = 3, **filters) -> List[Dict[str, Any]]:
     """``knowledge.search_services``-style call returning app-shaped records (current, non-stale services first)."""
-    flt = {"current_only": True, **filters}
+    if limit <= 0 or not query.strip():
+        return []
+    flt = {"current_only": True, "min_verification": "source_extracted", **filters}
     hits = kb.search_multi_intent(query, flt, limit=limit)["merged"] if len(query.split()) > 6 else kb.search_services(query, flt, limit)
-    return [r for r in (to_app_record(kb, h["service_id"]) for h in hits[:limit]) if r]
+    return [r for r in (to_app_record(kb, h["service_id"]) for h in hits[:limit]) if r and r["source_url"]]

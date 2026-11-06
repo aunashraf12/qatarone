@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from ..dependencies import get_journey_service
 from ..errors import ErrorResponse
@@ -11,6 +11,18 @@ from ..services import JourneyService
 router = APIRouter(tags=["journeys"])
 ERRORS = {400: {"model": ErrorResponse}, 404: {"model": ErrorResponse}, 409: {"model": ErrorResponse},
           422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}}
+
+
+@router.get("/services/search", summary="Find current source-backed service choices")
+def search_catalog(q: str = Query(min_length=2, max_length=500), limit: int = Query(default=5, ge=1, le=10),
+                   service: JourneyService = Depends(get_journey_service)):
+    from knowledge import search_services
+    from journey_engine.knowledge_provider import service_intent
+    known = set(service.known_intents())
+    records = search_services(q, limit)
+    return {"results": [dict(record, intent_id=service_intent(record["id"]) if service_intent(record["id"]) in known else None)
+                        for record in records],
+            "notice": "Choose a service before planning; search rank is not an eligibility decision."}
 
 
 @router.get("/intents", response_model=IntentsResponse, summary="Goal ids supported by the current catalog")

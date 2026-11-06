@@ -8,7 +8,8 @@ Variables:
 * ``QATARONE_CORS_ORIGINS`` – extra comma-separated allowed origins, added to
   the local Vite defaults. ``*`` is ignored on purpose.
 * ``QATARONE_CATALOG_PATH`` – optional ``CatalogBundle`` JSON file from the
-  dataset workstream. When unset, the fixture catalog is used.
+  dataset workstream. When unset, the official knowledge base is used in strict
+  mode, and synthetic fixtures only in explicit demo mode.
 """
 from __future__ import annotations
 

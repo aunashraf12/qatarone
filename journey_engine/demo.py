@@ -36,7 +36,9 @@ def main(argv: list[str]) -> None:
     if "--schema" in argv:
         print(json.dumps(json_schema(), indent=2, sort_keys=True))
         return
-    planner = default_planner()
+    from .fixtures import fixture_catalog
+    from .planner import JourneyPlanner
+    planner = JourneyPlanner(fixture_catalog())
     intents, facts = detect_intents(MESSAGE), detect_facts(MESSAGE)
     print("User:", MESSAGE)
     print("Detected goals:", intents)

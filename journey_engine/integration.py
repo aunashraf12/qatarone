@@ -88,8 +88,9 @@ def map_legacy_facts(facts: dict[str, Any]) -> dict[str, Any]:
 
 
 def default_planner() -> JourneyPlanner:
-    from .fixtures import fixture_catalog
-    return JourneyPlanner(fixture_catalog())
+    from .knowledge_provider import knowledge_catalog
+    from .planner import EnginePolicy
+    return JourneyPlanner(knowledge_catalog(), EnginePolicy.strict())
 
 
 def journey_from_message(message: str, planner: Optional[JourneyPlanner] = None) -> JourneyGraph:

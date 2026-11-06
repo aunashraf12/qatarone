@@ -46,7 +46,10 @@ def build_provider(settings: Settings) -> ServiceDataProvider:
     if settings.catalog_path:
         logger.info("Loading service catalog from QATARONE_CATALOG_PATH")
         return load_catalog(settings.catalog_path)
-    return fixture_catalog()
+    if settings.demo_mode:
+        return fixture_catalog()
+    from journey_engine.knowledge_provider import knowledge_catalog
+    return knowledge_catalog()
 
 
 class JourneyService:
