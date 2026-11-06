@@ -1,0 +1,9 @@
+*** SYNTHETIC SAMPLE FOR TESTING QATARONE. NOT A REAL DOCUMENT. ALL DETAILS ARE INVENTED. ***
+
+STATE OF QATAR - RESIDENCY PERMIT (QID)
+Name: Maria Santos Demo
+ID No: 29860812345
+Nationality: Philippines
+Date of Birth: 14/03/1990
+Expiry Date: 15/08/2026
+Occupation: Accountant

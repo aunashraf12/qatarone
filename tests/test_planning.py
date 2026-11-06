@@ -167,7 +167,7 @@ def test_add_and_remove_goals_mid_conversation(planning):
     assert sum(g["service_id"] == HEALTH_CARD for g in session["goals"]) == 1
 
 
-def test_shared_prerequisite_is_asked_once_and_not_enforced_when_unverified(planning):
+def test_qid_renewal_does_not_require_the_valid_qid_it_produces(planning):
     result = planning.nlu.analyze("renew my driving license, and renew my residence permit for expatriates")
     session = planning.start(result)
     for goal in session["goals"]:          # pick the top option for any ambiguous goal
@@ -176,11 +176,12 @@ def test_shared_prerequisite_is_asked_once_and_not_enforced_when_unverified(plan
             goal.update(status="resolved", service_id=top["service_id"], intent_id=top["intent_id"], title=top["title"])
     session, graph = planning.refresh(session)
     shared = [m for m in graph.missing_facts if m.fact_id == "kb.has_valid_qid"]
-    assert len(shared) == 1 and len(shared[0].needed_by) == 2
+    assert len(shared) == 1
+    assert shared[0].needed_by == ["svc.request-to-renew-driving-license"]
     assert shared[0].blocking is False                        # advisory evidence only -> never blocks
     assert all(n.status.value == "ready" for n in graph.nodes)
     html = render_journey_html(session, graph, planning.planner.provider)
-    assert "shared" in html and "Advisory" in html
+    assert "Advisory" in html
 
 
 def test_conflicts_and_missing_knowledge_are_flagged(planning):
@@ -229,7 +230,7 @@ def test_legacy_single_topic_flows_are_unchanged():
 
 
 def test_gradio_checkbox_completion_recomputes_via_engine():
-    import app
+    import legacy_app as app
     _, _, titles, state, _ = process_message(ACCEPTANCE, new_state())
     html, state = app.update_checks(state, titles)
     assert state["journey"]["completed"] == [HEALTH_CARD]

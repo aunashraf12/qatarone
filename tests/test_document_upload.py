@@ -152,7 +152,7 @@ def test_invalid_review_cannot_be_copied(text):
 
 
 def test_preview_and_copy_never_invoke_ai(tmp_path, monkeypatch):
-    import app
+    import legacy_app as app
     monkeypatch.setattr(app, "process_message", lambda *_: pytest.fail("Upload must not invoke inference"))
     path = tmp_path / "notes.txt"
     path.write_text("I am moving to a rented apartment in Lusail.")
@@ -164,7 +164,7 @@ def test_preview_and_copy_never_invoke_ai(tmp_path, monkeypatch):
 
 
 def test_invalid_replacement_clears_previous_preview(tmp_path):
-    import app
+    import legacy_app as app
     path = tmp_path / "bad.pdf"
     path.write_bytes(b"bad")
     preview, status, button = app.preview_document(path)
@@ -176,7 +176,7 @@ def test_invalid_replacement_clears_previous_preview(tmp_path):
 
 
 def test_reviewed_document_drives_existing_journey(tmp_path, monkeypatch):
-    import app
+    import legacy_app as app
     from workflows import new_state
     monkeypatch.delenv("HF_TOKEN", raising=False)
     path = tmp_path / "notes.txt"

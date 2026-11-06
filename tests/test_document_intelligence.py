@@ -304,7 +304,7 @@ def test_no_document_content_is_logged(tmp_path, caplog):
 
 # ---------------------------------------------------------------------- acceptance through the app
 def test_acceptance_document_workflow_through_app_callbacks(tmp_path):
-    import app
+    import legacy_app as app
     # 1. Start a document-dependent multi-service workflow.
     _, state, _, _, _, _ = app.respond("I need to renew my QID and health card", [], new_state(), [])
     assert state["intent"] == "journey"

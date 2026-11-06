@@ -1,0 +1,8 @@
+*** SYNTHETIC SAMPLE FOR TESTING QATARONE. NOT A REAL DOCUMENT. ALL DETAILS ARE INVENTED. ***
+
+RESIDENTIAL LEASE CONTRACT
+Tenant: Maria Santos Demo
+Landlord: Demo Real Estate W.L.L.
+Address: Zone 69, Street 303, Building 12, Unit 4, Lusail
+Start Date: 01/11/2026
+End Date: 31/10/2027

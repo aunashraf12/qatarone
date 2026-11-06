@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "disclaimer": "QatarOne PRACTICE forms. These are NOT official government forms and are never sent to any agency. They let you check your details are complete before you apply on the official channel.",
+  "field_schema": {
+    "id": "stable field id",
+    "label": "label shown to the user",
+    "profile": "profile key filled from user-confirmed documents (null = always typed by the user)",
+    "required": "true when the practice form cannot be approved without it",
+    "kind": "text | date | qid | choice",
+    "options": "allowed values for kind=choice"
+  },
+  "forms": [
+    {
+      "form_id": "practice.residence_permit_renewal",
+      "title": "Practice form: residence permit (QID) renewal",
+      "service_ids": ["svc.renew-residence-permit-for-expatriates"],
+      "fields": [
+        {"id": "full_name", "label": "Full name (as on QID)", "profile": "full_name", "required": true, "kind": "text"},
+        {"id": "qid_number", "label": "QID number", "profile": "qid_number", "required": true, "kind": "qid"},
+        {"id": "nationality", "label": "Nationality", "profile": "nationality", "required": true, "kind": "text"},
+        {"id": "date_of_birth", "label": "Date of birth", "profile": "date_of_birth", "required": false, "kind": "date"},
+        {"id": "qid_expiry", "label": "Current QID expiry date", "profile": "qid_expiry", "required": true, "kind": "date"},
+        {"id": "passport_number", "label": "Passport number", "profile": "passport_number", "required": false, "kind": "text"},
+        {"id": "renewal_period", "label": "Renewal period requested", "profile": null, "required": true, "kind": "choice", "options": ["1 year", "2 years", "3 years"]},
+        {"id": "mobile", "label": "Mobile number for notifications", "profile": null, "required": false, "kind": "text"}
+      ]
+    },
+    {
+      "form_id": "practice.health_card_renewal",
+      "title": "Practice form: health card renewal",
+      "service_ids": ["svc.request-to-renew-health-card"],
+      "fields": [
+        {"id": "full_name", "label": "Full name", "profile": "full_name", "required": true, "kind": "text"},
+        {"id": "qid_number", "label": "QID number", "profile": "qid_number", "required": true, "kind": "qid"},
+        {"id": "health_card_number", "label": "Health card number", "profile": "health_card_number", "required": true, "kind": "text"},
+        {"id": "nationality", "label": "Nationality", "profile": "nationality", "required": false, "kind": "text"},
+        {"id": "validity", "label": "Validity requested", "profile": null, "required": true, "kind": "choice", "options": ["1 year", "2 years", "3 years", "4 years", "5 years"]}
+      ]
+    },
+    {
+      "form_id": "practice.vehicle_registration_renewal",
+      "title": "Practice form: vehicle registration (Istimara) renewal",
+      "service_ids": ["svc.request-to-renew-vehicle-registration"],
+      "fields": [
+        {"id": "full_name", "label": "Owner name", "profile": "full_name", "required": true, "kind": "text"},
+        {"id": "qid_number", "label": "Owner QID number", "profile": "qid_number", "required": true, "kind": "qid"},
+        {"id": "plate_number", "label": "Plate number", "profile": "plate_number", "required": true, "kind": "text"},
+        {"id": "insurance_policy_number", "label": "Insurance policy number", "profile": "insurance_policy_number", "required": true, "kind": "text"},
+        {"id": "insurance_expiry", "label": "Insurance valid until", "profile": "insurance_expiry", "required": true, "kind": "date"}
+      ]
+    },
+    {
+      "form_id": "practice.driving_license_renewal",
+      "title": "Practice form: driving licence renewal",
+      "service_ids": ["svc.request-to-renew-driving-license"],
+      "fields": [
+        {"id": "full_name", "label": "Full name", "profile": "full_name", "required": true, "kind": "text"},
+        {"id": "qid_number", "label": "QID number", "profile": "qid_number", "required": true, "kind": "qid"},
+        {"id": "license_number", "label": "Driving licence number", "profile": "license_number", "required": true, "kind": "text"},
+        {"id": "license_expiry", "label": "Current licence expiry date", "profile": "license_expiry", "required": false, "kind": "date"}
+      ]
+    },
+    {
+      "form_id": "practice.national_address",
+      "title": "Practice form: National Address update",
+      "service_ids": ["svc.request-to-add-or-update-national-address-for-individuals"],
+      "fields": [
+        {"id": "full_name", "label": "Full name", "profile": "full_name", "required": true, "kind": "text"},
+        {"id": "qid_number", "label": "QID number", "profile": "qid_number", "required": true, "kind": "qid"},
+        {"id": "property_address", "label": "New home address (zone, street, building, unit)", "profile": "property_address", "required": true, "kind": "text"},
+        {"id": "mobile", "label": "Mobile number", "profile": null, "required": true, "kind": "text"},
+        {"id": "email", "label": "Email address", "profile": null, "required": false, "kind": "text"}
+      ]
+    }
+  ]
+}

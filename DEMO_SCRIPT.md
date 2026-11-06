@@ -1,11 +1,14 @@
-# QatarOne 2-minute hackathon demonstration outline
+# QatarOne 2-minute demonstration outline
 
-1. **0:00–0:20 — Problem.** Qatar residents use multiple official systems (MOI National Address, Kahramaa, PHCC). One life event like moving requires figuring out which services apply.
-2. **0:20–0:35 — User question.** “I'm moving into a rented apartment in Lusail. What should I update?”
-3. **0:35–1:00 — Contextual follow-ups.** The assistant asks whether the tenancy is authenticated, then whether utilities are arranged. Answer “No” and “No”.
-4. **1:00–1:25 — Personalized workflow.** Show MOI National Address, Kahramaa and optional PHCC steps, each with official sources, and highlight the lease-related conditional guidance.
-5. **1:25–1:45 — Second scenario.** Ask for a new PHCC health card. Show the eligibility follow-up and current official link.
-6. **1:45–2:00 — Technical advantage.** Hugging Face inference extracts bilingual intent; curated agency records + deterministic rules prevent invented procedure claims. Show live-HF status (must be connected).
-7. **2:00–2:15 — Limitations.** Unofficial guidance, no live login, no transaction submission, no personal IDs collected.
+Use the real app and the synthetic files in `data/samples/`. Do not narrate anything the screen does not show.
 
-IMPORTANT: Use actual app output and correct documented sources, never hardcoded demo responses or simulated AI while implying live inference.
+1. **0:00–0:15 — Problem.** One life task in Qatar touches several agencies, and it is unclear what comes first.
+2. **0:15–0:35 — Two requests, one message.** Type “I need to renew my QID and health card.” Two services appear in the plan. The assistant asks one question: is the QID still valid?
+3. **0:35–0:50 — The answer changes the plan.** Tap **Expired**. The health card moves behind the QID renewal, with the reason (its published document list includes the QID).
+4. **0:50–1:15 — Documents.** Upload `sample_qid_card_expired.txt` on the Documents tab. Show the review table: source line, confidence, the expired date flagged. Confirm.
+5. **1:15–1:35 — Form.** Open the Form tab: the practice form is prefilled from the confirmed document. Type the renewal period, save, approve.
+6. **1:35–1:50 — Checkpoints.** Run the practice submission (labelled simulated), stop at the payment checkpoint (no payment is taken), then report the official submission. The health card step unlocks.
+7. **1:50–2:05 — Trust.** Open a step's “Official details and sources”, then the Progress tab: “reported by you” versus “confirmed by an agency: 0”. Download the report.
+8. **2:05–2:15 — Resilience.** Refresh the page: the journey is restored. Point at the status badge (Live AI, or the offline reason).
+
+Say the limits out loud: independent guide, no government login, no submissions, practice forms are not official forms.
