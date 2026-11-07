@@ -174,7 +174,7 @@ def test_app_has_mic_wired_to_message(offline_app):
     assert app.mic.elem_id == voice_ui.MIC_ID
     assert not app.mic.visible                           # no HF_TOKEN in tests: hidden, with a note
     assert voice_ui.UNCONFIGURED_TEXT in app.mic_status.value
-    assert len(app.OUTPUTS) == 25                       # the document-intelligence panels plus the composer
+    assert len(app.OUTPUTS) == 26                       # the document-intelligence panels, the composer and My tasks
     assert app.message in app.OUTPUTS                    # a sent message clears the composer (text and files)
     deps = [d for d in app.demo.config["dependencies"] if any(t[1] == "stop_recording" for t in d["targets"])]
     assert len(deps) == 1

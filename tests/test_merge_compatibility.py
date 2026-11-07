@@ -21,6 +21,6 @@ def test_connected_and_previous_gradio_contracts_remain_available(monkeypatch):
     import app
     import legacy_app
     import inspect
-    assert len(inspect.signature(app.respond).parameters) == 2
+    assert list(inspect.signature(app.respond).parameters)[:2] == ["message", "state"]   # + optional demo profile
     assert len(inspect.signature(legacy_app.respond).parameters) == 4
     assert app.ENTER_TO_SEND == legacy_app.ENTER_TO_SEND

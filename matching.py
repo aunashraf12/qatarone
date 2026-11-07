@@ -67,6 +67,10 @@ doha qatari going go make making take taking use using looking look find""".spli
 STATEMENT = r"\bi (already |do |don'?t |do not |still )?have\b|\bi'?ve (already )?got\b|\bi hold\b|\b(is|are) (still |already |not |now |currently )?(valid|done|active|registered)\b|عندي|لدي|ما عندي|ساري"
 _STATEMENT = re.compile(STATEMENT)
 _OBJ = [(k, re.compile(p)) for k, p in OBJECTS]
+# "I moved to Lusail": a move within Qatar named only by district. Weaker than EVENTS: it starts the move-home
+# journey only when the message names no specific service (so "...and update my National Address" stays one task).
+_MOVED_TO_AREA = re.compile(r"\bmov(e|ing|ed) to (lusail|the pearl|west bay|al wakrah|wakrah|al khor|al rayyan|rayyan|msheireb"
+                            r"|al sadd|al waab|al gharrafa|umm salal|al daayen)\b")
 _EVT = [(k, re.compile(p)) for k, p in EVENTS]
 _ACT = [(k, re.compile(p)) for k, p in ACTIONS]
 _REMOVAL = re.compile(REMOVAL)
@@ -149,6 +153,10 @@ def find_mentions(message: str) -> dict[str, list]:
             item["action"] = before or after
     event_objects = {"move_home": {"national_address", "kahramaa", "lease"}, "relocate_work": {"medical_exam"},
                      "family_sponsorship": {"family_visa"}, "start_business": set()}
+    if not any(p["objects"] or p["events"] for p in parsed):
+        for item in parsed:
+            if _MOVED_TO_AREA.search(item["clause"]):
+                item["events"] = ["move_home"]
     all_events = {e for item in parsed for e in item["events"]}
     covered = set().union(*(event_objects[e] for e in all_events)) if all_events else set()
     for item in parsed:

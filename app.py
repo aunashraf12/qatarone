@@ -21,6 +21,7 @@ from uuid import uuid4
 
 import gradio as gr
 
+import citizen                                                    # simulated citizen profile (demo dashboard)
 import conversation
 import documents
 import workflow_execution as execution
@@ -74,6 +75,12 @@ HERO = """
   </div>
 </section>
 """.replace("SKYLINE_PLACEHOLDER", SKYLINE)
+ONBOARD_INTRO = """<div class="onboard-head"><span class="eyebrow"><span></span> START WITH YOUR PROFILE</span>
+<h2>Tell Tayseer who you are.</h2><p>We'll personalise your services and keep track of your steps for this visit.</p></div>"""
+ONBOARD_NOTE = """<p class="onboard-note"><span aria-hidden="true">◇</span> <b>Demo only · simulated profile.</b> This is not a government
+login and nothing is verified with MOI or Metrash. Use the synthetic demo details: real QIDs and phone numbers are rejected.
+Your profile stays in this browser session; the full QID is never shown, stored or sent to the AI model, and switching
+profiles clears your chat, documents and tasks.</p>"""
 CHAT_EMPTY = """
 <div class="chat-empty"><span class="chat-emblem" aria-hidden="true">✦</span>
 <h3>What do you need to get done?</h3><p>One request or several at once, in English or Arabic.</p>
@@ -378,6 +385,7 @@ def render(state, message_value="", files=None):
         files,
         *_form_outputs(instance),
         gr.update(value=bool(ui.get("consent_remote"))),
+        citizen.tasks_html(state, views),
     ]
 
 
@@ -390,8 +398,9 @@ def on_load(saved_key):
     return render(state or conversation.new_state())
 
 
-def respond(message, state):
-    """A chat turn. ``message`` is text, or ``{"text", "files"}`` from the composer (pasted or attached files)."""
+def respond(message, state, profile=None):
+    """A chat turn. ``message`` is text, or ``{"text", "files"}`` from the composer (pasted or attached files).
+    ``profile`` is the session's simulated citizen profile; only its first name reaches the conversation."""
     files = []
     if isinstance(message, dict):
         files = [f["path"] if isinstance(f, dict) else str(f) for f in (message.get("files") or [])]
@@ -399,7 +408,7 @@ def respond(message, state):
     if files:                                  # pasted screenshots and attachments go through the document pipeline
         state = _add_documents(state, files, via_chat=True)
     if message and message.strip():
-        state, _ = conversation.handle_message(state, message)
+        state, _ = conversation.handle_message(state, message, user_name=citizen.first_name(profile))
     return render(state)
 
 
@@ -424,10 +433,43 @@ def reset(state):
     return out
 
 
-def start_journey(prompt, state):
+def start_journey(prompt, state, profile=None):
     if state and storage.valid_key(state.get("journey_key")):
         storage.delete_journey(state["journey_key"])
-    return respond(prompt, conversation.new_state())
+    return respond(prompt, conversation.new_state(), profile)
+
+
+# --------------------------------------------------------------------------- simulated citizen profile
+def fill_demo(index):
+    p = citizen.DEMO_PROFILES[index]
+    return p["name"], p["qid"], p["phone"], ""
+
+
+def _fresh_session(state):
+    """Forget the previous journey entirely (stored copy included) so no chat, document or task carries over."""
+    if state and storage.valid_key(state.get("journey_key")):
+        storage.delete_journey(state["journey_key"])
+    out = render(conversation.new_state())
+    out[1] = ""                               # forget the browser's resume key
+    return out
+
+
+def _cleared_extras():
+    """Files and fields outside ``render`` that could still show the previous profile's data."""
+    return [gr.update(value=None, visible=False), gr.update(value=None, visible=False), ""]
+
+
+def enter_profile(name, qid, phone, state):
+    profile, errors = citizen.validate(name, qid, phone)
+    if errors:
+        return [gr.update()] * len(OUTPUTS) + [gr.update(), citizen.errors_html(errors)] + [gr.update()] * (len(PROFILE_OUTPUTS) - 2)
+    log.info("demo_profile_started")          # never log the name, QID or phone
+    return _fresh_session(state) + [profile, "", gr.update(visible=False), gr.update(visible=True), citizen.welcome_html(profile),
+                                    citizen.profile_html(profile), "", "", "", *_cleared_extras()]
+
+
+def exit_profile(state):
+    return _fresh_session(state) + [None, "", gr.update(visible=True), gr.update(visible=False), "", "", "", "", "", *_cleared_extras()]
 
 
 def on_upload(files, state):
@@ -673,82 +715,120 @@ LAUNCH_JS = f"() => {{ ({ENTER_TO_SEND})(); ({ATTACHMENT_ENTER})(); }}"
 # --------------------------------------------------------------------------- layout
 with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60, 3600), analytics_enabled=False) as demo:
     gr.HTML(HEADER, elem_id="site-header")
-    gr.HTML(HERO, elem_id="hero")
-    gr.HTML('<div class="section-intro"><div><span class="eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</span><h2>Pick a starting point, or just type below.</h2></div><span>You can ask for several things in one message.</span></div>')
-    with gr.Row(elem_id="journey-cards"):
-        scenario_buttons = [gr.Button(label, elem_classes=["journey-card"]) for label, _ in SCENARIOS]
-    state = gr.State(None)
-    browser = gr.BrowserState("", storage_key="qatarone_journey_key")
-    with gr.Row(elem_id="workspace", equal_height=False):
-        with gr.Column(scale=6, min_width=320, elem_id="conversation-panel"):
-            gr.HTML('<div class="panel-heading"><div><span class="panel-icon" aria-hidden="true">✦</span><h2>Your assistant</h2></div><span class="panel-kicker">ASK · ANSWER · APPROVE</span></div>')
-            mode = gr.HTML(model_badge(), elem_id="model-status")
-            chatbot = gr.Chatbot(label="Conversation", show_label=False, height=420, placeholder=CHAT_EMPTY, sanitize_html=True,
-                                 allow_tags=False, buttons=[], elem_id="conversation")
-            with gr.Row(elem_id="quick-replies"):
-                quick = [gr.Button("", visible=False, size="sm", variant="primary" if i == 0 else "secondary", elem_classes=["quick-reply"])
-                         for i in range(N_BUTTONS)]
-            message = gr.MultimodalTextbox(label="Your message", show_label=False, lines=2, max_lines=5, elem_id="message-input",
-                                           placeholder="Tell me what you need, answer the question above, or paste a photo of a document…",
-                                           sources=["upload"], file_types=COMPOSER_TYPES, file_count="multiple", submit_btn=False,
-                                           max_plain_text_length=20000)
-            mic, mic_status = voice_ui.make_components()          # voice dictation: fills the composer's text, never sends
-            with gr.Row(elem_id="conversation-actions"):
-                clear = gr.Button("Start a new journey", variant="secondary", size="sm", elem_id="reset-button")
-                send = gr.Button("Send  →", variant="primary", elem_id="send-button")
-            gr.HTML('<p class="privacy-note"><span aria-hidden="true">◇</span> ID numbers you type are masked before anything is stored or sent to the AI model. Photos and documents you paste or attach are read on this server, never sent to the AI model, and deleted after reading. Never share passwords or OTPs.</p>')
-        with gr.Column(scale=5, min_width=320, elem_id="plan-panel"):
-            with gr.Tabs(elem_id="side-tabs"):
-                with gr.Tab("Your plan"):
-                    plan = gr.HTML(render_plan(None, []), elem_id="action-plan")
-                with gr.Tab("Documents"):
-                    docs_html = gr.HTML(render_docs(None), elem_id="doc-status")
-                    upload = gr.File(label="Upload documents", file_count="multiple", type="filepath", elem_id="doc-upload",
-                                     file_types=UPLOAD_TYPES)
-                    consent = gr.Checkbox(label="Allow cloud OCR (sends this document to Google Document AI)", value=False,
-                                          visible=OCR_STATUS["docai"], elem_id="consent-remote")
-                    gr.HTML(OCR_NOTE)
-                    with gr.Group(visible=False, elem_id="review-box") as review_box:
-                        review_title = gr.Markdown("")
-                        review_table = gr.Dataframe(headers=["Detail", "Value (editable)", "Confidence", "Note", "Found in"], datatype="str",
-                                                    type="array", column_count=5, interactive=True, wrap=True, elem_id="review-table")
+    profile_state = gr.State(None)            # simulated citizen profile: session only, masked identifiers only
+    with gr.Column(visible=True, elem_id="onboarding") as onboarding:
+        gr.HTML(HERO, elem_id="hero")
+        with gr.Column(elem_id="onboard-card"):
+            gr.HTML(ONBOARD_INTRO)
+            with gr.Row(elem_id="demo-picks"):
+                demo_buttons = [gr.Button(f"Try demo profile · {p['label']}", size="sm", variant="secondary", elem_classes=["demo-pick"])
+                                for p in citizen.DEMO_PROFILES]
+            with gr.Row(elem_id="onboard-fields"):
+                name_in = gr.Textbox(label="Full name", placeholder="e.g. Ahmed Al-Kuwari", max_lines=1, elem_id="onboard-name")
+                qid_in = gr.Textbox(label="Qatar ID (synthetic)", placeholder="11 digits, e.g. 30199991234", max_lines=1, elem_id="onboard-qid")
+                phone_in = gr.Textbox(label="Phone number (synthetic)", placeholder="8 digits, e.g. 50000000", max_lines=1, elem_id="onboard-phone")
+            onboard_errors = gr.HTML("", elem_id="onboard-errors")
+            continue_btn = gr.Button("Continue to Tayseer  →", variant="primary", size="lg", elem_id="continue-button")
+            gr.HTML(ONBOARD_NOTE)
+    with gr.Column(visible=False, elem_id="tayseer-app") as app_view:
+        with gr.Row(elem_id="dash-top", equal_height=False):
+            welcome = gr.HTML("", elem_id="dash-welcome")
+            with gr.Column(scale=0, min_width=260, elem_id="profile-menu"):
+                profile_card = gr.HTML("", elem_id="profile-card")
+                with gr.Row(elem_id="profile-actions"):
+                    switch_btn = gr.Button("Switch profile", size="sm", variant="secondary")
+                    exit_btn = gr.Button("Exit demo", size="sm", variant="secondary")
+        with gr.Row(elem_id="dash-grid", equal_height=False):
+            with gr.Column(scale=3, min_width=300, elem_id="my-services"):
+                gr.HTML('<h3 class="dash-h">My services <span>Each one starts its guided journey in your assistant below</span></h3>')
+                with gr.Row(elem_id="service-cards"):
+                    service_buttons = [gr.Button(f"{label}  ↗", elem_classes=["service-card"]) for label, _, _ in citizen.SERVICES]
+            with gr.Column(scale=2, min_width=280, elem_id="my-tasks-col"):
+                tasks_view = gr.HTML(citizen.tasks_html(None, []), elem_id="my-tasks")
+        gr.HTML('<div class="section-intro"><div><span class="eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</span><h2>Or start from a life event, or just type below.</h2></div><span>You can ask for several things in one message.</span></div>')
+        with gr.Row(elem_id="journey-cards"):
+            scenario_buttons = [gr.Button(label, elem_classes=["journey-card"]) for label, _ in SCENARIOS]
+        state = gr.State(None)
+        browser = gr.BrowserState("", storage_key="qatarone_journey_key")
+        with gr.Row(elem_id="workspace", equal_height=False):
+            with gr.Column(scale=6, min_width=320, elem_id="conversation-panel"):
+                gr.HTML('<div class="panel-heading"><div><span class="panel-icon" aria-hidden="true">✦</span><h2>Your assistant</h2></div><span class="panel-kicker">ASK · ANSWER · APPROVE</span></div>')
+                mode = gr.HTML(model_badge(), elem_id="model-status")
+                chatbot = gr.Chatbot(label="Conversation", show_label=False, height=420, placeholder=CHAT_EMPTY, sanitize_html=True,
+                                     allow_tags=False, buttons=[], elem_id="conversation")
+                with gr.Row(elem_id="quick-replies"):
+                    quick = [gr.Button("", visible=False, size="sm", variant="primary" if i == 0 else "secondary", elem_classes=["quick-reply"])
+                             for i in range(N_BUTTONS)]
+                message = gr.MultimodalTextbox(label="Your message", show_label=False, lines=2, max_lines=5, elem_id="message-input",
+                                               placeholder="Tell me what you need, answer the question above, or paste a photo of a document…",
+                                               sources=["upload"], file_types=COMPOSER_TYPES, file_count="multiple", submit_btn=False,
+                                               max_plain_text_length=20000)
+                mic, mic_status = voice_ui.make_components()          # voice dictation: fills the composer's text, never sends
+                with gr.Row(elem_id="conversation-actions"):
+                    clear = gr.Button("Start a new journey", variant="secondary", size="sm", elem_id="reset-button")
+                    send = gr.Button("Send  →", variant="primary", elem_id="send-button")
+                gr.HTML('<p class="privacy-note"><span aria-hidden="true">◇</span> ID numbers you type are masked before anything is stored or sent to the AI model. Photos and documents you paste or attach are read on this server, never sent to the AI model, and deleted after reading. Never share passwords or OTPs.</p>')
+            with gr.Column(scale=5, min_width=320, elem_id="plan-panel"):
+                with gr.Tabs(elem_id="side-tabs"):
+                    with gr.Tab("Your plan"):
+                        plan = gr.HTML(render_plan(None, []), elem_id="action-plan")
+                    with gr.Tab("Documents"):
+                        docs_html = gr.HTML(render_docs(None), elem_id="doc-status")
+                        upload = gr.File(label="Upload documents", file_count="multiple", type="filepath", elem_id="doc-upload",
+                                         file_types=UPLOAD_TYPES)
+                        consent = gr.Checkbox(label="Allow cloud OCR (sends this document to Google Document AI)", value=False,
+                                              visible=OCR_STATUS["docai"], elem_id="consent-remote")
+                        gr.HTML(OCR_NOTE)
+                        with gr.Group(visible=False, elem_id="review-box") as review_box:
+                            review_title = gr.Markdown("")
+                            review_table = gr.Dataframe(headers=["Detail", "Value (editable)", "Confidence", "Note", "Found in"], datatype="str",
+                                                        type="array", column_count=5, interactive=True, wrap=True, elem_id="review-table")
+                            with gr.Row():
+                                discard = gr.Button("Discard this document", size="sm", variant="secondary")
+                                confirm = gr.Button("Confirm these details", size="sm", variant="primary")
+                    with gr.Tab("Form"):
+                        form_choice = gr.Dropdown(label="Form", choices=[], visible=False, interactive=True)
+                        form_table = gr.Dataframe(headers=["Field (* required)", "Value (editable)", "Status · filled from"], datatype="str", type="array",
+                                                  column_count=3, interactive=True, wrap=True, visible=False, elem_id="form-table")
                         with gr.Row():
-                            discard = gr.Button("Discard this document", size="sm", variant="secondary")
-                            confirm = gr.Button("Confirm these details", size="sm", variant="primary")
-                with gr.Tab("Form"):
-                    form_choice = gr.Dropdown(label="Form", choices=[], visible=False, interactive=True)
-                    form_table = gr.Dataframe(headers=["Field (* required)", "Value (editable)", "Status · filled from"], datatype="str", type="array",
-                                              column_count=3, interactive=True, wrap=True, visible=False, elem_id="form-table")
-                    with gr.Row():
-                        save = gr.Button("Save my changes", size="sm", variant="primary")
-                        generate_btn = gr.Button("Generate official PDF", size="sm", variant="primary", visible=False, elem_id="generate-button")
-                        export = gr.Button("Export form (HTML + JSON)", size="sm", variant="secondary", visible=False)
-                    form_download = gr.DownloadButton("Download completed PDF", visible=False, size="sm", elem_id="form-download")
-                    form_gallery = gr.Gallery(label="Completed form preview", visible=False, columns=1, height=520, object_fit="contain",
-                                              elem_id="form-previews", interactive=False)
-                    form_html = gr.HTML("", elem_id="form-preview")
-                    form_files = gr.File(label="Exported practice form", visible=False, interactive=False)
-                with gr.Tab("Progress"):
-                    progress_html = gr.HTML(render_progress(None, []), elem_id="progress-panel")
-                    report_button = gr.Button("Download progress report", size="sm", variant="primary")
-                    report_file = gr.File(label="Progress report", visible=False, interactive=False)
-                    resume_code = gr.Textbox(label="Your resume code (keep it private)", interactive=False, elem_id="resume-code")
-                    with gr.Row():
-                        resume_input = gr.Textbox(label="Have a resume code?", placeholder="Paste it here", scale=3)
-                        resume_button = gr.Button("Resume", size="sm", scale=1)
+                            save = gr.Button("Save my changes", size="sm", variant="primary")
+                            generate_btn = gr.Button("Generate official PDF", size="sm", variant="primary", visible=False, elem_id="generate-button")
+                            export = gr.Button("Export form (HTML + JSON)", size="sm", variant="secondary", visible=False)
+                        form_download = gr.DownloadButton("Download completed PDF", visible=False, size="sm", elem_id="form-download")
+                        form_gallery = gr.Gallery(label="Completed form preview", visible=False, columns=1, height=520, object_fit="contain",
+                                                  elem_id="form-previews", interactive=False)
+                        form_html = gr.HTML("", elem_id="form-preview")
+                        form_files = gr.File(label="Exported practice form", visible=False, interactive=False)
+                    with gr.Tab("Progress"):
+                        progress_html = gr.HTML(render_progress(None, []), elem_id="progress-panel")
+                        report_button = gr.Button("Download progress report", size="sm", variant="primary")
+                        report_file = gr.File(label="Progress report", visible=False, interactive=False)
+                        resume_code = gr.Textbox(label="Your resume code (keep it private)", interactive=False, elem_id="resume-code")
+                        with gr.Row():
+                            resume_input = gr.Textbox(label="Have a resume code?", placeholder="Paste it here", scale=3)
+                            resume_button = gr.Button("Resume", size="sm", scale=1)
     gr.HTML('<footer class="site-footer"><div><strong>Tayseer</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login, no transaction submission, no payments.</p><span class="footer-arabic" lang="ar" dir="rtl">تيسير · خطوتك القادمة، أوضح</span></footer>')
 
     OUTPUTS = [state, browser, chatbot, mode, plan, *quick, message, docs_html, review_box, review_title, review_table,
                form_choice, form_table, form_html, progress_html, resume_code, upload,
-               export, generate_btn, form_gallery, form_download, consent]
+               export, generate_btn, form_gallery, form_download, consent, tasks_view]
+    PROFILE_OUTPUTS = [profile_state, onboard_errors, onboarding, app_view, welcome, profile_card, name_in, qid_in, phone_in,
+                       report_file, form_files, resume_input]
     demo.load(on_load, inputs=[browser], outputs=OUTPUTS)
-    send.click(respond, inputs=[message, state], outputs=OUTPUTS)
-    message.submit(respond, inputs=[message, state], outputs=OUTPUTS)
+    send.click(respond, inputs=[message, state, profile_state], outputs=OUTPUTS)
+    message.submit(respond, inputs=[message, state, profile_state], outputs=OUTPUTS)
     clear.click(reset, inputs=[state], outputs=OUTPUTS)
     for i, button in enumerate(quick):
         button.click(lambda s, i=i: press(i, s), inputs=[state], outputs=OUTPUTS)
     for button, (_, prompt) in zip(scenario_buttons, SCENARIOS):
-        button.click(lambda s, prompt=prompt: start_journey(prompt, s), inputs=[state], outputs=OUTPUTS)
+        button.click(lambda s, p, prompt=prompt: start_journey(prompt, s, p), inputs=[state, profile_state], outputs=OUTPUTS)
+    for button, (_, _, prompt) in zip(service_buttons, citizen.SERVICES):   # My services: adds to the current plan via chat
+        button.click(lambda s, p, prompt=prompt: respond(prompt, s, p), inputs=[state, profile_state], outputs=OUTPUTS)
+    for i, button in enumerate(demo_buttons):
+        button.click(lambda i=i: fill_demo(i), outputs=[name_in, qid_in, phone_in, onboard_errors])
+    continue_btn.click(enter_profile, inputs=[name_in, qid_in, phone_in, state], outputs=OUTPUTS + PROFILE_OUTPUTS)
+    for button in (switch_btn, exit_btn):
+        button.click(exit_profile, inputs=[state], outputs=OUTPUTS + PROFILE_OUTPUTS)
     upload.upload(on_upload, inputs=[upload, state], outputs=OUTPUTS)
     confirm.click(confirm_document, inputs=[review_table, state], outputs=OUTPUTS)
     discard.click(discard_document, inputs=[state], outputs=OUTPUTS)

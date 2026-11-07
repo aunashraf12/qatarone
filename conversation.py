@@ -363,6 +363,7 @@ Rules:
 - Keep every amount of money and every date exactly as written. Where the DRAFT introduces a service in **bold** next to a link, keep that official name exactly. Keep text that follows "The official text says:" word for word.
 - When a service was just added to the plan, briefly explain what it is, who runs it, where to apply, and what it costs or needs, as far as the DRAFT says. If the DRAFT states the same fact twice, say it once.
 - If the DRAFT asks the user a question or lists numbered options, end with the same question and the same options in the same order.
+- If USER_FIRST_NAME is present you may use it once, only where it sounds natural (for example at the start of a new topic). Never use it in every reply.
 - Never ask for passwords, OTPs, card details or ID numbers.
 Output only the reply text in Markdown. No preamble, no JSON, no code fence."""
 
@@ -376,6 +377,7 @@ Rules:
 - KIND "out_of_scope": say kindly that this is outside what you can help with and do not attempt it. Mention in a few words what you can help with.
 - Never state a government requirement, fee, document, step, timeline, eligibility rule, phone number or web address. If the user wants that kind of information, ask which service they mean so it can be looked up in the official records.
 - PLAN names what is already in the user's plan; you may mention those names. If PENDING_QUESTION is not empty the app repeats it right after your reply, so do not answer or restate it.
+- If USER_FIRST_NAME is present you may greet the user by it, but not in every reply.
 - Never ask for passwords, OTPs, card details or ID numbers.
 Output only the reply text."""
 
@@ -479,7 +481,8 @@ def _recent(state: dict, limit: int = 6) -> list[dict]:
     return [{"role": t["role"], "content": redact_sensitive(turn_text(t["content"]))[:400]} for t in state.get("history", [])[-limit:]]
 
 
-def write_reply(state: dict, message: str, draft: str, names: Optional[list[str]] = None) -> tuple[str, str]:
+def write_reply(state: dict, message: str, draft: str, names: Optional[list[str]] = None,
+                user_name: Optional[str] = None) -> tuple[str, str]:
     """Let the model word a grounded reply. Returns ``(reply, outcome)``; outcome is "model" or "fallback:<why>".
 
     On any failure the grounded draft itself is returned: it is specific to this turn and fully cited.
@@ -496,6 +499,8 @@ def write_reply(state: dict, message: str, draft: str, names: Optional[list[str]
     body = "\n\n".join(p for p in paragraphs if p not in notes) or draft
     masked, refs = mask_links(body)
     payload = {"LANGUAGE": state["lang"], "RECENT_TURNS": _recent(state, 4), "MESSAGE": redact_sensitive(message)[:1500], "DRAFT": masked}
+    if user_name:                                           # first name only; never a QID or phone number
+        payload["USER_FIRST_NAME"] = user_name
     messages = [{"role": "system", "content": WRITER_PROMPT}, {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}]
     budget = max(500, min(client.config.max_tokens, len(body) // 2 + 350))
     problem = "unknown"
@@ -590,7 +595,7 @@ def casual_fallback(state: dict, kind: str) -> str:
     return options[(len(state.get("history", [])) // 2) % len(options)]      # rotate so it does not repeat verbatim
 
 
-def converse(state: dict, message: str, route: str, kind: str, model_ok: bool) -> tuple[str, str]:
+def converse(state: dict, message: str, route: str, kind: str, model_ok: bool, user_name: Optional[str] = None) -> tuple[str, str]:
     """Small talk and out-of-scope replies: no retrieval, no workflow change. Returns ``(reply, outcome)``."""
     views = journey.task_views(state) if state["goals"] else []
     reminder = _pending_text(state, views)
@@ -600,6 +605,8 @@ def converse(state: dict, message: str, route: str, kind: str, model_ok: bool) -
         client = llm.get_client()
         payload = {"KIND": route, "PLAN": [v["title"] for v in views][:6], "PENDING_QUESTION": reminder,
                    "MESSAGE": redact_sensitive(message)[:1000]}
+        if user_name:
+            payload["USER_FIRST_NAME"] = user_name
         messages = ([{"role": "system", "content": CHAT_PROMPT}] + _recent(state, 8)
                     + [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}])
         result = client.chat(messages, max_tokens=300, max_retries=1, timeout=client.quick_timeout())
@@ -1158,12 +1165,13 @@ def refresh(state: dict) -> tuple[list[dict], Optional[dict]]:
     return views, pending
 
 
-def handle_message(state: Optional[dict], message: str) -> tuple[dict, str]:
+def handle_message(state: Optional[dict], message: str, user_name: Optional[str] = None) -> tuple[dict, str]:
     """Full pipeline for one user turn. Returns the new state and the assistant reply.
 
     Routing: casual and out-of-scope messages get a short conversational reply and never touch retrieval or
     the workflow. Service requests and follow-up answers run local RAG -> official web fallback -> grounded
     draft -> model wording. ``state["ai"]`` records connectivity, who understood, and who wrote the reply.
+    ``user_name`` (optional) is the simulated profile's first name, used to address the user on their first turn.
     """
     state = deepcopy(state) if state else new_state()
     message = (message or "").strip()
@@ -1181,7 +1189,7 @@ def handle_message(state: Optional[dict], message: str) -> tuple[dict, str]:
         fresh["history"] = [{"role": "assistant", "content": reply}]
         return fresh, reply
     if u["route"] in ("casual", "out_of_scope"):
-        reply, outcome = converse(state, message, u["route"], u["smalltalk"], result.ok)
+        reply, outcome = converse(state, message, u["route"], u["smalltalk"], result.ok, user_name)
     else:
         before = {v["id"]: v["status"] for v in journey.task_views(state)} if state["goals"] else {}
         notes = update_context(state, u)
@@ -1189,7 +1197,8 @@ def handle_message(state: Optional[dict], message: str) -> tuple[dict, str]:
         reply = compose_reply(state, u, notes, views, message, pending, before)
         outcome = "fallback:not_called"
         if result.ok:                                        # the model is reachable: let it word the grounded draft
-            reply, outcome = write_reply(state, message, reply, [v["title"] for v in views])
+            reply, outcome = write_reply(state, message, reply, [v["title"] for v in views], user_name)
+    reply = _personalize(state, reply, u, user_name)
     state["ai"]["reply"], _, state["ai"]["reply_reason"] = outcome.partition(":")
     llm.log.info("turn request_id=%s route=%s understanding=%s reply=%s reason=%s", result.request_id, u["route"], u["source"],
                  state["ai"]["reply"], state["ai"]["reply_reason"] or "-")
@@ -1198,6 +1207,18 @@ def handle_message(state: Optional[dict], message: str) -> tuple[dict, str]:
     state["history"] = (state["history"] + [{"role": "user", "content": redact_sensitive(message)},
                                             {"role": "assistant", "content": reply}])[-MAX_HISTORY:]
     return state, reply
+
+
+def _personalize(state: dict, reply: str, u: dict, user_name: Optional[str]) -> str:
+    """Address a profile user by first name on their first message only (never repeated every turn)."""
+    if not user_name or user_name in reply or any(t["role"] == "user" for t in state.get("history", [])):
+        return reply
+    if u["route"] == "casual" and u["smalltalk"] == "greeting":
+        return (f"أهلاً {user_name}! " if state["lang"] == "ar" else f"Hi {user_name}! ") + re.sub(
+            r"^(Hi there|Hello again|Hey|Hello|Hi|أهلاً بك|مرحباً)[!,.]?\s*", "", reply)
+    if u["route"] in ("service", "followup"):
+        return (f"حسناً يا {user_name}. " if state["lang"] == "ar" else f"Got it, {user_name}. ") + reply
+    return reply
 
 
 def system_note(state: dict, text: str) -> dict:
