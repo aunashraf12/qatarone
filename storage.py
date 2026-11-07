@@ -18,11 +18,60 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing
+from copy import deepcopy
 from pathlib import Path
 from typing import Optional
 
 KEY_PATTERN = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
 MAX_STATE_BYTES = 2_000_000
+MASKED_KINDS = ("qid", "phone")
+
+
+def _mask(value) -> str:
+    value = "" if value is None else str(value)
+    return "X" * (len(value) - 4) + value[-4:] if len(value) > 4 else value
+
+
+def for_storage(state: dict) -> dict:
+    """A copy of the state safe to persist: identifiers on confirmed documents are masked (``XXXXXXX1234``),
+    no file bytes, and generated-PDF records that point at files which no longer exist are dropped.
+
+    The in-memory ``profile`` keeps the full values for the rest of the session so the official PDF can be filled.
+    """
+    out = {k: v for k, v in state.items() if k != "journey_key"}
+    out["documents"] = deepcopy(state.get("documents", []))
+    for doc in out["documents"]:
+        doc.pop("bytes", None)
+        if doc.get("status") != "confirmed":
+            continue
+        for f in doc.get("fields", []):
+            if f.get("kind") in MASKED_KINDS and f.get("value"):
+                f["value"] = _mask(f["value"])
+                f["snippet"] = ""
+    out["forms"] = deepcopy(state.get("forms", {}))
+    for instance in out["forms"].values():
+        generated = instance.get("generated")
+        if generated and not os.path.exists(generated.get("pdf") or ""):
+            instance["generated"] = None
+    return out
+
+
+def _scrub_loaded(state: dict) -> dict:
+    """Drop stale file paths from a loaded state (temp files do not survive a restart)."""
+    for instance in (state.get("forms") or {}).values():
+        generated = instance.get("generated")
+        if generated and not os.path.exists(generated.get("pdf") or ""):
+            instance["generated"] = None
+        elif generated:
+            generated["previews"] = [p for p in generated.get("previews", []) if os.path.exists(p)]
+    for turn in state.get("history") or []:
+        content = turn.get("content")
+        if isinstance(content, dict) and content.get("path") and not os.path.exists(content["path"]):
+            turn["content"] = content.get("alt_text") or "[attached file]"
+        elif isinstance(content, list):
+            turn["content"] = [c.get("alt_text") or "[attached file]" if isinstance(c, dict) and c.get("path") and not os.path.exists(c["path"]) else c
+                               for c in content]
+    return state
 
 
 def db_path() -> Path:
@@ -57,7 +106,7 @@ def save_journey(state: dict) -> bool:
     if not valid_key(key):
         return False
     # The key is the credential: only its hash is written, and it is stripped from the stored state.
-    payload = json.dumps({k: v for k, v in state.items() if k != "journey_key"}, ensure_ascii=False, separators=(",", ":"))
+    payload = json.dumps(for_storage(state), ensure_ascii=False, separators=(",", ":"))
     if len(payload.encode("utf-8")) > MAX_STATE_BYTES:
         return False
     now = time.time()
@@ -82,7 +131,7 @@ def load_journey(key) -> Optional[dict]:
     if not isinstance(state, dict):
         return None
     state["journey_key"] = key
-    return state
+    return _scrub_loaded(state)
 
 
 def delete_journey(key) -> bool:

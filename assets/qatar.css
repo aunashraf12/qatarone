@@ -261,3 +261,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .mj-history summary { cursor: pointer; color: #754254; font-size: 11px; }
 .mj-history ol { margin: 6px 0 0; padding-left: 18px; font-size: 11px; color: #6d5b5e; line-height: 1.6; }
 .mj-history code { font-size: 10px; color: #8c7a80; }
+
+/* --- composer attachments (MultimodalTextbox) --- */
+#message-input .thumbnails, #message-input .thumbnail-item { background: #fcfaf7 !important; }
+#message-input .thumbnail-item { border: 1px solid #e1d5ce !important; border-radius: 6px !important; }
+#message-input button.upload-button, #message-input .upload-button { color: #861b3e !important; }
+#message-input .file-preview-holder, #message-input .thumbnails { padding: 6px 8px 0 !important; }
+/* --- official form statuses --- */
+.practice-form .form-banner.official { background: #4f303e; }
+.field-status { display: inline-block; font-size: 10.5px; padding: 2px 6px; border-radius: 4px; background: #f0eaed; color: #6f5e64; }
+.field-status.confirmed { background: #e9f1e9; color: #477352; } .field-status.extracted { background: #f6efe5; color: #87603c; }
+.field-status.missing { background: #fdf3ec; color: #a3382f; } .field-status.conflicting { background: #f6e6eb; color: #861b3e; }
+.practice-form .optional { color: #a09092; font-style: italic; }
+#form-previews .grid-wrap, #form-previews .thumbnail-item { border-color: #e7dfd8 !important; background: #fcfaf7 !important; }
+#form-download, #form-download button { width: 100%; }
+#ocr-note { font-size: 11px; color: #7f6f68; margin: 4px 0 8px; }

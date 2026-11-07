@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import tempfile
 import threading
 
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")   # no usage telemetry from a tool that handles personal documents
@@ -16,6 +17,7 @@ from copy import deepcopy
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import gradio as gr
 
@@ -26,6 +28,7 @@ import facts as F
 import forms
 import journey
 import llm
+import ocr
 import report
 import storage
 
@@ -85,6 +88,27 @@ N_BUTTONS = 4
 STATUS_CLASS = {"done": "done", "ready": "ready", "in_progress": "ready", "waiting_you": "you", "after": "later",
                 "blocked": "hold", "needs_info": "ask"}
 _HEALTH: dict = {}
+COMPOSER_TYPES = ["image", ".pdf", ".txt"]
+UPLOAD_TYPES = [".txt", ".md", ".json", ".csv", ".pdf", ".png", ".jpg", ".jpeg", ".webp"]
+MAX_FILES_PER_TURN = 5
+THUMB_SIDE = 320
+
+
+def _ocr_status() -> dict:
+    """Which readers exist on this server (computed once; never touches a document)."""
+    try:
+        status = {s["name"]: s for s in ocr.providers_status()}
+    except Exception:
+        status = {}
+    local = next((n for n in ("rapidocr", "tesseract") if status.get(n, {}).get("available")), None)
+    return {"docai": bool(status.get("docai", {}).get("available")), "local": local}
+
+
+OCR_STATUS = _ocr_status()
+OCR_NOTE = ('<p id="ocr-note">Photos and scans are read on this server by ' + {
+    "rapidocr": "the local RapidOCR engine (Latin text and digits; Arabic words are not reliable, so type those in)",
+    "tesseract": "the local Tesseract engine"}.get(OCR_STATUS["local"] or "", "no OCR engine (none is installed: text PDFs and text files still work)")
+    + '. Nothing is sent to the AI model.</p>')
 
 
 # --------------------------------------------------------------------------- rendering
@@ -281,6 +305,10 @@ def buttons_for(state, views):
                     {"label": "Not sure", "kind": "say", "value": "I'm not sure"}]
         return [{"label": "Yes to both", "kind": "say", "value": "Yes"}, {"label": "No to both", "kind": "say", "value": "No"},
                 {"label": "Not sure", "kind": "say", "value": "I'm not sure"}]
+    if pending.get("kind") == "form_field":
+        instance = state.get("forms", {}).get(pending.get("service_id"))
+        options = forms.options_for(instance, pending["field_id"]) if instance else []
+        return [{"label": label[:48], "kind": "say", "value": label} for _, label in options[:N_BUTTONS]]
     if pending.get("kind") == "checkpoint":
         point = execution.current(state, views)
         if point:
@@ -289,7 +317,19 @@ def buttons_for(state, views):
 
 
 def _form_choices(state):
-    return [(instance["title"].replace("Practice form: ", ""), sid) for sid, instance in (state or {}).get("forms", {}).items()]
+    return [(instance["title"].replace("Practice form: ", "Practice: "), sid) for sid, instance in (state or {}).get("forms", {}).items()]
+
+
+def _form_outputs(instance):
+    """Form-tab controls that depend on the kind of form: export (practice) or generate/preview/download (official)."""
+    official = forms.is_official(instance)
+    ready = forms.generated_ready(instance)
+    generated = (instance or {}).get("generated") or {}
+    previews = [p for p in generated.get("previews", []) if os.path.exists(p)] if ready else []
+    return [gr.update(visible=instance is not None and not official),
+            gr.update(visible=official),
+            gr.update(value=previews or None, visible=bool(previews)),
+            gr.update(value=generated["pdf"], visible=True) if ready else gr.update(visible=False)]
 
 
 def render(state, message_value="", files=None):
@@ -331,10 +371,12 @@ def render(state, message_value="", files=None):
         documents.review_rows(review) if review else [],
         gr.update(choices=choices, value=selected, visible=bool(choices)),
         gr.update(value=forms.rows(instance) if instance else [], visible=instance is not None),
-        forms.render_html(instance) if instance else '<div class="docs-empty"><p>When a step in your plan has a practice form, I\'ll prefill it here from your confirmed documents.</p></div>',
+        forms.render_html(instance) if instance else '<div class="docs-empty"><p>When a step in your plan has an official form or a practice form, I\'ll prefill it here from your confirmed documents and your answers.</p></div>',
         render_progress(state, views),
         state["journey_key"] if saved else "",
         files,
+        *_form_outputs(instance),
+        gr.update(value=bool(ui.get("consent_remote"))),
     ]
 
 
@@ -348,9 +390,15 @@ def on_load(saved_key):
 
 
 def respond(message, state):
-    if not message or not message.strip():
-        return render(state)
-    state, _ = conversation.handle_message(state, message)
+    """A chat turn. ``message`` is text, or ``{"text", "files"}`` from the composer (pasted or attached files)."""
+    files = []
+    if isinstance(message, dict):
+        files = [f["path"] if isinstance(f, dict) else str(f) for f in (message.get("files") or [])]
+        message = message.get("text") or ""
+    if files:                                  # pasted screenshots and attachments go through the document pipeline
+        state = _add_documents(state, files, via_chat=True)
+    if message and message.strip():
+        state, _ = conversation.handle_message(state, message)
     return render(state)
 
 
@@ -382,29 +430,108 @@ def start_journey(prompt, state):
 
 
 def on_upload(files, state):
-    state = deepcopy(state) if state else conversation.new_state()
     paths = files if isinstance(files, list) else [files] if files else []
     if not paths:
         return render(state)
+    return render(_add_documents(state, paths), files=None)
+
+
+def _is_temp_upload(path) -> bool:
+    """Only Gradio's temporary copies are deleted after reading; never a file the user keeps elsewhere."""
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        return False
+    roots = [Path(tempfile.gettempdir()).resolve()]
+    if os.getenv("GRADIO_TEMP_DIR"):
+        roots.append(Path(os.environ["GRADIO_TEMP_DIR"]).resolve())
+    return any(root == resolved or root in resolved.parents for root in roots)
+
+
+def _discard_upload(path) -> None:
+    if _is_temp_upload(path):
+        try:
+            Path(path).unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def _thumbnail(path):
+    """A small copy of an attached image for the chat bubble (Gradio's cache cleaner removes it within the hour)."""
+    try:
+        from PIL import Image, ImageOps
+        from gradio.utils import get_upload_folder
+        with Image.open(path) as raw:
+            image = ImageOps.exif_transpose(raw) or raw
+            image = image.convert("RGB")
+            image.thumbnail((THUMB_SIDE, THUMB_SIDE))
+            folder = Path(get_upload_folder()) / "tayseer_chat"
+            folder.mkdir(parents=True, exist_ok=True)
+            out = folder / f"{uuid4().hex}.jpg"
+            image.save(out, "JPEG", quality=80)
+        return str(out)
+    except Exception:
+        return None
+
+
+def _wanted_fields(state) -> list[str]:
+    """Field ids of the official forms being prepared: extra details worth keeping from any upload."""
+    wanted = []
+    for instance in state.get("forms", {}).values():
+        if forms.is_official(instance):
+            wanted += [f["id"] for f in forms.field_specs(instance["service_id"])]
+    return list(dict.fromkeys(wanted))
+
+
+def _add_documents(state, paths, via_chat=False):
+    """Read uploaded or pasted files (OCR for images and scans) and queue them for the user's review."""
+    state = deepcopy(state) if state else conversation.new_state()
     before = {v["id"]: v["status"] for v in journey.task_views(state)} if state["goals"] else {}
-    lead = []
-    for path in paths[:5]:
-        doc = documents.ingest(str(path))
+    lead, shown, names = [], [], []
+    wanted = _wanted_fields(state)
+    consent = bool(state.setdefault("ui", {}).get("consent_remote"))
+    for path in paths[:MAX_FILES_PER_TURN]:
+        name = Path(str(path)).name
+        names.append(name)
+        problem = documents.check_file(path)
+        if problem:
+            lead.append(f"I couldn't take “{name}”: {problem}")
+            shown.append(f"📎 {name}")
+            _discard_upload(path)
+            continue
+        doc = documents.ingest(str(path), wanted=wanted or None, consent_remote=consent)
         state["documents"].append(doc)
+        thumb = _thumbnail(path) if via_chat and Path(str(path)).suffix.lower() in documents.IMAGE_SUFFIXES else None
+        shown.append({"path": thumb, "alt_text": f"Attached image: {name}"} if thumb else f"📎 {name}")
+        _discard_upload(path)
         if doc["status"] == "unrecognised":
-            lead.append(f"I couldn't tell what kind of document “{doc['filename']}” is, so I haven't used it.")
+            lead.append(f"I couldn't tell what kind of document “{name}” is, so I haven't used it.")
         elif doc["status"] == "unreadable":
-            lead.append(f"I couldn't read “{doc['filename']}”: {doc['problem']} " + ("You can type the details into the review table instead."
-                                                                                      if doc["fields"] else ""))
+            lead.append(f"I couldn't read “{name}”: {doc['problem']} " + ("You can type the details into the review table instead."
+                                                                            if doc["fields"] else ""))
         else:
             flagged = [f for f in doc["fields"] if f["flag"]]
             found = sum(1 for f in doc["fields"] if f["value"])
-            lead.append(f"I read your {doc['type_label']} ({found} of {len(doc['fields'])} details)"
-                        + (f"; {len(flagged)} need{'s' if len(flagged) == 1 else ''} a look" if flagged else "")
+            by_ocr = doc.get("read_by") not in ("text_layer", "none")
+            lead.append(f"I read your {doc['type_label']}{' using OCR' if by_ocr else ''} ({found} of {len(doc['fields'])} details)"
+                        + ("; OCR can misread characters, so every detail needs a look" if by_ocr else
+                           f"; {len(flagged)} need{'s' if len(flagged) == 1 else ''} a look" if flagged else "")
                         + ". Please check them in the Documents tab and confirm.")
+            lead.extend(f"_{note}_" for note in doc.get("notes", [])[:1])
+    if len(paths) > MAX_FILES_PER_TURN:
+        lead.append(f"I take up to {MAX_FILES_PER_TURN} files at a time; send the rest in another message.")
+        for path in paths[MAX_FILES_PER_TURN:]:
+            _discard_upload(path)
     state["documents"] = state["documents"][-12:]
-    state, _ = conversation.after_change(state, lead, before, user_text="Uploaded " + ", ".join(Path(str(p)).name for p in paths[:5]))
-    return render(state, files=None)
+    user_turn = shown if via_chat else "Uploaded " + ", ".join(names)
+    state, _ = conversation.after_change(state, lead, before, user_text=user_turn)
+    return state
+
+
+def set_consent(value, state):
+    state = deepcopy(state) if state else conversation.new_state()
+    state.setdefault("ui", {})["consent_remote"] = bool(value)
+    return state
 
 
 def confirm_document(table, state):
@@ -443,7 +570,34 @@ def save_form(table, choice, state):
     rows = table.values.tolist() if hasattr(table, "values") else table
     forms.apply_edits(instance, rows)
     issues = forms.problems(instance)
-    lead = ["Saved your changes to the form." + ("" if issues else " It's complete now.")]
+    if forms.is_official(instance):
+        lead = ["Saved your changes to the official form." + (f" It still needs: {'; '.join(issues[:4])}." if issues else
+                                                               " Everything it needs is in: press Generate official PDF when you're ready.")]
+    else:
+        lead = ["Saved your changes to the form." + ("" if issues else " It's complete now.")]
+    state["last_prompt"] = None
+    state, _ = conversation.after_change(state, lead, before)
+    return render(state)
+
+
+def generate_form(choice, state):
+    """Fill the official PDF template with confirmed values. Preparation only: nothing is submitted or completed."""
+    state = deepcopy(state) if state else conversation.new_state()
+    instance = state.get("forms", {}).get(choice)
+    if instance is None or not forms.is_official(instance):
+        return render(state)
+    before = {v["id"]: v["status"] for v in journey.task_views(state)}
+    try:
+        generated, issues = forms.generate(instance)
+    except Exception as exc:                      # template or PDF failure: say so, never crash the UI
+        log.warning("form_generate_failed template=%s reason=%s", instance.get("template_id"), type(exc).__name__)
+        generated, issues = None, ["the PDF could not be written on this server. Try again in a moment."]
+    if generated:
+        lead = [f"Your official form is ready: {generated['fields']} fields filled from your confirmed details. "
+                "Download it on the Form tab, check every entry, then sign and date it yourself."]
+        lead += [f"_{w}_" for w in generated.get("warnings", [])[:2]]
+    else:
+        lead = ["I can't generate the official form yet: " + "; ".join(issues[:4]) + "."]
     state["last_prompt"] = None
     state, _ = conversation.after_change(state, lead, before)
     return render(state)
@@ -502,6 +656,18 @@ ENTER_TO_SEND = """() => {
   document.addEventListener("keydown", handle, true);
   document.addEventListener("keypress", handle, true);
 }"""
+# Enter with an attached or pasted file and no text also sends (the composer shows the attachment as a thumbnail).
+ATTACHMENT_ENTER = """() => {
+  document.addEventListener("keydown", (event) => {
+    const box = event.target.closest && event.target.closest("#message-input textarea");
+    if (!box || event.key !== "Enter" || event.shiftKey || event.isComposing || box.value.trim()) return;
+    if (document.querySelector("#message-input .thumbnails, #message-input .thumbnail-item, #message-input img")) {
+      event.preventDefault();
+      document.querySelector("#send-button")?.click();
+    }
+  }, true);
+}"""
+LAUNCH_JS = f"() => {{ ({ENTER_TO_SEND})(); ({ATTACHMENT_ENTER})(); }}"
 
 # --------------------------------------------------------------------------- layout
 with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60, 3600), analytics_enabled=False) as demo:
@@ -521,12 +687,14 @@ with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60,
             with gr.Row(elem_id="quick-replies"):
                 quick = [gr.Button("", visible=False, size="sm", variant="primary" if i == 0 else "secondary", elem_classes=["quick-reply"])
                          for i in range(N_BUTTONS)]
-            message = gr.Textbox(label="Your message", show_label=False, placeholder="Tell me what you need, or answer the question above…",
-                                 lines=2, max_lines=5, elem_id="message-input")
+            message = gr.MultimodalTextbox(label="Your message", show_label=False, lines=2, max_lines=5, elem_id="message-input",
+                                           placeholder="Tell me what you need, answer the question above, or paste a photo of a document…",
+                                           sources=["upload"], file_types=COMPOSER_TYPES, file_count="multiple", submit_btn=False,
+                                           max_plain_text_length=20000)
             with gr.Row(elem_id="conversation-actions"):
                 clear = gr.Button("Start a new journey", variant="secondary", size="sm", elem_id="reset-button")
                 send = gr.Button("Send  →", variant="primary", elem_id="send-button")
-            gr.HTML('<p class="privacy-note"><span aria-hidden="true">◇</span> ID numbers you type are masked before anything is stored or sent to the AI model. Never share passwords or OTPs.</p>')
+            gr.HTML('<p class="privacy-note"><span aria-hidden="true">◇</span> ID numbers you type are masked before anything is stored or sent to the AI model. Photos and documents you paste or attach are read on this server, never sent to the AI model, and deleted after reading. Never share passwords or OTPs.</p>')
         with gr.Column(scale=5, min_width=320, elem_id="plan-panel"):
             with gr.Tabs(elem_id="side-tabs"):
                 with gr.Tab("Your plan"):
@@ -534,7 +702,10 @@ with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60,
                 with gr.Tab("Documents"):
                     docs_html = gr.HTML(render_docs(None), elem_id="doc-status")
                     upload = gr.File(label="Upload documents", file_count="multiple", type="filepath", elem_id="doc-upload",
-                                     file_types=[".txt", ".md", ".json", ".csv", ".pdf", ".png", ".jpg", ".jpeg"])
+                                     file_types=UPLOAD_TYPES)
+                    consent = gr.Checkbox(label="Allow cloud OCR (sends this document to Google Document AI)", value=False,
+                                          visible=OCR_STATUS["docai"], elem_id="consent-remote")
+                    gr.HTML(OCR_NOTE)
                     with gr.Group(visible=False, elem_id="review-box") as review_box:
                         review_title = gr.Markdown("")
                         review_table = gr.Dataframe(headers=["Detail", "Value (editable)", "Confidence", "Note", "Found in"], datatype="str",
@@ -543,12 +714,16 @@ with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60,
                             discard = gr.Button("Discard this document", size="sm", variant="secondary")
                             confirm = gr.Button("Confirm these details", size="sm", variant="primary")
                 with gr.Tab("Form"):
-                    form_choice = gr.Dropdown(label="Practice form", choices=[], visible=False, interactive=True)
-                    form_table = gr.Dataframe(headers=["Field (* required)", "Value (editable)", "Filled from"], datatype="str", type="array",
+                    form_choice = gr.Dropdown(label="Form", choices=[], visible=False, interactive=True)
+                    form_table = gr.Dataframe(headers=["Field (* required)", "Value (editable)", "Status · filled from"], datatype="str", type="array",
                                               column_count=3, interactive=True, wrap=True, visible=False, elem_id="form-table")
                     with gr.Row():
                         save = gr.Button("Save my changes", size="sm", variant="primary")
-                        export = gr.Button("Export form (HTML + JSON)", size="sm", variant="secondary")
+                        generate_btn = gr.Button("Generate official PDF", size="sm", variant="primary", visible=False, elem_id="generate-button")
+                        export = gr.Button("Export form (HTML + JSON)", size="sm", variant="secondary", visible=False)
+                    form_download = gr.DownloadButton("Download completed PDF", visible=False, size="sm", elem_id="form-download")
+                    form_gallery = gr.Gallery(label="Completed form preview", visible=False, columns=1, height=520, object_fit="contain",
+                                              elem_id="form-previews", interactive=False)
                     form_html = gr.HTML("", elem_id="form-preview")
                     form_files = gr.File(label="Exported practice form", visible=False, interactive=False)
                 with gr.Tab("Progress"):
@@ -562,7 +737,8 @@ with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60,
     gr.HTML('<footer class="site-footer"><div><strong>Tayseer</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login, no transaction submission, no payments.</p><span class="footer-arabic" lang="ar" dir="rtl">تيسير · خطوتك القادمة، أوضح</span></footer>')
 
     OUTPUTS = [state, browser, chatbot, mode, plan, *quick, message, docs_html, review_box, review_title, review_table,
-               form_choice, form_table, form_html, progress_html, resume_code, upload]
+               form_choice, form_table, form_html, progress_html, resume_code, upload,
+               export, generate_btn, form_gallery, form_download, consent]
     demo.load(on_load, inputs=[browser], outputs=OUTPUTS)
     send.click(respond, inputs=[message, state], outputs=OUTPUTS)
     message.submit(respond, inputs=[message, state], outputs=OUTPUTS)
@@ -576,7 +752,9 @@ with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60,
     discard.click(discard_document, inputs=[state], outputs=OUTPUTS)
     form_choice.input(pick_form, inputs=[form_choice, state], outputs=OUTPUTS)
     save.click(save_form, inputs=[form_table, form_choice, state], outputs=OUTPUTS)
+    generate_btn.click(generate_form, inputs=[form_choice, state], outputs=OUTPUTS)
     export.click(export_form, inputs=[form_choice, state], outputs=[form_files])
+    consent.input(set_consent, inputs=[consent, state], outputs=[state])
     report_button.click(download_report, inputs=[state], outputs=[report_file])
     resume_button.click(resume, inputs=[resume_input, state], outputs=OUTPUTS)
 
@@ -584,5 +762,5 @@ if os.getenv("QATARONE_SKIP_HEALTH") != "1":
     threading.Thread(target=_startup_health, daemon=True).start()
 
 if __name__ == "__main__":
-    demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[], js=ENTER_TO_SEND, max_file_size=documents.MAX_BYTES,
+    demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[], js=LAUNCH_JS, max_file_size=documents.MAX_BYTES,
                 head="<style>.gradio-container > .main { padding: 0 !important; }</style>")

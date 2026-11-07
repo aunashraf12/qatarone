@@ -1,0 +1,1187 @@
+{
+ "source_url": "https://portal.moi.gov.qa/wps/wcm/connect/b5cfcc51-d77c-4c03-9a30-b34f14a8fab1/National_Address_%2BIndividuals.pdf?MOD=AJPERES",
+ "page": 0,
+ "page_size_pt": [
+  595.2760009765625,
+  841.8900146484375
+ ],
+ "coordinate_origin": "top-left (PyMuPDF)",
+ "form_type": "AcroForm (fillable); fill via widget field_name, not coordinates",
+ "fields": {
+  "applicant_name": {
+   "kind": "text",
+   "widget": {
+    "field_name": "1",
+    "field_type": "Text",
+    "rect": [
+     222.29,
+     145.64,
+     527.38,
+     166.89
+    ],
+    "flags": 0,
+    "maxlen": 0,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "personal_id_digits": {
+   "kind": "text_digit_boxes",
+   "widgets": [
+    {
+     "field_name": "2",
+     "field_type": "Text",
+     "rect": [
+      222.17,
+      171.57,
+      241.71,
+      190.62
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "3",
+     "field_type": "Text",
+     "rect": [
+      244.41,
+      171.45,
+      263.46,
+      190.51
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "4",
+     "field_type": "Text",
+     "rect": [
+      266.26,
+      171.45,
+      285.47,
+      190.51
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "5",
+     "field_type": "Text",
+     "rect": [
+      288.48,
+      171.42,
+      307.52,
+      190.63
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "6",
+     "field_type": "Text",
+     "rect": [
+      310.37,
+      171.38,
+      329.41,
+      190.76
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "7",
+     "field_type": "Text",
+     "rect": [
+      332.26,
+      171.34,
+      351.3,
+      190.4
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "8",
+     "field_type": "Text",
+     "rect": [
+      354.3,
+      171.45,
+      373.34,
+      190.51
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "9",
+     "field_type": "Text",
+     "rect": [
+      376.55,
+      171.45,
+      395.6,
+      190.51
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "10",
+     "field_type": "Text",
+     "rect": [
+      398.11,
+      171.42,
+      417.16,
+      190.47
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "11",
+     "field_type": "Text",
+     "rect": [
+      420.17,
+      171.38,
+      439.21,
+      190.6
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "12",
+     "field_type": "Text",
+     "rect": [
+      442.22,
+      171.34,
+      461.27,
+      190.56
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    }
+   ]
+  },
+  "res_electricity_no": {
+   "kind": "text",
+   "widget": {
+    "field_name": "13",
+    "field_type": "Text",
+    "rect": [
+     156.79,
+     238.61,
+     348.68,
+     256.24
+    ],
+    "flags": 0,
+    "maxlen": 15,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "res_email": {
+   "kind": "text",
+   "widget": {
+    "field_name": "14",
+    "field_type": "Text",
+    "rect": [
+     156.85,
+     261.64,
+     348.73,
+     278.41
+    ],
+    "flags": 0,
+    "maxlen": 0,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "res_po_box": {
+   "kind": "text",
+   "widget": {
+    "field_name": "15",
+    "field_type": "Text",
+    "rect": [
+     156.26,
+     284.19,
+     253.46,
+     300.51
+    ],
+    "flags": 0,
+    "maxlen": 8,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "res_mobile": {
+   "kind": "text",
+   "widget": {
+    "field_name": "16",
+    "field_type": "Text",
+    "rect": [
+     156.99,
+     306.73,
+     325.32,
+     323.81
+    ],
+    "flags": 0,
+    "maxlen": 15,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "res_landline": {
+   "kind": "text",
+   "widget": {
+    "field_name": "17",
+    "field_type": "Text",
+    "rect": [
+     156.41,
+     328.41,
+     312.52,
+     345.61
+    ],
+    "flags": 0,
+    "maxlen": 15,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "res_building_no": {
+   "kind": "text",
+   "widget": {
+    "field_name": "18",
+    "field_type": "Text",
+    "rect": [
+     406.47,
+     262.92,
+     510.13,
+     293.98
+    ],
+    "flags": 4194304,
+    "maxlen": 8,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "res_zone": {
+   "kind": "text",
+   "widget": {
+    "field_name": "19",
+    "field_type": "Text",
+    "rect": [
+     405.99,
+     315.63,
+     446.34,
+     337.33
+    ],
+    "flags": 4194304,
+    "maxlen": 5,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "res_street": {
+   "kind": "text",
+   "widget": {
+    "field_name": "20",
+    "field_type": "Text",
+    "rect": [
+     454.95,
+     316.27,
+     511.41,
+     336.84
+    ],
+    "flags": 4194304,
+    "maxlen": 7,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "res_unit_no": {
+   "kind": "text",
+   "widget": {
+    "field_name": "21",
+    "field_type": "Text",
+    "rect": [
+     467.96,
+     349.13,
+     521.42,
+     366.7
+    ],
+    "flags": 4194304,
+    "maxlen": 6,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "work_establishment_no_digits": {
+   "kind": "text_digit_boxes",
+   "widgets": [
+    {
+     "field_name": "22",
+     "field_type": "Text",
+     "rect": [
+      219.66,
+      418.92,
+      238.7,
+      437.97
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "23",
+     "field_type": "Text",
+     "rect": [
+      241.64,
+      418.78,
+      260.79,
+      437.83
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "24",
+     "field_type": "Text",
+     "rect": [
+      263.42,
+      418.63,
+      282.79,
+      437.91
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "25",
+     "field_type": "Text",
+     "rect": [
+      285.64,
+      418.6,
+      304.68,
+      437.87
+     ],
+     "flags": 12582912,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "26",
+     "field_type": "Text",
+     "rect": [
+      307.53,
+      418.67,
+      326.57,
+      437.83
+     ],
+     "flags": 0,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "27",
+     "field_type": "Text",
+     "rect": [
+      329.46,
+      418.67,
+      348.72,
+      437.94
+     ],
+     "flags": 0,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "28",
+     "field_type": "Text",
+     "rect": [
+      351.47,
+      418.76,
+      370.52,
+      437.81
+     ],
+     "flags": 0,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    },
+    {
+     "field_name": "29",
+     "field_type": "Text",
+     "rect": [
+      373.35,
+      418.63,
+      392.56,
+      438.01
+     ],
+     "flags": 0,
+     "maxlen": 1,
+     "on_state": null,
+     "font": "Helv",
+     "fontsize": 12.0
+    }
+   ]
+  },
+  "work_company_name": {
+   "kind": "text",
+   "widget": {
+    "field_name": "30",
+    "field_type": "Text",
+    "rect": [
+     169.31,
+     446.42,
+     498.95,
+     465.48
+    ],
+    "flags": 0,
+    "maxlen": 0,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "abroad_country": {
+   "kind": "text",
+   "widget": {
+    "field_name": "31",
+    "field_type": "Text",
+    "rect": [
+     134.45,
+     512.07,
+     310.18,
+     531.78
+    ],
+    "flags": 0,
+    "maxlen": 0,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "abroad_address_1": {
+   "kind": "text",
+   "widget": {
+    "field_name": "32",
+    "field_type": "Text",
+    "rect": [
+     134.32,
+     535.92,
+     518.29,
+     555.31
+    ],
+    "flags": 0,
+    "maxlen": 0,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "abroad_address_2": {
+   "kind": "text",
+   "widget": {
+    "field_name": "33",
+    "field_type": "Text",
+    "rect": [
+     134.29,
+     560.11,
+     517.6,
+     579.82
+    ],
+    "flags": 0,
+    "maxlen": 0,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "abroad_address_3": {
+   "kind": "text",
+   "widget": {
+    "field_name": "34",
+    "field_type": "Text",
+    "rect": [
+     134.25,
+     584.29,
+     517.89,
+     604.0
+    ],
+    "flags": 0,
+    "maxlen": 0,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "abroad_mobile": {
+   "kind": "text",
+   "widget": {
+    "field_name": "35",
+    "field_type": "Text",
+    "rect": [
+     134.63,
+     608.8,
+     314.62,
+     628.18
+    ],
+    "flags": 4194304,
+    "maxlen": 15,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "abroad_po_box": {
+   "kind": "text",
+   "widget": {
+    "field_name": "36",
+    "field_type": "Text",
+    "rect": [
+     146.83,
+     632.96,
+     251.31,
+     652.25
+    ],
+    "flags": 4194304,
+    "maxlen": 10,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "abroad_email": {
+   "kind": "text",
+   "widget": {
+    "field_name": "37",
+    "field_type": "Text",
+    "rect": [
+     153.54,
+     657.14,
+     377.14,
+     676.8
+    ],
+    "flags": 4194304,
+    "maxlen": 0,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "undertaking_name": {
+   "kind": "text",
+   "widget": {
+    "field_name": "38",
+    "field_type": "Text",
+    "rect": [
+     104.41,
+     764.87,
+     345.69,
+     788.36
+    ],
+    "flags": 0,
+    "maxlen": 0,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "date_day": {
+   "kind": "text",
+   "widget": {
+    "field_name": "39",
+    "field_type": "Text",
+    "rect": [
+     395.27,
+     796.21,
+     419.29,
+     815.12
+    ],
+    "flags": 12582912,
+    "maxlen": 2,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "date_month": {
+   "kind": "text",
+   "widget": {
+    "field_name": "40",
+    "field_type": "Text",
+    "rect": [
+     424.03,
+     795.52,
+     447.67,
+     815.56
+    ],
+    "flags": 12582912,
+    "maxlen": 2,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "date_year": {
+   "kind": "text",
+   "widget": {
+    "field_name": "41",
+    "field_type": "Text",
+    "rect": [
+     453.49,
+     795.2,
+     512.47,
+     815.23
+    ],
+    "flags": 12582912,
+    "maxlen": 4,
+    "on_state": null,
+    "font": "Helv",
+    "fontsize": 12.0
+   }
+  },
+  "request_type": {
+   "kind": "radio",
+   "group": "Group1",
+   "options": {
+    "new_address": {
+     "field_name": "Group1",
+     "field_type": "RadioButton",
+     "rect": [
+      48.41,
+      118.88,
+      60.08,
+      130.55
+     ],
+     "flags": 49152,
+     "maxlen": 0,
+     "on_state": "1",
+     "font": "Helv",
+     "fontsize": 0,
+     "export_value": "1"
+    },
+    "change_of_address": {
+     "field_name": "Group1",
+     "field_type": "RadioButton",
+     "rect": [
+      261.35,
+      118.76,
+      273.44,
+      130.58
+     ],
+     "flags": 49152,
+     "maxlen": 0,
+     "on_state": "2",
+     "font": "Helv",
+     "fontsize": 0,
+     "export_value": "2"
+    }
+   }
+  },
+  "category": {
+   "kind": "radio",
+   "group": "Group2",
+   "options": {
+    "citizen": {
+     "field_name": "Group2",
+     "field_type": "RadioButton",
+     "rect": [
+      47.29,
+      146.72,
+      58.98,
+      158.41
+     ],
+     "flags": 49152,
+     "maxlen": 0,
+     "on_state": "1",
+     "font": "Helv",
+     "fontsize": 0,
+     "export_value": "1"
+    },
+    "resident": {
+     "field_name": "Group2",
+     "field_type": "RadioButton",
+     "rect": [
+      48.01,
+      174.29,
+      59.88,
+      186.0
+     ],
+     "flags": 49152,
+     "maxlen": 0,
+     "on_state": "2",
+     "font": "Helv",
+     "fontsize": 0,
+     "export_value": "2"
+    }
+   }
+  },
+  "work_status": {
+   "kind": "radio",
+   "group": "Group3",
+   "options": {
+    "working": {
+     "field_name": "Group3",
+     "field_type": "RadioButton",
+     "rect": [
+      155.47,
+      397.48,
+      168.22,
+      409.86
+     ],
+     "flags": 49152,
+     "maxlen": 0,
+     "on_state": "21-1",
+     "font": "ZaDb",
+     "fontsize": 0.0,
+     "export_value": "21-1"
+    },
+    "not_working": {
+     "field_name": "Group3",
+     "field_type": "RadioButton",
+     "rect": [
+      240.12,
+      398.03,
+      252.88,
+      410.41
+     ],
+     "flags": 49152,
+     "maxlen": 0,
+     "on_state": "21-2",
+     "font": "ZaDb",
+     "fontsize": 0.0,
+     "export_value": "21-2"
+    },
+    "retired": {
+     "field_name": "Group3",
+     "field_type": "RadioButton",
+     "rect": [
+      343.52,
+      398.03,
+      356.28,
+      410.41
+     ],
+     "flags": 49152,
+     "maxlen": 0,
+     "on_state": "21-3",
+     "font": "ZaDb",
+     "fontsize": 0.0,
+     "export_value": "21-3"
+    },
+    "student": {
+     "field_name": "Group3",
+     "field_type": "RadioButton",
+     "rect": [
+      414.33,
+      398.03,
+      427.08,
+      410.41
+     ],
+     "flags": 49152,
+     "maxlen": 0,
+     "on_state": "21-4",
+     "font": "ZaDb",
+     "fontsize": 0.0,
+     "export_value": "21-4"
+    }
+   }
+  }
+ },
+ "non_widget_areas": {
+  "signature_line": {
+   "page": 0,
+   "bbox_estimate": [
+    418,
+    780,
+    510,
+    792
+   ],
+   "note": "drawn line right of 'Signature.' label; no widget — stamp image/text here"
+  }
+ },
+ "labels": [
+  {
+   "text": "National Address for Individuals",
+   "bbox": [
+    192.2,
+    76.0,
+    402.1,
+    98.5
+   ]
+  },
+  {
+   "text": "Residential Address",
+   "bbox": [
+    54.4,
+    210.2,
+    179.9,
+    231.7
+   ]
+  },
+  {
+   "text": "Citizen",
+   "bbox": [
+    68.2,
+    143.1,
+    105.3,
+    161.7
+   ]
+  },
+  {
+   "text": "Resident",
+   "bbox": [
+    70.4,
+    170.7,
+    118.1,
+    189.3
+   ]
+  },
+  {
+   "text": "Working",
+   "bbox": [
+    173.3,
+    394.2,
+    218.5,
+    412.8
+   ]
+  },
+  {
+   "text": "Not Working",
+   "bbox": [
+    258.9,
+    394.2,
+    326.2,
+    412.8
+   ]
+  },
+  {
+   "text": "Retired",
+   "bbox": [
+    361.5,
+    394.2,
+    400.5,
+    412.8
+   ]
+  },
+  {
+   "text": "Student",
+   "bbox": [
+    431.2,
+    394.2,
+    473.3,
+    412.8
+   ]
+  },
+  {
+   "text": "Change of Address",
+   "bbox": [
+    283.9,
+    114.9,
+    387.7,
+    133.6
+   ]
+  },
+  {
+   "text": "Registration of New Address",
+   "bbox": [
+    69.2,
+    114.9,
+    224.1,
+    133.6
+   ]
+  },
+  {
+   "text": "Address Abroad",
+   "bbox": [
+    54.4,
+    479.4,
+    156.0,
+    500.9
+   ]
+  },
+  {
+   "text": "Work Address",
+   "bbox": [
+    54.4,
+    365.3,
+    142.9,
+    386.8
+   ]
+  },
+  {
+   "text": "Name",
+   "bbox": [
+    130.5,
+    143.5,
+    161.3,
+    162.2
+   ]
+  },
+  {
+   "text": "Personal ID",
+   "bbox": [
+    130.5,
+    171.6,
+    192.8,
+    190.2
+   ]
+  },
+  {
+   "text": "Electricity No.",
+   "bbox": [
+    68.2,
+    236.7,
+    143.8,
+    255.3
+   ]
+  },
+  {
+   "text": "Email Address",
+   "bbox": [
+    68.2,
+    259.7,
+    146.9,
+    278.3
+   ]
+  },
+  {
+   "text": "P.O. Box",
+   "bbox": [
+    68.2,
+    282.2,
+    115.5,
+    300.8
+   ]
+  },
+  {
+   "text": "Mobile No.",
+   "bbox": [
+    68.2,
+    304.6,
+    125.5,
+    323.3
+   ]
+  },
+  {
+   "text": "Landline No.",
+   "bbox": [
+    68.2,
+    326.6,
+    136.2,
+    345.3
+   ]
+  },
+  {
+   "text": "Company Establishment No.",
+   "bbox": [
+    44.3,
+    419.0,
+    197.7,
+    437.6
+   ]
+  },
+  {
+   "text": "Country",
+   "bbox": [
+    68.2,
+    513.9,
+    111.6,
+    532.5
+   ]
+  },
+  {
+   "text": "Address 1",
+   "bbox": [
+    68.4,
+    537.8,
+    123.3,
+    556.5
+   ]
+  },
+  {
+   "text": "Address 2",
+   "bbox": [
+    68.4,
+    561.8,
+    123.3,
+    580.5
+   ]
+  },
+  {
+   "text": "Address 3",
+   "bbox": [
+    68.4,
+    585.8,
+    123.3,
+    604.4
+   ]
+  },
+  {
+   "text": "Mobile No.",
+   "bbox": [
+    68.4,
+    609.8,
+    125.7,
+    628.4
+   ]
+  },
+  {
+   "text": "P.O Box No.",
+   "bbox": [
+    68.4,
+    633.7,
+    133.9,
+    652.4
+   ]
+  },
+  {
+   "text": "Email Address",
+   "bbox": [
+    68.4,
+    657.7,
+    147.0,
+    676.3
+   ]
+  },
+  {
+   "text": "Name of the Company",
+   "bbox": [
+    44.3,
+    447.1,
+    163.9,
+    465.8
+   ]
+  },
+  {
+   "text": "Name :",
+   "bbox": [
+    58.9,
+    768.5,
+    96.9,
+    787.2
+   ]
+  },
+  {
+   "text": "Signature.",
+   "bbox": [
+    354.4,
+    767.2,
+    409.7,
+    785.9
+   ]
+  },
+  {
+   "text": "Date.",
+   "bbox": [
+    356.5,
+    802.3,
+    384.2,
+    820.9
+   ]
+  },
+  {
+   "text": "I, the undersigned, certify that the above data and informaiton are correct, and I bear the",
+   "bbox": [
+    60.6,
+    704.9,
+    566.5,
+    725.0
+   ]
+  },
+  {
+   "text": "legal responsibility in case it become evident that they are false in accordance with the",
+   "bbox": [
+    60.6,
+    718.9,
+    566.5,
+    739.0
+   ]
+  },
+  {
+   "text": "National Address Law No. 24/2017 or any other law.",
+   "bbox": [
+    60.6,
+    732.9,
+    361.4,
+    753.0
+   ]
+  },
+  {
+   "text": "Undertaking",
+   "bbox": [
+    55.7,
+    679.7,
+    152.4,
+    700.8
+   ]
+  },
+  {
+   "text": "Unit No.(if any)",
+   "bbox": [
+    397.0,
+    349.2,
+    462.9,
+    364.4
+   ]
+  }
+ ]
+}
