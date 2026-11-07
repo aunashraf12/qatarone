@@ -15,7 +15,7 @@ from typing import Any, Optional
 
 from .models import EVIDENCE_LABELS, STATE_LABELS, Evidence, ExecState
 
-DISCLAIMER = ("QatarOne is an independent prototype, not a government system. Simulated steps submitted nothing. "
+DISCLAIMER = ("Tayseer is an independent prototype, not a government system. Simulated steps submitted nothing. "
               "Self-reported steps are your own confirmation and were not verified by any agency.")
 
 
@@ -118,7 +118,7 @@ def _pdf(lines: list[tuple[str, int, bool]]) -> bytes:
 def to_pdf(rows: list[SummaryRow], events: list[dict], provider_label: str, generated: Optional[datetime] = None) -> bytes:
     generated = generated or datetime.now(timezone.utc)
     lines: list[tuple[str, int, bool]] = [
-        ("QatarOne journey summary", 16, True),
+        ("Tayseer journey summary", 16, True),
         (f"Generated {generated.strftime('%Y-%m-%d %H:%M UTC')} - Execution mode: {provider_label}", 9, False),
         (DISCLAIMER, 9, False), ("", 9, False)]
     for r in rows:

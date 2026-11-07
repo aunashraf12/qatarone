@@ -8,7 +8,7 @@ What it does on its own (safe, internal, reversible):
 Where it always stops and waits for the user (human checkpoints):
   * approving the prepared form,
   * running a *practice* submission (explicit approval; handled by ``MockPortalProvider``),
-  * paying (QatarOne never takes or initiates a payment),
+  * paying (Tayseer never takes or initiates a payment),
   * submitting on the official channel (Metrash / agency portal) and reporting back.
 
 There is no authorised government API, so nothing here contacts an agency. A task is only ever marked
@@ -308,7 +308,7 @@ def perform(state: dict, action: str) -> str:
         _log(state, task_id, step["id"], "user", f"You skipped the practice submission for “{title}”.")
         message = "Skipped the practice run."
     elif action == "paid":
-        _finish(step, "user_acknowledged", "You confirmed you will pay on the official channel. QatarOne did not take or start any payment.")
+        _finish(step, "user_acknowledged", "You confirmed you will pay on the official channel. Tayseer did not take or start any payment.")
         _log(state, task_id, step["id"], "user_acknowledged", f"Payment checkpoint for “{title}”: you will pay on the official channel. No payment was made here.")
         message = "Understood. No payment was made here."
     elif action == "official_done":

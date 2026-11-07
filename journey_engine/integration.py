@@ -1,4 +1,4 @@
-"""Bridges between the existing QatarOne prototype and the journey engine.
+"""Bridges between the existing Tayseer prototype and the journey engine.
 
 The existing app (``agent.process_message`` -> single intent + boolean facts)
 is unchanged. These helpers let it, or any future API, consume the engine:

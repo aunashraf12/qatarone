@@ -166,7 +166,7 @@ def test_failed_small_talk_generation_gets_short_varied_fallbacks_not_one_templa
     state, who = conversation.handle_message(state, "who are you?")
     state, joke = conversation.handle_message(state, "tell me a joke")
     assert hello != again and len({hello, again, who, joke}) == 4 and all(len(r) < 200 for r in (hello, again, who, joke))
-    assert "QatarOne" in who and ("outside what I can help with" in joke or "can't help with that" in joke)
+    assert "Tayseer" in who and ("outside what I can help with" in joke or "can't help with that" in joke)
     assert not state["goals"] and state["ai"]["reply"] == "fallback" and state["ai"]["reply_reason"] == "timeout"
     badge = offline_app.model_badge(state)
     assert "Live AI" not in badge and "AI understood your message" in badge and "timeout" not in badge.lower()
@@ -211,7 +211,7 @@ def test_offline_mode_handles_small_talk_itself_and_never_calls_a_model(offline_
     state, reply = conversation.handle_message(None, "renew my QID")
     assert state["ai"]["status"] == "offline" and state["ai"]["understanding"] == "rules" and state["ai"]["reply"] == "fallback"
     assert "Offline mode" in offline_app.model_badge(state)
-    for message, expected in (("what is your name", "QatarOne"), ("how are you?", "thanks"), ("what can you do?", "help")):
+    for message, expected in (("what is your name", "Tayseer"), ("how are you?", "thanks"), ("what can you do?", "help")):
         fresh, answer = conversation.handle_message(None, message)
         assert expected in answer and not fresh["goals"] and "Trade Name" not in answer and fresh["ai"]["route"] == "casual"
 

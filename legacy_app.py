@@ -1,4 +1,4 @@
-"""QatarOne's Gradio interface for source-backed service journeys."""
+"""Tayseer's Gradio interface for source-backed service journeys."""
 from html import escape
 import os
 from pathlib import Path
@@ -30,8 +30,8 @@ THEME = gr.themes.Base(primary_hue="rose", neutral_hue="stone", font=["Segoe UI"
 )
 HEADER = """
 <header class="site-header">
-  <a class="brand" href="#" aria-label="QatarOne home"><span class="brand-mark" aria-hidden="true">Q</span>
-    <span>Qatar<span class="brand-one">One</span><small>YOUR EVERYDAY GUIDE</small></span></a>
+  <a class="brand" href="#" aria-label="Tayseer home"><span class="brand-mark" aria-hidden="true">T</span>
+    <span>Tayseer<small>تيسير · YOUR EVERYDAY GUIDE</small></span></a>
   <div class="header-note"><span class="tiny-diamond" aria-hidden="true"></span> Made for life in Qatar</div>
   <span class="prototype-tag">INDEPENDENT PROTOTYPE</span>
 </header>
@@ -336,7 +336,7 @@ SCENARIOS = [
 
 # Analytics off: no usage telemetry from a government-services prototype, and it avoids a
 # Gradio 6.31 crash in the analytics theme comparison when the theme uses plain font names.
-with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60, 3600), analytics_enabled=False) as demo:
+with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60, 3600), analytics_enabled=False) as demo:
     gr.HTML(HEADER, elem_id="site-header")
     gr.HTML(HERO, elem_id="hero")
     gr.HTML('<div class="section-intro"><div><span class="eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</span><h2>A new chapter starts with one step.</h2></div><span>Choose a journey, or tell us your own situation below.</span></div>')
@@ -390,7 +390,7 @@ with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60
                 form_message = gr.Markdown("", elem_classes=["upload-help"])
     saved = gr.BrowserState(exec_ui.default_saved(), storage_key="qatarone-saved-journey", secret=exec_ui.browser_secret())
     with gr.Accordion("My Journey · save, track and resume", open=False, elem_id="my-journey"):
-        gr.Markdown("Save your plan on this device and work through it step by step. **Simulation** shows how execution would work and submits nothing. **Manual** sends you to the official portal and records your own confirmation. QatarOne never asks for passwords, OTPs or card details. *Start a new journey* deletes the saved journey.", elem_classes=["upload-help"])
+        gr.Markdown("Save your plan on this device and work through it step by step. **Simulation** shows how execution would work and submits nothing. **Manual** sends you to the official portal and records your own confirmation. Tayseer never asks for passwords, OTPs or card details. *Start a new journey* deletes the saved journey.", elem_classes=["upload-help"])
         with gr.Row():
             save_button = gr.Button("Save on this device", size="sm", elem_id="save-journey")
             forget_button = gr.Button("Delete saved journey", size="sm", elem_id="forget-journey")
@@ -403,13 +403,13 @@ with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60
         journey_panel = gr.HTML(exec_ui.panel_html(new_state(), None), elem_id="journey-panel")
         with gr.Row():
             checkpoint_choice = gr.Dropdown(label="Pending action", choices=[], value=None, elem_id="checkpoint-choice")
-            ack_button = gr.Button("I've done this outside QatarOne", size="sm", elem_id="ack-checkpoint")
+            ack_button = gr.Button("I've done this outside Tayseer", size="sm", elem_id="ack-checkpoint")
         exec_message = gr.Markdown("", elem_classes=["upload-help"], elem_id="exec-message")
         with gr.Row():
             pdf_button = gr.Button("Download PDF summary", size="sm", elem_id="export-pdf")
             csv_button = gr.Button("Download CSV", size="sm", elem_id="export-csv")
         export_file = gr.File(label="Summary", visible=False, interactive=False, elem_id="export-file")
-    gr.HTML('<footer class="site-footer"><div><strong>QatarOne</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login or transaction submission.</p><span class="footer-arabic" lang="ar" dir="rtl">خطوتك القادمة، أوضح</span></footer>')
+    gr.HTML('<footer class="site-footer"><div><strong>Tayseer</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login or transaction submission.</p><span class="footer-arabic" lang="ar" dir="rtl">تيسير · خطوتك القادمة، أوضح</span></footer>')
     outputs = [chatbot, state, plan, checkboxes, message, mode]
     panels = [readiness_panel, form_service]
     journey_outputs = [journey_panel, checkpoint_choice]

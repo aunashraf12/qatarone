@@ -43,7 +43,7 @@ integrated unchanged and still works alongside this.
   readiness never blocks a task, and "present" means "you supplied a matching document", not
   "authentic". Duplicate requirement names (e.g. "QID", "QID copy" and their Arabic forms) are grouped.
 * **No official forms are invented.** The KB has no verified form-field definitions, so every sheet
-  is a QatarOne *preparation sheet* built from published requirements and readiness fields, marked
+  is a Tayseer *preparation sheet* built from published requirements and readiness fields, marked
   **"MOCK, NOT AN OFFICIAL GOVERNMENT FORM"**. Download requires ticking "I have reviewed this".
 * **No remote processing without consent.** Remote vision providers are refused unless consent is
   given for that document. No provider sends data anywhere today.

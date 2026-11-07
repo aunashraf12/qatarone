@@ -1,6 +1,6 @@
 # Synthetic sample documents
 
-Every file here is invented test data for the QatarOne document pipeline. No file describes a real person,
+Every file here is invented test data for the Tayseer document pipeline. No file describes a real person,
 card, vehicle or contract. Upload them in the app to try extraction, review, form prefilling and readiness.
 
 | File | What it exercises |

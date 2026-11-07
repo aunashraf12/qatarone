@@ -1,4 +1,4 @@
-"""QatarOne journey API.
+"""Tayseer journey API.
 
 Run: ``uvicorn api_server.main:app --reload --port 8000``
 Docs: http://127.0.0.1:8000/docs  ·  contract: /openapi.json
@@ -18,7 +18,7 @@ from .routes import demo, health, journeys
 from .services import JourneyService, build_provider
 
 DESCRIPTION = """
-Stateless REST API over the QatarOne multi-intent journey engine.
+Stateless REST API over the Tayseer multi-intent journey engine.
 
 * All task states are computed by the engine; clients may only send goals, facts and
   self-reported completed tasks.
@@ -31,7 +31,7 @@ Stateless REST API over the QatarOne multi-intent journey engine.
 def create_app(settings: Optional[Settings] = None, provider: Optional[ServiceDataProvider] = None) -> FastAPI:
     settings = settings or Settings.from_env()
     provider = provider or build_provider(settings)
-    app = FastAPI(title="QatarOne API", version="1.0.0", description=DESCRIPTION)
+    app = FastAPI(title="Tayseer API", version="1.0.0", description=DESCRIPTION)
     app.state.settings = settings
     app.state.journey_service = JourneyService(provider, settings)
     app.add_middleware(
@@ -45,7 +45,7 @@ def create_app(settings: Optional[Settings] = None, provider: Optional[ServiceDa
     prefix = f"/api/{API_VERSION}"
     for module in (health, journeys, demo):
         app.include_router(module.router, prefix=prefix)
-    logger.info("QatarOne API started in %s verification mode", settings.verification_mode)
+    logger.info("Tayseer API started in %s verification mode", settings.verification_mode)
     return app
 
 

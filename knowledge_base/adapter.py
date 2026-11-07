@@ -1,4 +1,4 @@
-"""Optional bridge to the QatarOne app's existing record format (``data/services.json``).
+"""Optional bridge to the Tayseer app's existing record format (``data/services.json``).
 
 The app's ``knowledge.py`` / ``workflows.py`` use small curated records shaped like::
 

@@ -231,7 +231,7 @@ def render_journey_html(session: dict[str, Any], graph, provider) -> str:
         parts.append('<section class="j-verify-box"><h4>Not planned</h4><ul>')
         for goal in unresolved:
             parts.append(f'<li><b>“{escape(goal["clause"])}”</b>: {GOAL_STATUS[goal["status"]]}. '
-                         'Check the Hukoomi portal or the agency directly; QatarOne will not guess a requirement.</li>')
+                         'Check the Hukoomi portal or the agency directly; Tayseer will not guess a requirement.</li>')
         parts.append('</ul></section>')
     parts.append(f'<p class="plan-footnote">{escape(METHOD_NOTE)} A guide to your next steps, not submitted transactions.</p></div>')
     return "".join(parts)

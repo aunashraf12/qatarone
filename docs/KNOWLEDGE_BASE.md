@@ -1,12 +1,12 @@
-# QatarOne Knowledge Base (government-services data layer)
+# Tayseer Knowledge Base (government-services data layer)
 
-The government data and retrieval layer for **QatarOne**, an AI navigator for Qatar government services
+The government data and retrieval layer for **Tayseer**, an AI navigator for Qatar government services
 (QAI × Hugging Face hackathon). It turns the official open-data e-services directory and the official Hukoomi
 service pages into a bilingual (EN/AR), source-cited, machine-readable dataset. On top of that dataset it
 provides catalog, semantic and structured retrieval and an evidence-backed dependency graph for workflow
 generation.
 
-> **Not an official product.** QatarOne has no authorised integration with Metrash or MOI systems and does
+> **Not an official product.** Tayseer has no authorised integration with Metrash or MOI systems and does
 > not submit transactions. Application links point to official portals. "Metrash" is only shown where an
 > official page says the service is available there.
 

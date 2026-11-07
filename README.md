@@ -1,5 +1,5 @@
 ---
-title: QatarOne — Government Services Copilot
+title: Tayseer — Government Services Copilot
 emoji: 🧭
 colorFrom: blue
 colorTo: indigo
@@ -15,13 +15,15 @@ tags:
   - ai-agent
 ---
 
-# QatarOne — Qatar Government Services Copilot
+# Tayseer (تيسير) — Qatar Government Services Copilot
 
-Say what you need in your own words, one thing or several, in English or Arabic. QatarOne turns it into one
+*Formerly QatarOne. The GitHub repository, Hugging Face Space, environment variables and database file names keep their original identifiers.*
+
+Say what you need in your own words, one thing or several, in English or Arabic. Tayseer turns it into one
 ordered plan built from official service records, asks only the questions that change that plan, reads your
 documents, prefills a practice form, and walks each step to the point where you have to act.
 
-> **Not affiliated with Qatar's government.** QatarOne never logs in to Metrash or any agency system, never
+> **Not affiliated with Qatar's government.** Tayseer never logs in to Metrash or any agency system, never
 > submits a transaction and never takes a payment. Every requirement it shows is copied from the linked
 > official page. Check there before you apply.
 

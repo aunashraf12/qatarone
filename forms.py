@@ -1,6 +1,6 @@
 """Practice-form prefilling and export.
 
-Schemas live in ``data/forms/practice_forms.json`` (documented there). A practice form is QatarOne's own
+Schemas live in ``data/forms/practice_forms.json`` (documented there). A practice form is Tayseer's own
 checklist-style form, clearly labelled as NOT an official form: no verified official template exists in the
 knowledge base, so none is imitated.
 

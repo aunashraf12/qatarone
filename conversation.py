@@ -64,7 +64,7 @@ _SMALLTALK = [(k, re.compile(p)) for k, p in [
 ROUTES = ("service", "followup", "casual", "out_of_scope")
 SMALLTALK_KINDS = ("greeting", "thanks", "wellbeing", "identity", "capability", "farewell", "other")
 
-SYSTEM_PROMPT = """You are the language-understanding component of QatarOne, an assistant for Qatar government services.
+SYSTEM_PROMPT = """You are the language-understanding component of Tayseer, an assistant for Qatar government services.
 You do NOT answer the user and you NEVER state requirements, fees or advice. You convert the user's latest message into ONE JSON object.
 
 Keys (all required):
@@ -313,7 +313,7 @@ def understand(state: dict, message: str) -> tuple[dict, llm.LLMResult]:
 
 
 # --------------------------------------------------------------------------- reply writing
-WRITER_PROMPT = """You are QatarOne, an AI assistant that helps people get Qatar government services done. Write the reply the user will read.
+WRITER_PROMPT = """You are Tayseer, an AI assistant that helps people get Qatar government services done. Write the reply the user will read.
 
 You receive JSON with LANGUAGE, RECENT_TURNS, the user's MESSAGE and a DRAFT. The DRAFT was assembled from official government records and the user's own plan. It is your ONLY source of facts.
 
@@ -327,7 +327,7 @@ Rules:
 - Never ask for passwords, OTPs, card details or ID numbers.
 Output only the reply text in Markdown. No preamble, no JSON, no code fence."""
 
-CHAT_PROMPT = """You are QatarOne, a friendly AI assistant that helps people get Qatar government services done: residence permits (QID), health cards, driving licences, vehicle registration, moving home, family sponsorship, business registration and similar. You are an AI assistant, not a government official.
+CHAT_PROMPT = """You are Tayseer, a friendly AI assistant that helps people get Qatar government services done: residence permits (QID), health cards, driving licences, vehicle registration, moving home, family sponsorship, business registration and similar. You are an AI assistant, not a government official.
 
 Right now the user is making small talk, asking about you, or asking for something outside your scope. The final user message is JSON with KIND, PLAN, PENDING_QUESTION and MESSAGE.
 
@@ -476,8 +476,8 @@ CASUAL_FALLBACKS = {
                  "Hey! Tell me what you need and I'll line up the steps."],
     "thanks": ["You're welcome!", "Any time.", "Happy to help."],
     "wellbeing": ["Doing well, thanks for asking! What can I help you with?", "All good here, thanks. What do you need to get done?"],
-    "identity": ["I'm QatarOne, an AI assistant for Qatar government services. I'm not a government official, but I can walk you through the official steps.",
-                 "I'm QatarOne: an AI guide to Qatar government services, working from official records."],
+    "identity": ["I'm Tayseer, an AI assistant for Qatar government services. I'm not a government official, but I can walk you through the official steps.",
+                 "I'm Tayseer: an AI guide to Qatar government services, working from official records."],
     "capability": [f"I can help with things like {SUGGESTIONS}. Tell me what you need in your own words.",
                    "Tell me what you need to get done (for example renewing a QID) and I'll lay out the official steps, documents and fees."],
     "farewell": ["Goodbye, and good luck with it!", "Take care! Your plan will be here when you come back."],
@@ -489,7 +489,7 @@ CASUAL_FALLBACKS = {
 CASUAL_FALLBACKS_AR = {
     "greeting": ["أهلاً بك! ما المعاملة التي تريد إنجازها اليوم؟", "مرحباً! كيف أساعدك اليوم؟"],
     "thanks": ["عفواً!", "على الرحب والسعة."],
-    "identity": ["أنا QatarOne، مساعد ذكي للخدمات الحكومية في قطر، ولست جهة حكومية."],
+    "identity": ["أنا تيسير، مساعد ذكي للخدمات الحكومية في قطر، ولست جهة حكومية."],
     "out_of_scope": ["هذا خارج ما أستطيع المساعدة فيه. أنا مختص بالخدمات الحكومية في قطر مثل تجديد الإقامة أو البطاقة الصحية."],
     "other": ["أنا هنا للمساعدة في الخدمات الحكومية في قطر. ما الذي تريد إنجازه؟"],
 }

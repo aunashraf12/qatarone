@@ -56,7 +56,7 @@ References are to files as they were on `main`.
 | --- | --- | --- |
 | Practice forms | No verified official template exists in the knowledge base | "PRACTICE FORM · NOT AN OFFICIAL DOCUMENT" on screen and in exports; `"official": false` in JSON |
 | Practice submission | No authorised government API | "simulated", reference prefixed `PRACTICE-`, counted separately from completions |
-| Payment checkpoint | QatarOne must not handle payments | An acknowledgement only; the log says no payment was made |
+| Payment checkpoint | Tayseer must not handle payments | An acknowledgement only; the log says no payment was made |
 | Official completion | Cannot be observed | Recorded as "reported by you (not verified by the agency)". `externally_verified` is never set. |
 
 ## 5. Scenario matrix

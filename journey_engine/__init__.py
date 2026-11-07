@@ -1,4 +1,4 @@
-"""QatarOne multi-intent dependency graph engine.
+"""Tayseer multi-intent dependency graph engine.
 
 Quick start::
 
