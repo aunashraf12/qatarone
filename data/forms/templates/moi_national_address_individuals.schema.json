@@ -1,0 +1,278 @@
+{
+  "id": "moi.national_address_individuals",
+  "title": "National Address for Individuals (Ministry of Interior)",
+  "service_ids": [
+    "svc.request-to-add-or-update-national-address-for-individuals"
+  ],
+  "pdf": "moi_national_address_individuals.pdf",
+  "source_url": "https://portal.moi.gov.qa/wps/wcm/connect/b5cfcc51-d77c-4c03-9a30-b34f14a8fab1/National_Address_%2BIndividuals.pdf?MOD=AJPERES",
+  "output_basename": "national_address_individuals",
+  "page_count": 1,
+  "page_size_pt": [595.276, 841.89],
+  "script": "latin",
+  "leave_empty": ["signature"],
+  "non_widget_areas": {
+    "signature_line": {"page": 0, "bbox": [418, 780, 510, 792]}
+  },
+  "fields": [
+    {
+      "id": "request_type",
+      "label": "Request type",
+      "kind": "radio",
+      "required": true,
+      "widgets": ["Group1"],
+      "options": {"new": "1", "change": "2"},
+      "option_labels": {"new": "Registration of new address", "change": "Change of address"},
+      "profile_key": null,
+      "question": "Is this a new address registration or a change of an existing address?"
+    },
+    {
+      "id": "category",
+      "label": "Applicant category",
+      "kind": "radio",
+      "required": true,
+      "widgets": ["Group2"],
+      "options": {"citizen": "1", "resident": "2"},
+      "option_labels": {"citizen": "Citizen", "resident": "Resident"},
+      "profile_key": null,
+      "question": "Are you a Qatari citizen or a resident?"
+    },
+    {
+      "id": "full_name",
+      "label": "Full name",
+      "kind": "text",
+      "required": true,
+      "widgets": ["1"],
+      "maxlen": null,
+      "profile_key": "full_name",
+      "question": "What is your full name exactly as printed on your QID card?"
+    },
+    {
+      "id": "qid_number",
+      "label": "QID number",
+      "kind": "qid",
+      "required": true,
+      "widgets": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
+      "maxlen": 11,
+      "profile_key": "qid_number",
+      "question": "What is your 11-digit QID number?"
+    },
+    {
+      "id": "electricity_number",
+      "label": "Electricity number",
+      "kind": "digits",
+      "required": false,
+      "widgets": ["13"],
+      "maxlen": 15,
+      "profile_key": "electricity_number",
+      "question": "What is the electricity number of the property? It is printed at the top of your Kahramaa bill."
+    },
+    {
+      "id": "email",
+      "label": "Email",
+      "kind": "email",
+      "required": false,
+      "widgets": ["14"],
+      "maxlen": null,
+      "profile_key": "email",
+      "question": "Which email address should the Ministry use to contact you?"
+    },
+    {
+      "id": "po_box",
+      "label": "P.O. Box",
+      "kind": "digits",
+      "required": false,
+      "widgets": ["15"],
+      "maxlen": 8,
+      "profile_key": "po_box",
+      "question": "Do you have a P.O. Box number in Qatar? Leave it blank if not."
+    },
+    {
+      "id": "mobile",
+      "label": "Mobile number",
+      "kind": "phone",
+      "required": true,
+      "widgets": ["16"],
+      "maxlen": 15,
+      "profile_key": "mobile",
+      "question": "What is your Qatar mobile number (8 digits)?"
+    },
+    {
+      "id": "landline",
+      "label": "Landline",
+      "kind": "phone",
+      "required": false,
+      "widgets": ["17"],
+      "maxlen": 15,
+      "profile_key": "landline",
+      "question": "Do you have a landline number at the property? Leave it blank if not."
+    },
+    {
+      "id": "building_number",
+      "label": "Building number",
+      "kind": "digits",
+      "required": true,
+      "widgets": ["18"],
+      "maxlen": 4,
+      "profile_key": "building_number",
+      "question": "What is the building number? It is on the blue address plate at the entrance and on your Kahramaa bill."
+    },
+    {
+      "id": "zone",
+      "label": "Zone",
+      "kind": "digits",
+      "required": true,
+      "widgets": ["19"],
+      "maxlen": 3,
+      "profile_key": "zone",
+      "question": "Which zone number is the property in? It is on the blue address plate and on your Kahramaa bill."
+    },
+    {
+      "id": "street",
+      "label": "Street",
+      "kind": "digits",
+      "required": true,
+      "widgets": ["20"],
+      "maxlen": 4,
+      "profile_key": "street",
+      "question": "What is the street number? It is on the blue address plate next to the zone."
+    },
+    {
+      "id": "unit_number",
+      "label": "Unit number",
+      "kind": "text",
+      "required": false,
+      "widgets": ["21"],
+      "maxlen": 6,
+      "profile_key": "unit_number",
+      "question": "If you live in a flat or villa compound, what is the unit number? Leave it blank for a standalone house."
+    },
+    {
+      "id": "work_status",
+      "label": "Work status",
+      "kind": "radio",
+      "required": true,
+      "widgets": ["Group3"],
+      "options": {"working": "21-1", "not_working": "21-2", "retired": "21-3", "student": "21-4"},
+      "option_labels": {"working": "Working", "not_working": "Not working", "retired": "Retired", "student": "Student"},
+      "profile_key": null,
+      "question": "Are you currently working, not working, retired, or a student?"
+    },
+    {
+      "id": "establishment_number",
+      "label": "Company establishment number",
+      "kind": "digits",
+      "required": false,
+      "required_if": {"work_status": "working"},
+      "widgets": ["22", "23", "24", "25", "26", "27", "28", "29"],
+      "maxlen": 8,
+      "profile_key": "establishment_number",
+      "question": "What is your employer's establishment number (up to 8 digits)? Your HR department or your work permit shows it."
+    },
+    {
+      "id": "employer_name",
+      "label": "Name of the company",
+      "kind": "text",
+      "required": false,
+      "required_if": {"work_status": "working"},
+      "widgets": ["30"],
+      "maxlen": null,
+      "profile_key": "employer_name",
+      "question": "What is the name of the company you work for, as registered in Qatar?"
+    },
+    {
+      "id": "country_abroad",
+      "label": "Country (address abroad)",
+      "kind": "text",
+      "required": false,
+      "widgets": ["31"],
+      "maxlen": null,
+      "profile_key": null,
+      "question": "If you want to record an address abroad, which country is it in? Leave it blank to skip this section."
+    },
+    {
+      "id": "address_abroad_1",
+      "label": "Address abroad, line 1",
+      "kind": "text",
+      "required": false,
+      "widgets": ["32"],
+      "maxlen": null,
+      "profile_key": null,
+      "question": "What is the first line of your address abroad?"
+    },
+    {
+      "id": "address_abroad_2",
+      "label": "Address abroad, line 2",
+      "kind": "text",
+      "required": false,
+      "widgets": ["33"],
+      "maxlen": null,
+      "profile_key": null,
+      "question": "What is the second line of your address abroad, if any?"
+    },
+    {
+      "id": "address_abroad_3",
+      "label": "Address abroad, line 3",
+      "kind": "text",
+      "required": false,
+      "widgets": ["34"],
+      "maxlen": null,
+      "profile_key": null,
+      "question": "What is the third line of your address abroad, if any?"
+    },
+    {
+      "id": "mobile_abroad",
+      "label": "Mobile number abroad",
+      "kind": "phone",
+      "international": true,
+      "required": false,
+      "widgets": ["35"],
+      "maxlen": 15,
+      "profile_key": null,
+      "question": "What is your mobile number abroad, including the country code?"
+    },
+    {
+      "id": "po_box_abroad",
+      "label": "P.O. Box abroad",
+      "kind": "text",
+      "required": false,
+      "widgets": ["36"],
+      "maxlen": 10,
+      "profile_key": null,
+      "question": "Do you have a P.O. Box or postal code abroad?"
+    },
+    {
+      "id": "email_abroad",
+      "label": "Email abroad",
+      "kind": "email",
+      "required": false,
+      "widgets": ["37"],
+      "maxlen": null,
+      "profile_key": null,
+      "question": "Is there a different email address for your contact abroad?"
+    },
+    {
+      "id": "undertaking_name",
+      "label": "Name (undertaking)",
+      "kind": "text",
+      "required": false,
+      "default_from": "full_name",
+      "widgets": ["38"],
+      "maxlen": null,
+      "profile_key": "full_name",
+      "question": "What name should appear under the undertaking? Usually it is the same as the applicant's full name."
+    },
+    {
+      "id": "date_signed",
+      "label": "Date",
+      "kind": "date",
+      "required": false,
+      "note": "Leave blank to date it when you sign",
+      "widgets": ["39", "40", "41"],
+      "date_parts": ["day", "month", "year"],
+      "maxlen": null,
+      "profile_key": null,
+      "question": "Which date should appear next to your signature? Leave it blank to date the form when you sign it."
+    }
+  ]
+}

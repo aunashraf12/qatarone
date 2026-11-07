@@ -1,17 +1,17 @@
-"""Document pipeline: upload -> parse -> classify -> extract -> validate -> (user confirms) -> profile + facts.
+"""Document pipeline: upload -> read (``ocr``) -> classify -> extract (``extraction`` + label rules) -> review -> profile.
 
-Everything runs locally; document text is never sent to the language model. Extraction is rule-based over
-"Label: value" lines (English and Arabic labels), which is exactly what the synthetic samples in
-``data/samples`` contain. Each field carries provenance (file + line), a confidence and any validation flag.
-Nothing is filled in when the document does not say it, and nothing reaches the session profile until the
-user confirms the review table.
-
-Supported inputs: .txt .md .csv .json, and .pdf with a text layer (via ``pypdf`` when installed). Scanned
-images have no text layer and there is no OCR engine here, so they are accepted but flagged for manual entry.
+Reading is delegated to ``ocr.read_document`` (text layer, local OCR, or the cloud reader only with explicit
+consent). Typed fields come from two deterministic passes: ``extraction.extract_fields`` (canonical fields with
+page, snippet and confidence) and the label rules below (document-type specific fields such as the expiry
+date that decides validity). Each field keeps its provenance, a confidence and any validation flag. Nothing is
+filled in when the document does not say it, and nothing reaches the session profile until the user confirms
+the review table. Document text and identifiers are never logged.
 """
 from __future__ import annotations
 
 import json
+import logging
+import os
 import re
 import uuid
 from datetime import date, datetime
@@ -21,9 +21,20 @@ from typing import Any, Optional
 from facts import DOC_TYPES, fact_id
 from matching import normalize
 
-MAX_BYTES = 5_000_000
-TEXT_SUFFIXES = {".txt", ".md", ".csv", ".json", ".text"}
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".heic"}
+log = logging.getLogger("qatarone.documents")
+
+MAX_BYTES = 15 * 1024 * 1024
+TEXT_SUFFIXES = {".txt", ".md", ".csv", ".json"}
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+SUPPORTED_SUFFIXES = TEXT_SUFFIXES | IMAGE_SUFFIXES | {".pdf"}
+#: canonical extraction field -> document-type specific field (``None`` = the schema's expiry field)
+CANONICAL_TO_FIELD = {"expiry_date": None, "licence_number": "license_number", "policy_number": "insurance_policy_number"}
+MASKED_KINDS = ("qid", "phone")
+#: who-you-are fields come only from identity documents; a bill or lease in another name never overwrites them
+IDENTITY_FIELDS = {"full_name", "qid_number", "qid_expiry", "date_of_birth", "nationality"}
+IDENTITY_DOCS = {"qid_card", "passport", "driving_license", "health_card"}
+NOT_FOUND = "Not found in the document. Type it in if you know it."
+LOW_CONFIDENCE = "Read with low confidence; please check it."
 
 #: profile field -> (label, kind, label synonyms on normalized text)
 FIELDS: dict[str, tuple[str, str, str]] = {
@@ -50,6 +61,17 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "property_address": ("Property address", "text", r"(property |premises )?address|العنوان"),
     "lease_start": ("Lease start date", "date", r"(lease )?start( date)?|from|commencement|تاريخ البدايه"),
     "lease_end": ("Lease end date", "date", r"(lease )?end( date)?|to|expiry( date)?|تاريخ النهايه|تاريخ الانتهاء"),
+    "building_number": ("Building number", "digits", r"building( no\.?| number)?|bldg\.?( no\.?)?|رقم المبني|مبني"),
+    "zone": ("Zone", "digits", r"zone( no\.?| number)?|رقم المنطقه|منطقه"),
+    "street": ("Street", "digits", r"street( no\.?| number)?|st\.? no\.?|رقم الشارع|شارع"),
+    "unit_number": ("Unit number", "text", r"unit( no\.?| number)?|flat( no\.?| number)?|apartment( no\.?| number)?|villa( no\.?| number)?|رقم (الوحده|الشقه|الفيلا)"),
+    "electricity_number": ("Electricity number", "digits", r"electricity( no\.?| number| account)?|kahramaa( no\.?| number| account( no\.?)?)?|account (no\.?|number)|رقم الكهرباء|رقم الحساب"),
+    "mobile": ("Mobile number", "phone", r"mobile( no\.?| number| phone)?|mob\.?( no\.?)?|phone( no\.?| number)?|رقم (الجوال|الهاتف)|جوال"),
+    "landline": ("Landline", "phone", r"landline( no\.?| number)?|land line|هاتف ارضي"),
+    "email": ("Email", "email", r"e-?mail( address)?|البريد( الالكتروني)?"),
+    "po_box": ("P.O. Box", "digits", r"p\.? ?o\.? ?box( no\.?)?|postal box|صندوق (ال)?بريد"),
+    "employer_name": ("Employer name", "text", r"employer( name)?|company( name)?|sponsor( name)?|جهه العمل|اسم (الشركه|الكفيل)"),
+    "establishment_number": ("Establishment number", "digits", r"establishment (no\.?|number|id)|رقم المنشاه"),
 }
 #: document type -> classification cues, fields in extraction order, the expiry field that decides validity
 SCHEMAS: dict[str, dict[str, Any]] = {
@@ -67,6 +89,8 @@ SCHEMAS: dict[str, dict[str, Any]] = {
                           "expiry": "insurance_expiry"},
     "lease_contract": {"cues": r"lease (contract|agreement)|tenancy (contract|agreement)|rental (contract|agreement)|عقد (ال)?ايجار",
                        "fields": ["full_name", "landlord_name", "property_address", "lease_start", "lease_end"], "expiry": "lease_end"},
+    "utility_bill": {"cues": r"kahramaa|كهرماء|electricity (bill|number|account)|water bill|utility bill|consumption|فاتوره (ال)?(كهرباء|مياه)",
+                     "fields": ["full_name", "electricity_number", "building_number", "zone", "street", "unit_number"], "expiry": None},
 }
 _MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
 
@@ -92,41 +116,26 @@ def parse_date(text: str) -> Optional[str]:
         return None
 
 
-def read_text(path: str | Path) -> tuple[str, Optional[str]]:
-    """Return ``(text, problem)``. ``problem`` explains why nothing could be read."""
+def check_file(path: str | Path) -> Optional[str]:
+    """Why a file must not even be read (unsupported type, too large, missing); None when it may."""
     path = Path(path)
     suffix = path.suffix.lower()
+    if suffix not in SUPPORTED_SUFFIXES:
+        return f"Files of type '{suffix or 'unknown'}' are not supported. Upload a PDF, PNG, JPG, WEBP or plain-text file."
     try:
-        if path.stat().st_size > MAX_BYTES:
-            return "", "The file is larger than 5 MB."
-        if suffix in TEXT_SUFFIXES:
-            raw = path.read_bytes()
-            for encoding in ("utf-8-sig", "utf-16", "cp1256", "latin-1"):
-                try:
-                    text = raw.decode(encoding)
-                    break
-                except UnicodeDecodeError:
-                    continue
-            if suffix == ".json":
-                try:
-                    data = json.loads(text)
-                    if isinstance(data, dict):
-                        text = "\n".join(f"{k}: {v}" for k, v in data.items() if isinstance(v, (str, int, float)))
-                except ValueError:
-                    pass
-            return text, None
-        if suffix == ".pdf":
-            try:
-                from pypdf import PdfReader
-            except ImportError:
-                return "", "PDF reading needs the optional 'pypdf' package."
-            text = "\n".join((page.extract_text() or "") for page in PdfReader(str(path)).pages[:10])
-            return (text, None) if text.strip() else ("", "This PDF has no text layer (it looks like a scan).")
-        if suffix in IMAGE_SUFFIXES:
-            return "", "Images need OCR, which this prototype does not include."
-        return "", f"Files of type '{suffix or 'unknown'}' are not supported."
-    except Exception as exc:                     # unreadable/corrupt file: report, never crash the UI
-        return "", f"The file could not be read ({type(exc).__name__})."
+        size = path.stat().st_size
+    except OSError:
+        return "The file could not be found. Please upload it again."
+    if size > MAX_BYTES:
+        return "The file is larger than 15 MB. Upload a smaller file or a photo of the document."
+    return None
+
+
+def read_text(path: str | Path, consent_remote: bool = False) -> tuple[str, Optional[str]]:
+    """Return ``(text, problem)``. ``problem`` explains why nothing could be read."""
+    import ocr
+    result = ocr.read_document(path, consent_remote=consent_remote)
+    return result.text, result.problem
 
 
 def classify(text: str, filename: str = "") -> Optional[str]:
@@ -162,9 +171,30 @@ def _validate(field: str, kind: str, value: str, today: date) -> tuple[str, floa
         if len(value) < 3 or re.search(r"\d", value):
             return value, 0.5, "Please check the name."
         return re.sub(r"\s+", " ", value).title() if value.isupper() or value.islower() else value, 0.9, None
+    if kind == "digits":
+        digits = re.sub(r"\D", "", value)
+        if not digits or digits != re.sub(r"[\s-]", "", value):
+            return value, 0.5, "Digits only, please."
+        return digits, 0.9, None
+    if kind == "phone":
+        compact = re.sub(r"[\s-]", "", value)
+        m = re.fullmatch(r"(?:\+?974|00974)?([3567]\d{7})", compact)
+        if not m:
+            return value, 0.5, "A Qatar mobile number has 8 digits."
+        return m[1], 0.9, None
+    if kind == "email":
+        if not re.fullmatch(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", value):
+            return value, 0.5, "This does not look like an email address."
+        return value, 0.9, None
     if not value:
         return value, 0.0, "Empty."
     return re.sub(r"\s+", " ", value), 0.85, None
+
+
+def _field(field: str, value: str, confidence: float, flag: Optional[str], source: str, snippet: str, page: Optional[int] = None) -> dict:
+    label, kind = FIELDS[field][0], FIELDS[field][1]
+    return {"field": field, "label": label, "kind": kind, "value": value, "confidence": confidence, "flag": flag,
+            "source": source, "snippet": snippet, "page": page}
 
 
 def extract(text: str, doc_type: str, filename: str, today: Optional[date] = None) -> list[dict]:
@@ -183,44 +213,125 @@ def extract(text: str, doc_type: str, filename: str, today: Optional[date] = Non
                 continue
             if re.fullmatch(r"(?:%s)" % FIELDS[field][2], label):
                 clean, confidence, flag = _validate(field, FIELDS[field][1], value, today)
-                found[field] = {"field": field, "label": FIELDS[field][0], "value": clean, "confidence": confidence,
-                                "flag": flag, "source": f"{filename}, line {number}", "snippet": line[:120]}
+                found[field] = _field(field, clean, confidence, flag, f"{filename}, line {number}", line[:120])
                 break
     if "qid_number" in schema["fields"] and "qid_number" not in found:
         m = re.search(r"(?<!\d)(\d{11})(?!\d)", text)       # unlabeled 11-digit number: plausible, low confidence
         if m:
-            found["qid_number"] = {"field": "qid_number", "label": FIELDS["qid_number"][0], "value": m[1], "confidence": 0.5,
-                                   "flag": "Found without a label; please confirm it is the QID number.",
-                                   "source": f"{filename}, unlabeled", "snippet": ""}
+            found["qid_number"] = _field("qid_number", m[1], 0.5, "Found without a label; please confirm it is the QID number.",
+                                         f"{filename}, unlabeled", "")
     out = []
     for field in schema["fields"]:
-        out.append(found.get(field) or {"field": field, "label": FIELDS[field][0], "value": "", "confidence": 0.0,
-                                        "flag": "Not found in the document. Type it in if you know it.",
-                                        "source": f"{filename}, not found", "snippet": ""})
+        out.append(found.get(field) or _field(field, "", 0.0, NOT_FOUND, f"{filename}, not found", ""))
     return out
 
 
-def ingest(path: str | Path, today: Optional[date] = None, original_name: Optional[str] = None) -> dict:
-    """Parse one uploaded file into a document record awaiting user confirmation."""
+def _merge_extraction(doc: dict, result: Any, schema: dict, filename: str, wanted: Optional[list[str]], today: date) -> None:
+    """Add what ``extraction`` found: fill schema fields the label rules missed, and keep wanted extra fields."""
+    by_field = {f["field"]: f for f in doc["fields"]}
+    for ef in result.fields:
+        target = CANONICAL_TO_FIELD.get(ef.field, ef.field)
+        if target is None:
+            target = schema.get("expiry")
+        if not target or target not in FIELDS or not ef.value:
+            continue
+        clean, confidence, flag = _validate(target, FIELDS[target][1], ef.value, today)
+        if ef.status == "uncertain":
+            flag = flag or LOW_CONFIDENCE
+            confidence = min(confidence, round(float(ef.confidence), 2))
+        source = f"{filename}, page {ef.page}" if ef.page else f"{filename}, {ef.rule}"
+        existing = by_field.get(target)
+        if existing is not None:
+            if not existing["value"]:
+                existing.update(value=clean, confidence=confidence, flag=flag, source=source, snippet=ef.snippet, page=ef.page)
+            elif existing.get("page") is None and ef.page:
+                existing.update(page=ef.page, snippet=existing["snippet"] or ef.snippet)
+            continue
+        if wanted and target in wanted:
+            record = _field(target, clean, confidence, flag, source, ef.snippet, ef.page)
+            doc["fields"].append(record)
+            by_field[target] = record
+
+
+def _compact(text: str) -> str:
+    return re.sub(r"\s+", "", text or "").lower()
+
+
+def _apply_line_confidence(doc: dict, result: Any) -> None:
+    """OCR documents: a field is as reliable as the line it was read from, not a fixed per-kind number.
+
+    Free-text kinds (nationality, unit number, ...) take the OCR line confidence; validated kinds (digits, dates,
+    QID) keep their format score but never exceed the line's confidence."""
+    lines = [(_compact(l.text), float(l.confidence)) for l in getattr(result, "lines", []) or [] if l.text]
+    for f in doc["fields"]:
+        key = _compact(f.get("snippet") or "")
+        if not f["value"] or not key:
+            continue
+        match = next((c for t, c in lines if key in t or t in key), None)
+        if match is None:
+            continue
+        line_conf = round(match, 2)
+        f["confidence"] = line_conf if f.get("kind") in ("text", "name") else min(f["confidence"], line_conf)
+
+
+def _use_model() -> bool:
+    """Document text goes to the language model only when the operator switches it on explicitly."""
+    return os.getenv("QATARONE_DOC_MODEL", "0") == "1"
+
+
+def ingest(path: str | Path, today: Optional[date] = None, original_name: Optional[str] = None, *,
+           wanted: Optional[list[str]] = None, consent_remote: bool = False) -> dict:
+    """Read one uploaded file into a document record awaiting user confirmation.
+
+    ``wanted`` lists the field ids of the active official form: canonical fields outside the document type's own
+    schema (e.g. the zone on a Kahramaa bill) are kept only when a form needs them. ``consent_remote`` allows the
+    cloud OCR provider (``ocr.read_document``); it is off unless the user ticked the consent box.
+    """
+    import ocr
     path = Path(path)
     name = original_name or path.name
-    text, problem = read_text(path)
+    today = today or date.today()
     doc: dict[str, Any] = {"id": "doc_" + uuid.uuid4().hex[:8], "filename": name, "type": None, "type_label": "Unrecognised document",
-                           "status": "needs_review", "problem": problem, "fields": [], "uploaded_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")}
+                           "status": "needs_review", "problem": None, "fields": [], "uploaded_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                           "read_by": "none", "confidence": 0.0, "notes": []}
+    problem = check_file(path)
+    result = None
+    if problem is None:
+        result = ocr.read_document(path, consent_remote=consent_remote)
+        problem = result.problem
+        doc.update(read_by=result.provider if result.method != "text_layer" else "text_layer",
+                   confidence=round(float(result.confidence or 0.0), 2), notes=list(result.notes or []))
     if problem:
-        doc["status"] = "unreadable"
+        doc.update(status="unreadable", problem=problem)
         guess = classify("", name)
         if guess:                                   # let the user type the fields in for a known type
             doc.update(type=guess, type_label=DOC_TYPES[guess]["label"],
-                       fields=[{"field": f, "label": FIELDS[f][0], "value": "", "confidence": 0.0,
-                                "flag": "Could not be read automatically. Type it in.", "source": f"{name}, manual", "snippet": ""}
+                       fields=[_field(f, "", 0.0, "Could not be read automatically. Type it in.", f"{name}, manual", "")
                                for f in SCHEMAS[guess]["fields"]])
         return doc
+    text = result.text
     doc_type = classify(text, name)
+    import extraction
+    try:
+        extracted = extraction.extract_fields(result, doc_type_hint=doc_type, wanted=None, use_model=_use_model(), today=today)
+    except Exception as exc:                        # extraction must never take the upload down with it
+        log.warning("extraction_failed reason=%s", type(exc).__name__)
+        extracted = None
+    if not doc_type and extracted is not None and extracted.doc_type not in (None, "unknown") and extracted.type_confidence >= 0.6:
+        doc_type = extracted.doc_type
     if not doc_type:
         doc.update(status="unrecognised", problem="I could not tell what kind of document this is.")
         return doc
     doc.update(type=doc_type, type_label=DOC_TYPES[doc_type]["label"], fields=extract(text, doc_type, name, today))
+    if extracted is not None:
+        _merge_extraction(doc, extracted, SCHEMAS[doc_type], name, wanted, today)
+        doc["notes"] = list(dict.fromkeys(doc["notes"] + [n for n in extracted.notes if "need a check" not in n]))
+    if result.method != "text_layer":
+        _apply_line_confidence(doc, result)
+        for f in doc["fields"]:
+            if f["value"] and not f["flag"] and f["confidence"] < 0.9:
+                f["flag"] = LOW_CONFIDENCE
+    log.info("document_ingested type=%s status=%s read_by=%s fields=%s", doc_type, doc["status"], doc["read_by"], len(doc["fields"]))
     return doc
 
 
@@ -253,14 +364,25 @@ def confirm(state: dict, doc: dict, today: Optional[date] = None) -> list[str]:
     today = today or date.today()
     notes: list[str] = []
     profile = state.setdefault("profile", {})
+    identity_doc = doc.get("type") in IDENTITY_DOCS
     for f in doc.get("fields", []):
         if not f["value"] or (f["flag"] and "Could not read" in f["flag"]):
             continue
-        profile[f["field"]] = {"value": f["value"], "source": f"{doc['type_label']} ({doc['filename']})", "doc_id": doc["id"],
-                               "confirmed": True}
+        source = f"{doc['type_label']} ({doc['filename']})"
+        current = profile.get(f["field"])
+        if f["field"] in IDENTITY_FIELDS and not identity_doc and current and current.get("confirmed") and current.get("value"):
+            # e.g. a Kahramaa bill in another name: keep the identity document's value, remember the other one as a
+            # conflict for the form to raise once (unless it simply agrees)
+            if current["value"] != f["value"]:
+                current["alt"] = {"value": f["value"], "source": source}
+            continue
+        profile[f["field"]] = {"value": f["value"], "source": source, "doc_id": doc["id"],
+                               "confirmed": True, "flag": f["flag"] or None}
     doc["status"] = "confirmed"
     schema = SCHEMAS.get(doc.get("type") or "", {})
     state_name = DOC_TYPES.get(doc.get("type") or "", {}).get("state")
+    if not schema.get("expiry"):
+        return notes
     expiry = next((f["value"] for f in doc.get("fields", []) if f["field"] == schema.get("expiry")), "")
     if state_name and expiry and parse_date(expiry):
         valid = parse_date(expiry) >= today.isoformat()
@@ -286,6 +408,16 @@ def confirmed_types(state: dict) -> set[str]:
 
 def mask(field: str, value: str) -> str:
     """Hide most of an identifier for chat/report display."""
-    if field in ("qid_number", "passport_number", "health_card_number", "license_number", "insurance_policy_number") and len(str(value)) > 4:
+    if field in ("qid_number", "passport_number", "health_card_number", "license_number", "insurance_policy_number", "mobile", "landline") and len(str(value)) > 4:
         return "•" * (len(str(value)) - 4) + str(value)[-4:]
     return str(value)
+
+
+def mask_stored(value: str) -> str:
+    """``XXXXXXX1234``: the form kept in SQLite for QID and phone values of confirmed documents."""
+    value = "" if value is None else str(value)
+    return "X" * (len(value) - 4) + value[-4:] if len(value) > 4 else value
+
+
+def field_kind(field: str) -> str:
+    return FIELDS.get(field, ("", "text", ""))[1]

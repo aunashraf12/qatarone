@@ -3,3 +3,10 @@ huggingface_hub>=1.0,<2
 pytest>=8,<10
 pypdf>=6.21.4,<7
 pydantic>=2.0,<3
+# OCR (ocr.py): local document reading
+pymupdf==2.1
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.31.1
+# Optional cloud OCR (DocumentAIProvider). Uncomment, then set DOCAI_PROJECT, DOCAI_LOCATION, DOCAI_PROCESSOR
+# and GOOGLE_APPLICATION_CREDENTIALS (file) or GOOGLE_APPLICATION_CREDENTIALS_JSON (inline). Used only with user consent.
+# google-cloud-documentai>=2.30,<4

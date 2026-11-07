@@ -3,7 +3,7 @@
 What it does on its own (safe, internal, reversible):
   * checks the journey engine's prerequisites for the task,
   * matches the published document list against the user's confirmed uploads,
-  * prefills the practice form from confirmed data.
+  * prefills the form (the official PDF template when one exists, otherwise the practice form) from confirmed data.
 
 Where it always stops and waits for the user (human checkpoints):
   * approving the prepared form,
@@ -30,6 +30,8 @@ STEP_LABELS = {
     "documents": "Gather the listed documents",
     "prefill": "Prefill the practice form",
     "review": "You review and approve the form",
+    "prefill_official": "Prefill the official form",
+    "review_official": "Official form: check and download",
     "practice_submit": "Practice submission (simulated)",
     "payment": "Payment checkpoint",
     "official": "Submit on the official channel",
@@ -68,12 +70,19 @@ def _plan_steps(view: dict) -> list[dict]:
     ids = ["prerequisites"]
     if detail["documents"]:
         ids.append("documents")
-    if forms.form_for(view["id"]):
+    official = forms.template_for(view["id"]) is not None
+    if official:
+        ids += ["prefill", "review"]    # the official PDF is prepared locally; there is no practice portal for it
+    elif forms.form_for(view["id"]):
         ids += ["prefill", "review", "practice_submit"]
-        if detail["fee_is_paid"]:
-            ids.append("payment")       # an explicit "I will pay this myself" gate; never an actual payment
+    if (official or forms.form_for(view["id"])) and detail["fee_is_paid"]:
+        ids.append("payment")           # an explicit "I will pay this myself" gate; never an actual payment
     ids.append("official")
-    return [{"id": i, "label": STEP_LABELS[i], "status": "pending", "evidence": "", "mode": None, "at": None} for i in ids]
+    return [{"id": i, "label": STEP_LABELS[i + "_official"] if official and i in ("prefill", "review") else STEP_LABELS[i],
+             "status": "pending", "evidence": "", "mode": None, "at": None} for i in ids]
+
+
+FORM_READY = "Official form ready — download on the Form tab."
 
 
 def _record(state: dict, view: dict) -> dict:
@@ -121,8 +130,9 @@ def _run_auto(state: dict, view: dict, step: dict) -> bool:
     if step["id"] == "prefill":
         instance = forms.prefill(state, task_id)
         from_docs, total, fields = forms.filled_counts(instance)
+        kind = "official" if forms.is_official(instance) else "practice"
         _finish(step, "auto", f"Filled {from_docs} of {fields} fields from your confirmed documents.")
-        _log(state, task_id, step["id"], "auto", f"Prefilled the practice form for “{view['title']}” ({from_docs} of {fields} fields from documents).")
+        _log(state, task_id, step["id"], "auto", f"Prefilled the {kind} form for “{view['title']}” ({from_docs} of {fields} fields from documents).")
         return True
     step["status"] = "waiting"
     return False
@@ -152,12 +162,14 @@ def advance(state: dict) -> list[dict]:
             if step["id"] == "documents" and step["status"] == "waiting":
                 step["status"] = "pending"            # re-check after a new upload
             if step["id"] == "prefill" or (step["id"] == "review" and step["status"] != "done"):
-                if forms.form_for(view["id"]):
+                if forms.has_form(view["id"]):
                     instance = forms.prefill(state, view["id"])  # keep the form in sync with newly confirmed documents
                     filled = next((s for s in record["steps"] if s["id"] == "prefill" and s["status"] == "done"), None)
                     if filled:
                         from_docs, _, fields = forms.filled_counts(instance)
                         filled["evidence"] = f"Filled {from_docs} of {fields} fields from your confirmed documents."
+                    if step["id"] == "review" and forms.is_official(instance):
+                        step["evidence"] = FORM_READY if forms.generated_ready(instance) else ""
             if step["status"] == "waiting":
                 record["status"] = "waiting_you"
                 continue
@@ -176,9 +188,8 @@ def advance(state: dict) -> list[dict]:
 
 
 def _feeding_documents(service_id: str) -> list[str]:
-    """Upload types that can fill the practice form's required fields."""
-    schema = forms.form_for(service_id)
-    wanted = {f["profile"] for f in schema["fields"] if f.get("profile") and f["required"]} if schema else set()
+    """Upload types that can fill the form's required fields."""
+    wanted = {f["profile"] for f in forms.field_specs(service_id) if f.get("profile") and f["required"]}
     scored = sorted(((len(wanted & set(spec["fields"])), doc_type) for doc_type, spec in documents.SCHEMAS.items()), reverse=True)
     picked, covered = [], set()
     for count, doc_type in scored:
@@ -225,6 +236,21 @@ def current(state: dict, views: Optional[list[dict]] = None) -> Optional[dict]:
                              "أو أخبرني أنها جاهزة لديك.", [("docs_ready", "I have these ready")])
             return point(f"For “{title}” the official page lists: {listed}. Do you have these ready?",
                          f"تذكر الصفحة الرسمية لخدمة «{title}»: {listed}. هل هي جاهزة لديك؟", [("docs_ready", "I have these ready")])
+        if step["id"] == "review" and forms.is_official(state.get("forms", {}).get(view["id"]) or forms.prefill(state, view["id"])):
+            instance = state["forms"][view["id"]]
+            issues = forms.problems(instance)
+            if forms.generated_ready(instance):
+                return point(f"Download the completed PDF for “{title}” on the Form tab. Check every detail on it, sign and date it "
+                             "yourself, then tell me when you've looked it over.",
+                             f"النموذج الرسمي لخدمة «{title}» جاهز للتنزيل من تبويب النموذج. راجع كل التفاصيل ووقّعه بنفسك.",
+                             [("approve_form", "I've checked the form")])
+            if issues:
+                return point(f"The official form for “{title}” still needs: {'; '.join(issues[:4])}. Add that on the Form tab, then press "
+                             "Generate official PDF.",
+                             f"النموذج الرسمي لخدمة «{title}» ما زال ينقصه: {'; '.join(issues[:4])}. أضفه في تبويب النموذج ثم أنشئ الملف.", [])
+            return point(f"Everything the official form for “{title}” needs is in. Open the Form tab, check the values and press "
+                         "Generate official PDF to get the completed form.",
+                         f"اكتملت بيانات النموذج الرسمي لخدمة «{title}». افتح تبويب النموذج وأنشئ ملف PDF.", [("approve_form", "I've checked the form")])
         if step["id"] == "review":
             instance = state.get("forms", {}).get(view["id"]) or forms.prefill(state, view["id"])
             issues = forms.problems(instance)
@@ -253,7 +279,7 @@ def current(state: dict, views: Optional[list[dict]] = None) -> Optional[dict]:
                          f"نقطة الدفع لخدمة «{title}». لا أستلم ولا أبدأ أي مدفوعات: تدفع بنفسك عبر القناة الرسمية عند التقديم. هل نتابع؟",
                          [("paid", "Understood, I'll pay there")])
         if step["id"] == "official":
-            specific = detail["fees"] and not detail["fees"].startswith("A fee applies") and not forms.form_for(view["id"])
+            specific = detail["fees"] and not detail["fees"].startswith("A fee applies") and not forms.has_form(view["id"])
             fee = f" Fee on the official page: {detail['fees'].rstrip('.')}." if specific else ""
             link = f" ([open it]({detail['apply_url']}))" if detail.get("apply_url") else ""
             return point(f"Over to you for “{title}”: submit it on {channel}{link}.{fee} Tell me when it's done and I'll unlock what depends on it.",
@@ -287,9 +313,10 @@ def perform(state: dict, action: str) -> str:
         if issues:
             return "The form isn't complete yet: " + "; ".join(issues[:4]) + ". Fill these in on the Form tab first."
         instance["status"] = "approved"
-        _finish(step, "user_approved", "You reviewed and approved the prepared form.")
-        _log(state, task_id, step["id"], "user_approved", f"You approved the practice form for “{title}”.")
-        message = "Form approved."
+        kind = "official" if forms.is_official(instance) else "practice"
+        _finish(step, "user_approved", "You reviewed and approved the prepared form." + (f" {FORM_READY}" if forms.generated_ready(instance) else ""))
+        _log(state, task_id, step["id"], "user_approved", f"You approved the {kind} form for “{title}”.")
+        message = "Form approved." if kind == "practice" else "Noted, you've checked the official form. Download it from the Form tab whenever you need it."
     elif action == "practice_submit":
         instance = state["forms"][task_id]
         try:

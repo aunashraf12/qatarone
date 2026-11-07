@@ -25,6 +25,7 @@ from typing import Any, Optional
 
 import workflow_execution as execution
 import facts as F
+import forms
 import journey
 import llm
 import matching
@@ -85,6 +86,8 @@ Keys (all required):
 "choice": 1-based index when the user picks one of PENDING_OPTIONS, else null.
 "question": "fees" | "documents" | "steps" | "time" | "next" | "status" | null (what the user asks about their plan).
 "command": "reset" | "approve" | "done" | "paid" | "skip" | null.
+"form_answer": when PENDING_FORM_FIELD is not empty and the user gives the detail it asks for (a name, number, email,
+  date or one of its options), that detail as a string in the user's own words; else null.
 "smalltalk": "greeting" | "thanks" | "wellbeing" | "identity" | "capability" | "farewell" | "other" | null.
 "route": how this message should be handled, exactly one of:
   "service"      the user asks for, changes or asks about a government service or their plan;
@@ -122,7 +125,27 @@ def redact_sensitive(text: str) -> str:
 # --------------------------------------------------------------------------- understanding
 def _empty(language: str = "en") -> dict:
     return {"language": language, "goals": [], "removals": [], "facts": {}, "unsure": False, "choice": None,
-            "question": None, "command": None, "smalltalk": None, "guess": False, "source": "rules", "route": "service"}
+            "question": None, "command": None, "smalltalk": None, "guess": False, "source": "rules", "route": "service",
+            "form_answer": None}
+
+
+def _pending_form(state: dict) -> tuple[Optional[dict], Optional[str]]:
+    """``(form instance, field id)`` when the assistant is waiting for one official-form detail, else ``(None, None)``."""
+    pending = state.get("pending") or {}
+    if pending.get("kind") != "form_field":
+        return None, None
+    instance = state.get("forms", {}).get(pending.get("service_id"))
+    return (instance, pending.get("field_id")) if instance else (None, None)
+
+
+def _option_answer(instance: dict, field_id: str, message: str) -> bool:
+    text = matching.normalize(message).strip()
+    return any(text in (matching.normalize(value), matching.normalize(label)) or matching.normalize(label).startswith(text)
+               for value, label in forms.options_for(instance, field_id) if text)
+
+
+MAX_FORM_ATTEMPTS = 3          # invalid answers for one official-form field before it is left for the Form tab
+_SKIP = re.compile(r"^(skip( it| this| that)?|leave it( blank| empty)?|later|not now|i('| a)?m not sure|i don'?t know|تخطي|لا اعرف|لاحقا)\b")
 
 
 def _pending_options(state: dict) -> list[dict]:
@@ -181,8 +204,16 @@ def understand_offline(state: dict, message: str) -> dict:
         answer = F.yes_no(message)
         if answer is not None and not u["goals"]:
             u["command"] = "yes" if answer else "no"
+    instance, field_id = _pending_form(state)
+    if instance is not None:
+        if _SKIP.match(text):
+            u["unsure"], u["goals"], u["facts"] = True, [], {}
+        elif _option_answer(instance, field_id, message) or not (u["command"] or u["question"] or u["smalltalk"]
+                                                                  or any("catalog_id" in g or "options" in g for g in u["goals"])):
+            u["form_answer"] = message.strip()           # the whole message is the detail that was asked for
+            u["goals"], u["removals"], u["facts"] = [], [], {}
     nothing = not (u["goals"] or u["removals"] or u["facts"] or u["question"] or u["command"] or u["smalltalk"]
-                   or u["choice"] or u["unsure"])
+                   or u["choice"] or u["unsure"] or u["form_answer"])
     if nothing and matching.content_tokens(message):
         u["goals"] = [{"query": message.strip()}]          # last resort: treat the whole message as a search
         u["guess"] = True
@@ -194,7 +225,7 @@ def _route_of(u: dict, model_route: Optional[str], pending: bool = False) -> str
     """Final routing decision. Concrete, extracted content always outranks a label."""
     if u["goals"] or u["removals"] or u["question"] or u["command"]:
         return "service"
-    if u["facts"] or u["unsure"] or u["choice"] is not None:
+    if u["facts"] or u["unsure"] or u["choice"] is not None or u.get("form_answer"):
         return "followup"
     if model_route in ROUTES:
         return model_route
@@ -208,6 +239,7 @@ def _validator(state: dict):
     known_facts = set(F.known_facts())
     current = {g.get("catalog_id") for g in state["goals"]}
     option_count = len(_pending_options(state))
+    form_open = (state.get("pending") or {}).get("kind") == "form_field"
 
     def validate(data: Any) -> dict:
         if not isinstance(data, dict):
@@ -254,6 +286,8 @@ def _validator(state: dict):
         u["question"] = data.get("question") if data.get("question") in ("fees", "documents", "steps", "time", "next", "status") else None
         u["command"] = data.get("command") if data.get("command") in ("reset", "approve", "done", "paid", "skip") else None
         u["smalltalk"] = data.get("smalltalk") if data.get("smalltalk") in SMALLTALK_KINDS else None
+        answer = data.get("form_answer")
+        u["form_answer"] = answer.strip()[:200] if form_open and isinstance(answer, str) and answer.strip() else None
         u["route"] = data.get("route") if data.get("route") in ROUTES else None
         return u
     return validate
@@ -274,6 +308,7 @@ def understand(state: dict, message: str) -> tuple[dict, llm.LLMResult]:
         "RECENT_TURNS": "\n".join(f"{t['role']}: {t['content'][:240]}" for t in _recent(state, 6)),
         "PENDING_QUESTION": pending.get("fact_ids", []) if pending.get("kind") == "facts" else [],
         "PENDING_QUESTION_TEXT": _pending_text(state, views),
+        "PENDING_FORM_FIELD": _pending_form_payload(state),
         "PENDING_OPTIONS": [o["label"] for o in _pending_options(state)],
         "MESSAGE": redact_sensitive(message)[:1500],
     }
@@ -283,12 +318,14 @@ def understand(state: dict, message: str) -> tuple[dict, llm.LLMResult]:
     u = result.data
     u["source"] = "model"
     model_route = u.get("route")
+    if u["form_answer"] and (offline["form_answer"] or "REDACTED" in u["form_answer"]):
+        u["form_answer"] = offline["form_answer"] or message.strip()   # the model only saw the redacted text: keep the user's exact words
     model_empty = not (u["goals"] or u["removals"] or u["facts"] or u["question"] or u["command"] or u["unsure"]
-                       or u["choice"] is not None)
+                       or u["choice"] is not None or u["form_answer"])
     if model_empty:
         # The model extracted nothing actionable. Explicit, rule-readable signals are still honoured (and the
         # turn is labelled as understood by the rules); the rules' last-resort whole-message search is not.
-        if not offline["guess"] and any(offline[k] for k in ("goals", "removals", "facts", "question", "command", "unsure", "choice")):
+        if not offline["guess"] and any(offline[k] for k in ("goals", "removals", "facts", "question", "command", "unsure", "choice", "form_answer")):
             offline["language"] = u["language"]
             return offline, result
         u["smalltalk"] = u["smalltalk"] or offline["smalltalk"]
@@ -303,6 +340,8 @@ def understand(state: dict, message: str) -> tuple[dict, llm.LLMResult]:
             u["facts"][fact], helped = value, True
     if not u["command"] and offline["command"]:
         u["command"], helped = offline["command"], True
+    if u["form_answer"] is None and offline["form_answer"] and not (u["goals"] or u["command"] or u["question"]):
+        u["form_answer"], helped = offline["form_answer"], True
     if helped:
         u["source"] = "model+rules"
     if model_route in ("casual", "out_of_scope") and not (u["facts"] or u["command"] or u["choice"] is not None or u["removals"]
@@ -424,8 +463,20 @@ def _clean(text: str) -> str:
     return re.sub(r"^```(?:markdown|md)?\s*\n(?s:(.*?))\n```$", r"\1", text).strip()
 
 
+def turn_text(content: Any) -> str:
+    """Plain text of a chat turn: attachments (``{"path": ...}``) become a short marker."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, dict):
+        return content.get("alt_text") or "[attached file]"
+    if isinstance(content, (list, tuple)):
+        return " ".join(turn_text(c) for c in content)
+    return str(content or "")
+
+
 def _recent(state: dict, limit: int = 6) -> list[dict]:
-    return [{"role": t["role"], "content": t["content"][:400]} for t in state.get("history", [])[-limit:]]
+    # Only the model reads this: identifiers in assistant turns, attachment names and upload notes are masked too.
+    return [{"role": t["role"], "content": redact_sensitive(turn_text(t["content"]))[:400]} for t in state.get("history", [])[-limit:]]
 
 
 def write_reply(state: dict, message: str, draft: str, names: Optional[list[str]] = None) -> tuple[str, str]:
@@ -518,7 +569,19 @@ def _pending_text(state: dict, views: list[dict]) -> str:
         return _choice_text(goal, state["lang"]) if goal else ""
     if pending.get("kind") == "facts":
         return _question_text(state, pending["fact_ids"], views)
+    instance, field_id = _pending_form(state)
+    if instance is not None:
+        return forms.question_for(instance, field_id)
     return ""
+
+
+def _pending_form_payload(state: dict) -> dict:
+    instance, field_id = _pending_form(state)
+    if instance is None:
+        return {}
+    spec = next((f for f in forms.field_specs(instance["service_id"]) if f["id"] == field_id), {})
+    return {"field": spec.get("label", field_id), "kind": spec.get("kind"), "options": [l for _, l in spec.get("options", [])],
+            "question": spec.get("question", "")}
 
 
 def casual_fallback(state: dict, kind: str) -> str:
@@ -729,6 +792,29 @@ def update_context(state: dict, u: dict) -> dict:
     pending = state.get("pending") or {}
     if u["unsure"] and pending.get("kind") == "facts":
         notes["unsure"] = True
+    instance, field_id = _pending_form(state)
+    if instance is not None:
+        spec = next((f for f in forms.field_specs(instance["service_id"]) if f["id"] == field_id), {"label": field_id, "kind": "text"})
+        if u.get("form_answer"):
+            problem = forms.answer_field(instance, field_id, u["form_answer"])
+            if problem:
+                entry = instance["values"].setdefault(field_id, {"value": "", "source": "", "status": "missing"})
+                entry["attempts"] = entry.get("attempts", 0) + 1
+                if entry["attempts"] >= MAX_FORM_ATTEMPTS:     # never ask the same detail forever: leave it for the Form tab
+                    forms.skip_field(instance, field_id)
+                    notes["form_gave_up"] = (spec["label"], problem)
+                else:
+                    notes["form_problem"] = (spec["label"], problem)
+            else:
+                value = instance["values"][field_id]["value"]
+                shown = next((l for v, l in spec.get("options", []) if v == value), value)
+                if spec["kind"] in ("qid", "phone"):
+                    import documents
+                    shown = documents.mask_stored(value)
+                notes["form_answered"] = (spec["label"], shown)
+        elif u["unsure"]:
+            forms.skip_field(instance, field_id)
+            notes["form_skipped"] = spec["label"]
     notes["effects"] = journey.apply_fact_effects(state) if state["goals"] else []
     if u["command"] and u["command"] != "reset":
         notes["action"] = _apply_command(state, u["command"])
@@ -917,6 +1003,11 @@ def _overview(view: dict, lang: str, brief: bool = False) -> str:
     return " ".join(bits) + _link(d)
 
 
+def _lc(text: str) -> str:
+    """Lower-case a label's first letter unless it starts with an acronym ("QID number" stays)."""
+    return text[0].lower() + text[1:] if len(text) > 1 and text[1].islower() else text
+
+
 def _title(view: dict, lang: str) -> str:
     return (view["detail"].get("title_ar") or view["title"]) if lang == "ar" else view["title"]
 
@@ -972,6 +1063,18 @@ def compose_reply(state: dict, u: dict, notes: dict, views: list[dict], message:
         parts.append("Thanks for the correction, I've updated your plan.")
     if notes["unsure"]:
         parts.append("No problem, we can come back to that. I'll keep that step marked as needing the detail.")
+    if notes.get("form_answered"):
+        label, shown = notes["form_answered"]
+        parts.append(f"شكراً، سجّلت {label}: {shown}." if lang == "ar" else f"Noted, {_lc(label)}: {shown}.")
+    if notes.get("form_problem"):
+        label, problem = notes["form_problem"]
+        parts.append(f"That doesn't look right for the {_lc(label)}: {_lc(problem)}. Could you give it again?")
+    if notes.get("form_skipped"):
+        parts.append(f"No problem, I'll leave the {_lc(notes['form_skipped'])} blank for now. You can add it on the Form tab later.")
+    if notes.get("form_gave_up"):
+        label, problem = notes["form_gave_up"]
+        parts.append(f"I still can't use that as the {_lc(label)} ({_lc(problem)}), so I'll leave it blank for now. "
+                     "You can type it on the Form tab before generating the PDF.")
     parts.extend(notes["effects"])
     if notes["action"]:
         parts.append(notes["action"])
@@ -990,6 +1093,10 @@ def compose_reply(state: dict, u: dict, notes: dict, views: list[dict], message:
         parts.append(_choice_text(goal, lang))
     elif pending and pending["kind"] == "facts":
         parts.append(_question_text(state, pending["fact_ids"], views))
+    elif pending and pending["kind"] == "form_field":
+        instance = state["forms"].get(pending["service_id"])
+        if instance and not notes.get("form_problem"):
+            parts.append(forms.question_for(instance, pending["field_id"]))
     elif pending and pending["kind"] == "checkpoint":
         point = execution.current(state, views)
         refused = bool(notes["action"]) and notes["action"].startswith(("The form isn't complete", "That doesn't apply"))
@@ -1020,8 +1127,26 @@ def plan_pending(state: dict, views: list[dict]) -> Optional[dict]:
     if fact_ids:
         state["asked"] = list(dict.fromkeys(state["asked"] + fact_ids))
         return {"kind": "facts", "fact_ids": fact_ids}
+    form_field = _form_question(state, views)
+    if form_field:
+        return form_field
     if execution.current(state, views):
         return {"kind": "checkpoint"}
+    return None
+
+
+def _form_question(state: dict, views: list[dict]) -> Optional[dict]:
+    """The first required official-form field still missing (or conflicting) for a task whose form is being prepared."""
+    for view in views:
+        if view["engine_status"] != "ready" or view["status"] in ("after", "done", "blocked"):
+            continue
+        instance = state.get("forms", {}).get(view["id"])
+        steps = {s["id"]: s["status"] for s in (state.get("execution", {}).get(view["id"]) or {}).get("steps", [])}
+        if not forms.is_official(instance) or steps.get("prefill") != "done" or steps.get("review") == "done":
+            continue
+        field_id = forms.next_question(instance)
+        if field_id:
+            return {"kind": "form_field", "service_id": view["id"], "form_id": instance["template_id"], "field_id": field_id}
     return None
 
 
@@ -1090,11 +1215,16 @@ def _mark_no_model(state: dict) -> None:
 def _blank_notes() -> dict:
     return {"added": [], "already": [], "switched": [], "removed": [], "unsupported": [], "listing_only": [], "corrected": [],
             "learned": [], "effects": [], "action": None, "unsure": False, "premises": [],
-            "web": [], "web_status": None, "web_notes": [], "web_options": False}
+            "web": [], "web_status": None, "web_notes": [], "web_options": False,
+            "form_answered": None, "form_problem": None, "form_skipped": None, "form_gave_up": None}
 
 
-def after_change(state: dict, lead: list[str], before: dict, user_text: Optional[str] = None) -> tuple[dict, str]:
-    """Recalculate and narrate after a non-chat change (document confirmed, form saved, ...)."""
+def after_change(state: dict, lead: list[str], before: dict, user_text: Any = None) -> tuple[dict, str]:
+    """Recalculate and narrate after a non-chat change (document confirmed, form saved, ...).
+
+    ``user_text`` is the user's side of the turn: a string, or Gradio chat content such as ``{"path": ...}`` for an
+    attached image, or a list of such parts.
+    """
     views, pending = refresh(state)
     notes = _blank_notes()
     notes["effects"] = list(lead) + journey.apply_fact_effects(state)

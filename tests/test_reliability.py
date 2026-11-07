@@ -172,7 +172,8 @@ def test_arabic_document_labels(tmp_path):
     image = tmp_path / "qid_photo.png"
     image.write_bytes(b"\x89PNG not really")
     unreadable = documents.ingest(image)
-    assert unreadable["status"] == "unreadable" and "OCR" in unreadable["problem"] and all(not f["value"] for f in unreadable["fields"])
+    assert unreadable["status"] == "unreadable" and "image could not be opened" in unreadable["problem"]
+    assert unreadable["type"] == "qid_card" and all(not f["value"] for f in unreadable["fields"])   # typed-in fields still offered
 
 
 def test_storage_rejects_bad_keys_and_never_stores_the_raw_key(tmp_path, monkeypatch):

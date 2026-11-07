@@ -172,6 +172,8 @@ DOC_TYPES: dict[str, dict[str, Any]] = {
                           "mention": r"insurance|تامين"},
     "lease_contract": {"label": "Lease contract", "label_ar": "عقد الإيجار", "state": "has_lease_contract",
                        "mention": r"lease|tenancy|rental contract|rent contract|عقد (ال)?ايجار"},
+    "utility_bill": {"label": "Kahramaa bill", "label_ar": "فاتورة كهرماء", "state": None,
+                     "mention": r"kahramaa bill|electricity bill|utility bill|فاتوره (ال)?كهرباء"},
 }
 _DOC_MENTION = {k: re.compile(v["mention"]) for k, v in DOC_TYPES.items()}
 
