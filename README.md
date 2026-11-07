@@ -68,6 +68,23 @@ When the saved records cannot answer, the assistant looks the request up on the 
 `HF_TOKEN` can also go in a gitignored `.env` file next to `app.py`. How messages are routed, how replies are
 generated and what the status badge means: [docs/CONVERSATION.md](docs/CONVERSATION.md). Live check: `python scripts/live_conversation.py`.
 
+### Documents and official forms
+
+Paste or attach a photo, scan or PDF of a QID card, passport, health card, driving licence, vehicle registration,
+insurance, lease or Kahramaa bill (PDF, PNG, JPG, WEBP, text; 15 MB; up to five per message). Text-layer PDFs are
+read with PyMuPDF; photos and scans are read on the server by RapidOCR (Latin text and digits; **Arabic words are
+not reliable locally**, so Tayseer says so and lets you type them in). Every extracted detail carries its page,
+source line and confidence, and nothing reaches your plan until you confirm it on the Documents tab. For the
+MOI *National Address for Individuals* service the real AcroForm template is filled from confirmed values only
+and offered as a PDF with previews on the Form tab; signature and date are left for you, and generating a form
+never submits or completes anything. Document text is never sent to the language model (`QATARONE_DOC_MODEL=1`
+enables an optional, redacted interpretation step). An optional cloud reader, Google Document AI, is used only
+when the operator sets the secrets `DOCAI_PROJECT`, `DOCAI_LOCATION`, `DOCAI_PROCESSOR` and
+`GOOGLE_APPLICATION_CREDENTIALS_JSON` (or a credentials file) **and** the user ticks the consent box for that
+upload; `QATARONE_OCR=auto|rapidocr|docai|tesseract|off` picks the engine. Uploaded temporary files are deleted
+after reading, identifiers are masked in the saved journey and in the chat, and nothing about a document's
+content is logged. Module contract: [docs/DOCUMENT_PIPELINE.md](docs/DOCUMENT_PIPELINE.md).
+
 All settings are listed in [.env.example](.env.example). The status badge shows **Live AI**, **Offline mode**
 (not configured) or **Offline fallback** (configured but failing, with the reason: 401, 403, 429, timeout,
 model unavailable). A failed call is never presented as an AI answer.
@@ -96,8 +113,11 @@ Gradio (app.py)  ── every callback: change state → persist → re-render a
   │    ├─ matching.py    intent catalog (data/curation/intent_catalog.json) + KB search behind a relevance gate
   │    └─ facts.py       natural wording for KB states, offline answer parsing
   ├─ journey.py        session state → journey_engine (strict policy) → task views used by every panel
-  ├─ documents.py      parse / classify / extract / validate / confirm (local only)
-  ├─ forms.py          practice-form schemas (data/forms/practice_forms.json), prefill, export
+  ├─ documents.py      read (ocr.py) / classify / extract (extraction.py) / validate / confirm (local only)
+  ├─ ocr.py            text layer, RapidOCR, optional Tesseract, optional Document AI behind consent
+  ├─ extraction.py     typed fields with page + snippet evidence; optional redacted model step
+  ├─ pdf_forms.py      official AcroForm templates (data/forms/templates), validation, fill, previews
+  ├─ forms.py          official-form and practice-form instances, prefill, chat questions, export
   ├─ workflow_execution.py      automatic internal steps, human checkpoints, mock portal provider, recovery
   ├─ report.py         Markdown progress report
   └─ storage.py        SQLite, journeys addressed by the hash of an unguessable resume code

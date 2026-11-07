@@ -593,8 +593,8 @@ def generate_form(choice, state):
         log.warning("form_generate_failed template=%s reason=%s", instance.get("template_id"), type(exc).__name__)
         generated, issues = None, ["the PDF could not be written on this server. Try again in a moment."]
     if generated:
-        lead = [f"Your official form is ready: {generated['fields']} fields filled from your confirmed details. "
-                "Download it on the Form tab, check every entry, then sign and date it yourself."]
+        lead = [f"Your official form is ready: {generated['fields']} fields filled from your confirmed details."]
+        # where to download it and the sign-and-date reminder come from the task's review checkpoint (workflow_execution)
         lead += [f"_{w}_" for w in generated.get("warnings", [])[:2]]
     else:
         lead = ["I can't generate the official form yet: " + "; ".join(issues[:4]) + "."]

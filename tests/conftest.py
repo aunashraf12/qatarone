@@ -34,5 +34,6 @@ def offline_app(monkeypatch, tmp_path):
 
 
 def pytest_configure(config):
+    config.addinivalue_line("markers", "slow: runs the real local OCR engine on generated images (seconds per case)")
     runtime = tempfile.mkdtemp(prefix="qatarone-test-runtime-")
     os.environ.setdefault("QATARONE_DB", os.path.join(runtime, "journeys.sqlite3"))

@@ -65,6 +65,14 @@ def is_official(instance: Optional[dict]) -> bool:
     return bool(instance and instance.get("template_id"))
 
 
+def _shown(kind: str, value: Any) -> str:
+    """A value as it may appear in chat text: identifiers (QID, phone) keep their last four digits only."""
+    value = "" if value is None else str(value)
+    if kind in ("qid", "phone") and len(value) > 4:
+        return "•" * (len(value) - 4) + value[-4:]
+    return value
+
+
 def _template_of(instance: dict):
     import pdf_forms
     return pdf_forms.TEMPLATES[instance["template_id"]]
@@ -76,7 +84,7 @@ def field_specs(service_id: str) -> list[dict]:
     if template is not None:
         return [{"id": f.id, "label": f.label, "kind": f.kind, "required": f.required or bool(f.required_if),
                  "options": [(k, (f.option_labels or {}).get(k, k.replace("_", " ").capitalize())) for k in (f.options or {})],
-                 "profile": f.profile_key, "question": f.question} for f in template.fields]
+                 "profile": f.profile_key, "question": f.question, "note": f.note} for f in template.fields]
     schema = form_for(service_id)
     if schema is None:
         return []
@@ -120,6 +128,15 @@ def _clean_official(template, field_id: str, raw: str) -> str:
     return clean.get(field_id, raw)
 
 
+def _seen_ok(current: dict, doc_value: str) -> bool:
+    """Has the user already seen (and decided over) this document value? ``seen`` is True after a Form-tab edit,
+    or the value(s) shown in the conflict question the user answered."""
+    seen = current.get("seen")
+    if seen is True:
+        return True
+    return doc_value in (seen if isinstance(seen, list) else [seen])
+
+
 def _prefill_official(state: dict, template, service_id: str) -> dict:
     profile = state.get("profile", {})
     forms = state.setdefault("forms", {})
@@ -131,7 +148,7 @@ def _prefill_official(state: dict, template, service_id: str) -> dict:
         entry = profile.get(f.profile_key) if f.profile_key else None
         doc_value = _clean_official(template, f.id, entry["value"]) if entry and entry.get("confirmed") and entry.get("value") else ""
         if current.get("source") in USER_SOURCES and current.get("value"):
-            if doc_value and doc_value != current["value"] and doc_value != current.get("seen"):
+            if doc_value and doc_value != current["value"] and not _seen_ok(current, doc_value):
                 current.update(status="conflicting", alt={"value": doc_value, "source": entry["source"]})
             elif current.get("status") == "conflicting" and (not doc_value or doc_value == current["value"]):
                 current.update(status="confirmed")
@@ -139,13 +156,21 @@ def _prefill_official(state: dict, template, service_id: str) -> dict:
             continue
         if doc_value:
             status = "extracted" if entry.get("flag") else "confirmed"
-            if current.get("status") == "confirmed" and current.get("value") == doc_value:
-                status = "confirmed"                  # approved on the Form tab: a flag on the document no longer matters
-            instance["values"][f.id] = {"value": doc_value, "source": entry["source"], "status": status}
+            record = {"value": doc_value, "source": entry["source"], "status": status}
+            other = entry.get("alt")                  # another confirmed document says something else (documents.confirm)
+            if other and other.get("value") and other["value"] != doc_value:
+                if current.get("status") == "confirmed" and current.get("value") == doc_value and current.get("seen"):
+                    record["seen"] = current["seen"]  # the user already settled it on the Form tab
+                else:
+                    record.update(status="conflicting", alt={"value": other["value"], "source": other["source"]})
+            elif current.get("status") == "confirmed" and current.get("value") == doc_value:
+                record["status"] = "confirmed"        # approved on the Form tab: a flag on the document no longer matters
+            instance["values"][f.id] = record
         elif not current.get("value"):
             record = {"value": "", "source": "", "status": "missing"}
-            if current.get("skipped"):
-                record["skipped"] = True
+            for keep in ("skipped", "attempts"):
+                if current.get(keep):
+                    record[keep] = current[keep]
             instance["values"][f.id] = record
     forms[service_id] = instance
     return instance
@@ -178,7 +203,8 @@ def problems(instance: dict) -> list[str]:
         for f in template.fields:
             entry = instance["values"].get(f.id) or {}
             if entry.get("status") == "conflicting" and f.id not in issues:
-                out.append(f"{f.label}: you said {entry['value']} but your document says {entry.get('alt', {}).get('value', '?')}")
+                out.append(f"{f.label}: you said {_shown(f.kind, entry['value'])} but your document says "
+                           f"{_shown(f.kind, entry.get('alt', {}).get('value', '?'))}")
         return out
     schema = form_for(instance["service_id"])
     out = []
@@ -228,8 +254,10 @@ def question_for(instance: dict, field_id: str) -> str:
         return ""
     entry = instance["values"].get(field_id) or {}
     if entry.get("status") == "conflicting" and entry.get("alt"):
-        return (f"One thing to settle for the {spec['label'].lower()}: you said {entry['value']}, but your {entry['alt']['source']} "
-                f"shows {entry['alt']['value']}. Which one is right?")
+        mine = (f"you said {_shown(spec['kind'], entry['value'])}" if entry.get("source") in USER_SOURCES
+                else f"your {entry.get('source') or 'document'} shows {_shown(spec['kind'], entry['value'])}")
+        return (f"One thing to settle for the {spec['label'].lower()}: {mine}, but your {entry['alt']['source']} shows "
+                f"{_shown(spec['kind'], entry['alt']['value'])}. Which one is right?")
     question = spec["question"]
     if spec["options"]:
         question += " " + " / ".join(label for _, label in spec["options"])
@@ -283,8 +311,10 @@ def answer_field(instance: dict, field_id: str, text: str) -> Optional[str]:
             return f"{spec['label']}: {issue}"
     current = instance["values"].get(field_id) or {}
     record = {"value": value, "source": "you said", "status": "confirmed"}
-    if current.get("alt"):
-        record["seen"] = current["alt"]["value"]
+    if current.get("alt"):                            # both sides of the conflict were shown: neither may re-raise it
+        record["seen"] = [current["alt"]["value"]] + ([current["value"]] if current.get("value") else [])
+        if len(record["seen"]) == 1:
+            record["seen"] = record["seen"][0]
     instance["values"][field_id] = record
     _forget_generated(instance)
     return None
@@ -303,7 +333,7 @@ def rows(instance: dict) -> list[list[str]]:
         for f in template.fields:
             entry = instance["values"].get(f.id) or {}
             label = f.label + (" *" if f.required else "")
-            out.append([label, entry.get("value", ""), status_text(entry, f.kind, options_for(instance, f.id))])
+            out.append([label, entry.get("value", ""), status_text(entry, f.kind, options_for(instance, f.id), required=f.required, note=f.note)])
         return out
     schema = form_for(instance["service_id"])
     out = []
@@ -315,10 +345,13 @@ def rows(instance: dict) -> list[list[str]]:
     return out
 
 
-def status_text(entry: dict, kind: str = "text", options: Optional[list[tuple[str, str]]] = None) -> str:
+def status_text(entry: dict, kind: str = "text", options: Optional[list[tuple[str, str]]] = None, *,
+                required: bool = True, note: Optional[str] = None) -> str:
     status = entry.get("status") or ("confirmed" if entry.get("value") else "missing")
     if status == "conflicting" and entry.get("alt"):
         return f"Conflicting · you said {entry['value']}, {entry['alt']['source']} says {entry['alt']['value']}"
+    if status == "missing" and not required:
+        return "Optional · " + (note or "leave blank if it doesn't apply")
     if status == "missing":
         return "Missing · choose: " + " / ".join(l for _, l in options) if options else "Missing · type it in"
     return f"{STATUS_LABEL[status]} · {entry.get('source', '')}".rstrip(" ·")
@@ -337,16 +370,16 @@ def apply_edits(instance: dict, table: list[list[Any]]) -> None:
             if new != str(current.get("value", "")):
                 spec = next(s for s in field_specs(instance["service_id"]) if s["id"] == f.id)
                 value = _normalise_answer(spec, new) if new else ""
+                # an edit on the Form tab is the user's explicit decision over whatever the documents say
                 record = {"value": value, "source": "typed by you" if value else "", "status": "confirmed" if value else "missing"}
-                if current.get("alt"):
-                    record["seen"] = current["alt"]["value"]
+                if value:
+                    record["seen"] = True
                 instance["values"][f.id] = record
                 changed = True
             elif new and current.get("status") in ("extracted", "conflicting"):
                 current["status"] = "confirmed"       # the user looked at the table and kept it
-                if current.get("alt"):
-                    current["seen"] = current["alt"]["value"]
-                    current.pop("alt", None)
+                current["seen"] = True
+                current.pop("alt", None)
                 changed = True
         if changed:
             _forget_generated(instance)
@@ -402,7 +435,8 @@ def generate(instance: dict, out_dir: Optional[str] = None) -> tuple[Optional[di
         if f.id in issues and entry.get("value") and entry.get("status") == "extracted":
             out.append(f"{f.label}: read from your {entry.get('source', 'document')} but not approved yet. Save the Form tab to approve it.")
         elif f.id in issues and entry.get("status") == "conflicting":
-            out.append(f"{f.label}: you said {entry['value']} but your document says {entry.get('alt', {}).get('value', '?')}. Settle it first.")
+            out.append(f"{f.label}: you said {_shown(f.kind, entry['value'])} but your document says "
+                       f"{_shown(f.kind, entry.get('alt', {}).get('value', '?'))}. Settle it first.")
         elif f.id in issues:
             out.append(issues[f.id])
     if out:
@@ -437,7 +471,8 @@ def render_html(instance: dict) -> str:
             label = next((l for v, l in options_for(instance, f.id) if v == value), value) if f.kind == "radio" else value
             cell = escape(label) if value else '<span class="missing">needs your input</span>' if f.required else '<span class="optional">optional</span>'
             out.append(f'<tr><th>{escape(f.label)}{" *" if f.required else ""}</th><td>{cell}</td>'
-                       f'<td class="src"><span class="field-status {st}">{escape(status_text(entry, f.kind, options_for(instance, f.id)))}</span></td></tr>')
+                       f'<td class="src"><span class="field-status {st}">'
+                       f'{escape(status_text(entry, f.kind, options_for(instance, f.id), required=f.required, note=f.note))}</span></td></tr>')
         out.append('</table><p class="form-note">Fill-in only: Tayseer prepares the official PDF for you to check, sign and submit yourself. '
                    'Signature and date are left for you. Nothing is sent to the Ministry.</p></div>')
         return "".join(out)

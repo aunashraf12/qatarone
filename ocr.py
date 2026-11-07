@@ -21,6 +21,7 @@ import io
 import json
 import logging
 import os
+import re
 import shutil
 import threading
 import time
@@ -61,7 +62,9 @@ PROBLEM_FAILED = "The document could not be read. Try again with a clearer file.
 
 NOTE_ARABIC = ("Arabic words are unreliable with the local reader; digits were kept. Use the cloud reader "
                "(with consent) or type Arabic details in.")
-NOTE_REMOTE_NEEDS_CONSENT = "The cloud reader was not used because you have not consented to sending this file."
+NOTE_ARABIC_MAYBE = ("If this document is in Arabic, the local OCR engine cannot read Arabic words; digits were kept. "
+                     "Use cloud OCR (with consent) or type the details.")
+NOTE_REMOTE_NEEDS_CONSENT ="The cloud reader was not used because you have not consented to sending this file."
 NOTE_REMOTE_UNAVAILABLE = "The cloud reader is not configured on this server; the local reader was used."
 NOTE_PAGES_TRUNCATED = "Only the first {n} pages were read."
 
@@ -445,6 +448,47 @@ def language_hint(text: str) -> str:
     return "en"
 
 
+_WORD_RE = re.compile(r"[A-Za-z]{3,}")
+_VOWELS = set("aeiouyAEIOUY")
+
+
+def _garbled_word(word: str) -> bool:
+    """A Latin token the OCR model would not produce for real English: no vowel, a long consonant run, or capitals
+    in the middle of a lower-case word (``slpwVl``, ``arwiJl``). All-caps words (``KAHRAMAA``) are fine."""
+    if not any(ch in _VOWELS for ch in word):
+        return True
+    if re.search(r"[^aeiouyAEIOUY]{5,}", word):
+        return True
+    if not word.isupper() and re.search(r"[a-z][A-Z]", word):
+        return True
+    return False
+
+
+def looks_garbled(lines: list[OcrLine]) -> bool:
+    """Weak local OCR output that is mostly non-words: the Latin model's rendering of Arabic script.
+
+    Conservative: needs mean confidence below the retry threshold AND at least half of the 3+ letter tokens to be
+    garbage (or no letters at all), so clean English at any confidence never triggers it."""
+    if not lines or _mean_conf(lines) >= RETRY_MIN_CONF:
+        return False
+    words = _WORD_RE.findall(" ".join(l.text for l in lines))
+    if not words:
+        return True                       # digits and punctuation only: Latin letters simply were not found
+    garbled = sum(1 for w in words if _garbled_word(w))
+    return garbled >= 2 and garbled / len(words) >= 0.5
+
+
+def arabic_note(lines: list[OcrLine], hint: str, provider: Any) -> Optional[str]:
+    """The Arabic limitation note for a local (RapidOCR) result, or None."""
+    if provider is None or getattr(provider, "name", "") != "rapidocr":
+        return None
+    if hint in ("ar", "mixed"):
+        return NOTE_ARABIC
+    if looks_garbled(lines) or (hint == "unknown" and lines and _mean_conf(lines) < RETRY_MIN_CONF):
+        return NOTE_ARABIC_MAYBE
+    return None
+
+
 def merge_lines(fragments: list[OcrLine]) -> list[OcrLine]:
     """Reading order: top-to-bottom, then left-to-right. Boxes whose vertical overlap exceeds 50% of the
     smaller box are the same line and are joined with a single space."""
@@ -621,8 +665,9 @@ def _read_pdf(path: Path, consent_remote: bool, max_pages: int) -> OcrResult:
         if scanned_unread:
             notes.append(no_engine_problem or PROBLEM_NO_ENGINE)
         hint = language_hint(text)
-        if hint in ("ar", "mixed") and used_ocr and provider is not None and provider.name == "rapidocr":
-            notes.append(NOTE_ARABIC)
+        note = arabic_note([l for l in all_lines if l.confidence < 1.0], hint, provider) if used_ocr else None
+        if note:
+            notes.append(note)
         problem = None if all_lines else PROBLEM_NO_TEXT
         confidence = _mean_conf(all_lines)
         log.info("ocr_document kind=pdf method=%s provider=%s pages=%d lines=%d confidence=%.3f",
@@ -664,8 +709,9 @@ def _read_image_file(path: Path, consent_remote: bool) -> OcrResult:
         return OcrResult("", [], 0.0, provider.name, "ocr", 1, PROBLEM_NO_TEXT, "unknown", notes)
     text = "\n".join(l.text for l in lines)
     hint = language_hint(text)
-    if hint in ("ar", "mixed") and provider.name == "rapidocr":
-        notes.append(NOTE_ARABIC)
+    note = arabic_note(lines, hint, provider)
+    if note:
+        notes.append(note)
     return OcrResult(text, lines, _mean_conf(lines), provider.name, "ocr", 1, None, hint, notes)
 
 

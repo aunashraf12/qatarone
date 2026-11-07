@@ -240,8 +240,8 @@ def current(state: dict, views: Optional[list[dict]] = None) -> Optional[dict]:
             instance = state["forms"][view["id"]]
             issues = forms.problems(instance)
             if forms.generated_ready(instance):
-                return point(f"{FORM_READY[:-1]} for “{title}”. Check every detail on the PDF, sign and date it yourself, then tell me "
-                             "when you've looked it over.",
+                return point(f"Download the completed PDF for “{title}” on the Form tab. Check every detail on it, sign and date it "
+                             "yourself, then tell me when you've looked it over.",
                              f"النموذج الرسمي لخدمة «{title}» جاهز للتنزيل من تبويب النموذج. راجع كل التفاصيل ووقّعه بنفسك.",
                              [("approve_form", "I've checked the form")])
             if issues:

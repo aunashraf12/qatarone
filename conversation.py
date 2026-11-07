@@ -144,6 +144,7 @@ def _option_answer(instance: dict, field_id: str, message: str) -> bool:
                for value, label in forms.options_for(instance, field_id) if text)
 
 
+MAX_FORM_ATTEMPTS = 3          # invalid answers for one official-form field before it is left for the Form tab
 _SKIP = re.compile(r"^(skip( it| this| that)?|leave it( blank| empty)?|later|not now|i('| a)?m not sure|i don'?t know|تخطي|لا اعرف|لاحقا)\b")
 
 
@@ -474,7 +475,8 @@ def turn_text(content: Any) -> str:
 
 
 def _recent(state: dict, limit: int = 6) -> list[dict]:
-    return [{"role": t["role"], "content": turn_text(t["content"])[:400]} for t in state.get("history", [])[-limit:]]
+    # Only the model reads this: identifiers in assistant turns, attachment names and upload notes are masked too.
+    return [{"role": t["role"], "content": redact_sensitive(turn_text(t["content"]))[:400]} for t in state.get("history", [])[-limit:]]
 
 
 def write_reply(state: dict, message: str, draft: str, names: Optional[list[str]] = None) -> tuple[str, str]:
@@ -796,7 +798,13 @@ def update_context(state: dict, u: dict) -> dict:
         if u.get("form_answer"):
             problem = forms.answer_field(instance, field_id, u["form_answer"])
             if problem:
-                notes["form_problem"] = (spec["label"], problem)
+                entry = instance["values"].setdefault(field_id, {"value": "", "source": "", "status": "missing"})
+                entry["attempts"] = entry.get("attempts", 0) + 1
+                if entry["attempts"] >= MAX_FORM_ATTEMPTS:     # never ask the same detail forever: leave it for the Form tab
+                    forms.skip_field(instance, field_id)
+                    notes["form_gave_up"] = (spec["label"], problem)
+                else:
+                    notes["form_problem"] = (spec["label"], problem)
             else:
                 value = instance["values"][field_id]["value"]
                 shown = next((l for v, l in spec.get("options", []) if v == value), value)
@@ -1063,6 +1071,10 @@ def compose_reply(state: dict, u: dict, notes: dict, views: list[dict], message:
         parts.append(f"That doesn't look right for the {_lc(label)}: {_lc(problem)}. Could you give it again?")
     if notes.get("form_skipped"):
         parts.append(f"No problem, I'll leave the {_lc(notes['form_skipped'])} blank for now. You can add it on the Form tab later.")
+    if notes.get("form_gave_up"):
+        label, problem = notes["form_gave_up"]
+        parts.append(f"I still can't use that as the {_lc(label)} ({_lc(problem)}), so I'll leave it blank for now. "
+                     "You can type it on the Form tab before generating the PDF.")
     parts.extend(notes["effects"])
     if notes["action"]:
         parts.append(notes["action"])
@@ -1204,7 +1216,7 @@ def _blank_notes() -> dict:
     return {"added": [], "already": [], "switched": [], "removed": [], "unsupported": [], "listing_only": [], "corrected": [],
             "learned": [], "effects": [], "action": None, "unsure": False, "premises": [],
             "web": [], "web_status": None, "web_notes": [], "web_options": False,
-            "form_answered": None, "form_problem": None, "form_skipped": None}
+            "form_answered": None, "form_problem": None, "form_skipped": None, "form_gave_up": None}
 
 
 def after_change(state: dict, lead: list[str], before: dict, user_text: Any = None) -> tuple[dict, str]:

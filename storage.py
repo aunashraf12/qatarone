@@ -42,12 +42,12 @@ def for_storage(state: dict) -> dict:
     out["documents"] = deepcopy(state.get("documents", []))
     for doc in out["documents"]:
         doc.pop("bytes", None)
-        if doc.get("status") != "confirmed":
-            continue
         for f in doc.get("fields", []):
-            if f.get("kind") in MASKED_KINDS and f.get("value"):
-                f["value"] = _mask(f["value"])
-                f["snippet"] = ""
+            if f.get("kind") not in MASKED_KINDS or not f.get("value"):
+                continue
+            f["snippet"] = ""                 # the source line repeats the identifier; it is not shown after ingestion
+            if doc.get("status") == "confirmed":
+                f["value"] = _mask(f["value"])  # unconfirmed values stay readable so the review table can be finished
     out["forms"] = deepcopy(state.get("forms", {}))
     for instance in out["forms"].values():
         generated = instance.get("generated")

@@ -30,6 +30,9 @@ SUPPORTED_SUFFIXES = TEXT_SUFFIXES | IMAGE_SUFFIXES | {".pdf"}
 #: canonical extraction field -> document-type specific field (``None`` = the schema's expiry field)
 CANONICAL_TO_FIELD = {"expiry_date": None, "licence_number": "license_number", "policy_number": "insurance_policy_number"}
 MASKED_KINDS = ("qid", "phone")
+#: who-you-are fields come only from identity documents; a bill or lease in another name never overwrites them
+IDENTITY_FIELDS = {"full_name", "qid_number", "qid_expiry", "date_of_birth", "nationality"}
+IDENTITY_DOCS = {"qid_card", "passport", "driving_license", "health_card"}
 NOT_FOUND = "Not found in the document. Type it in if you know it."
 LOW_CONFIDENCE = "Read with low confidence; please check it."
 
@@ -250,6 +253,27 @@ def _merge_extraction(doc: dict, result: Any, schema: dict, filename: str, wante
             by_field[target] = record
 
 
+def _compact(text: str) -> str:
+    return re.sub(r"\s+", "", text or "").lower()
+
+
+def _apply_line_confidence(doc: dict, result: Any) -> None:
+    """OCR documents: a field is as reliable as the line it was read from, not a fixed per-kind number.
+
+    Free-text kinds (nationality, unit number, ...) take the OCR line confidence; validated kinds (digits, dates,
+    QID) keep their format score but never exceed the line's confidence."""
+    lines = [(_compact(l.text), float(l.confidence)) for l in getattr(result, "lines", []) or [] if l.text]
+    for f in doc["fields"]:
+        key = _compact(f.get("snippet") or "")
+        if not f["value"] or not key:
+            continue
+        match = next((c for t, c in lines if key in t or t in key), None)
+        if match is None:
+            continue
+        line_conf = round(match, 2)
+        f["confidence"] = line_conf if f.get("kind") in ("text", "name") else min(f["confidence"], line_conf)
+
+
 def _use_model() -> bool:
     """Document text goes to the language model only when the operator switches it on explicitly."""
     return os.getenv("QATARONE_DOC_MODEL", "0") == "1"
@@ -303,6 +327,7 @@ def ingest(path: str | Path, today: Optional[date] = None, original_name: Option
         _merge_extraction(doc, extracted, SCHEMAS[doc_type], name, wanted, today)
         doc["notes"] = list(dict.fromkeys(doc["notes"] + [n for n in extracted.notes if "need a check" not in n]))
     if result.method != "text_layer":
+        _apply_line_confidence(doc, result)
         for f in doc["fields"]:
             if f["value"] and not f["flag"] and f["confidence"] < 0.9:
                 f["flag"] = LOW_CONFIDENCE
@@ -339,10 +364,19 @@ def confirm(state: dict, doc: dict, today: Optional[date] = None) -> list[str]:
     today = today or date.today()
     notes: list[str] = []
     profile = state.setdefault("profile", {})
+    identity_doc = doc.get("type") in IDENTITY_DOCS
     for f in doc.get("fields", []):
         if not f["value"] or (f["flag"] and "Could not read" in f["flag"]):
             continue
-        profile[f["field"]] = {"value": f["value"], "source": f"{doc['type_label']} ({doc['filename']})", "doc_id": doc["id"],
+        source = f"{doc['type_label']} ({doc['filename']})"
+        current = profile.get(f["field"])
+        if f["field"] in IDENTITY_FIELDS and not identity_doc and current and current.get("confirmed") and current.get("value"):
+            # e.g. a Kahramaa bill in another name: keep the identity document's value, remember the other one as a
+            # conflict for the form to raise once (unless it simply agrees)
+            if current["value"] != f["value"]:
+                current["alt"] = {"value": f["value"], "source": source}
+            continue
+        profile[f["field"]] = {"value": f["value"], "source": source, "doc_id": doc["id"],
                                "confirmed": True, "flag": f["flag"] or None}
     doc["status"] = "confirmed"
     schema = SCHEMAS.get(doc.get("type") or "", {})

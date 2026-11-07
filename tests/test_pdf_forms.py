@@ -233,6 +233,18 @@ def test_validate_normalises_phone_and_labels(template):
     assert validate(template, COMPLETE) == {}
 
 
+def test_date_signed_is_left_blank_unless_given(template, tmp_path):
+    """The applicant dates the form when signing: no default date is written."""
+    assert template.field_by_id("date_signed").default is None
+    assert template.field_by_id("date_signed").note == "Leave blank to date it when you sign"
+    values = {k: v for k, v in COMPLETE.items() if k != "date_signed"}
+    assert validate(template, values) == {}
+    filled = fill(TEMPLATE_ID, values, out_dir=tmp_path)
+    rb = read_back(filled.pdf_path)
+    assert (rb["39"], rb["40"], rb["41"]) == ("", "", "")
+    assert "date_signed" not in filled.values_used and "date_signed" not in values_from_pdf(template, filled.pdf_path)
+
+
 def test_missing_fields_in_form_order(template):
     missing = template.missing_fields({"full_name": "X", "work_status": "working"})
     assert [f.id for f in missing][:3] == ["request_type", "category", "qid_number"]

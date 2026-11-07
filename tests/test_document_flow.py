@@ -118,7 +118,7 @@ def test_national_address_end_to_end(offline_app, fake_ocr, tmp_path):
     assert zone["status"] == "conflicting" and zone["value"] == "69" and zone["alt"]["value"] == "70"
     assert state["pending"]["field_id"] == "zone" and "you said 69" in reply(state) and "70" in reply(state)
     state = say(app, state, "70")
-    assert state["forms"][NA]["values"]["zone"] == {"value": "70", "source": "you said", "status": "confirmed", "seen": "70"}
+    assert state["forms"][NA]["values"]["zone"] == {"value": "70", "source": "you said", "status": "confirmed", "seen": ["70", "69"]}
     assert state["pending"]["field_id"] == "work_status"
     state = say(app, state, "Student")
     assert state["pending"]["kind"] == "checkpoint" and "Generate official PDF" in reply(state)
@@ -127,7 +127,8 @@ def test_national_address_end_to_end(offline_app, fake_ocr, tmp_path):
     by_label = {r[0]: r for r in rows}
     assert by_label["Zone *"][1] == "70" and by_label["Zone *"][2].startswith("Confirmed")
     assert by_label["Electricity number"][2].startswith("Confirmed · Kahramaa bill")
-    assert by_label["Email"][2].startswith("Missing")
+    assert by_label["Email"][2].startswith("Optional")
+    assert by_label["Date"][2] == "Optional · Leave blank to date it when you sign"   # the applicant dates it when signing
     out = app.generate_form(NA, state)
     state = out[0]
     generated = state["forms"][NA]["generated"]
@@ -144,7 +145,10 @@ def test_national_address_end_to_end(offline_app, fake_ocr, tmp_path):
     assert back["request_type"] == "change" and back["category"] == "resident" and back["work_status"] == "student"
     raw = pdf_forms.read_back(generated["pdf"])
     assert "Maria Santos Demo" in raw.values() and "signature" not in {k.lower() for k, v in raw.items() if v}
-    assert "Official form ready" in reply(state) or "official form is ready" in reply(state)
+    assert "date_signed" not in back and (raw["39"], raw["40"], raw["41"]) == ("", "", "")   # dated by the applicant when signing
+    text = reply(state)
+    assert "official form is ready" in text and "sign and date it yourself" in text
+    assert text.lower().count("ready") == 1 and text.count("Form tab") == 1                   # said once, not twice
     # generating never completes the task
     assert app.journey.task_views(state)[0]["status"] != "done" and state["execution"][NA]["status"] != "done"
     assert any(s["id"] == "review" and s["evidence"].startswith("Official form ready") for s in state["execution"][NA]["steps"])
@@ -238,6 +242,37 @@ def test_confirmed_fields_are_never_re_asked(offline_app, fake_ocr):
     state2 = say(app, None, "update my national address")
     state2 = say(app, state2, "skip")
     assert state2["forms"][NA]["values"]["request_type"].get("skipped") and state2["pending"]["field_id"] == "category"
+
+
+def test_invalid_answers_are_not_asked_forever(offline_app):
+    app = offline_app
+    state = say(app, None, "update my national address")
+    state = say(app, state, "new")
+    state = say(app, state, "citizen")
+    state = say(app, state, "Maria Santos Demo")
+    assert state["pending"]["field_id"] == "qid_number"
+    for attempt in range(app.conversation.MAX_FORM_ATTEMPTS - 1):
+        state = say(app, state, "1234")                                   # not an 11-digit QID
+        assert state["pending"]["field_id"] == "qid_number" and "Could you give it again" in reply(state)
+        assert "1234" not in reply(state)                                 # the rejected value is never echoed
+    state = say(app, state, "1234")
+    assert state["forms"][NA]["values"]["qid_number"].get("skipped") and state["pending"]["field_id"] != "qid_number"
+    assert "leave it blank" in reply(state) and "Form tab" in reply(state)
+    assert "Could you give it again" not in reply(state)
+
+
+def test_conflicting_identifiers_are_masked_in_chat_text(offline_app):
+    forms = offline_app.forms
+    instance = {"template_id": "moi.national_address_individuals", "service_id": NA, "status": "draft", "generated": None,
+                "values": {"qid_number": {"value": "29860812345", "source": "you said", "status": "conflicting",
+                                          "alt": {"value": "28412345678", "source": "QID card (qid.txt)"}}}}
+    question = forms.question_for(instance, "qid_number")
+    issues = " ".join(forms.problems(instance))
+    for text in (question, issues):
+        assert "•••••••2345" in text and "•••••••5678" in text
+        assert "29860812345" not in text and "28412345678" not in text
+    rows = forms.rows(instance)                       # the editable Form tab keeps full values: the user corrects them there
+    assert next(r for r in rows if r[0].startswith("QID"))[1] == "29860812345"
 
 
 def test_practice_forms_unchanged_for_other_services(offline_app):

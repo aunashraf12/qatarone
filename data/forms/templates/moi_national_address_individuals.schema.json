@@ -267,12 +267,12 @@
       "label": "Date",
       "kind": "date",
       "required": false,
-      "default": "today",
+      "note": "Leave blank to date it when you sign",
       "widgets": ["39", "40", "41"],
       "date_parts": ["day", "month", "year"],
       "maxlen": null,
       "profile_key": null,
-      "question": "Which date should appear on the form? Normally it is today's date."
+      "question": "Which date should appear next to your signature? Leave it blank to date the form when you sign it."
     }
   ]
 }

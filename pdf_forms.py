@@ -59,6 +59,7 @@ class FormField:
     date_parts: list[str] | None = None         # per-widget parts for kind=date
     international: bool = False                 # phone: allow country code, 6-15 digits
     option_labels: dict[str, str] | None = None
+    note: str | None = None                     # optional field: shown on the Form tab while it is empty
 
     def is_required(self, values: dict[str, str]) -> bool:
         if self.required:
@@ -125,6 +126,7 @@ def _load_template(schema_path: Path) -> FormTemplate:
             date_parts=raw.get("date_parts"),
             international=bool(raw.get("international", False)),
             option_labels=raw.get("option_labels"),
+            note=raw.get("note"),
         ))
     return FormTemplate(
         id=data["id"],
