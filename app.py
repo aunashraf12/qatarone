@@ -31,6 +31,7 @@ import llm
 import ocr
 import report
 import storage
+import voice_ui                                                   # voice dictation (microphone beside the composer)
 
 logging.basicConfig(level=os.getenv("QATARONE_LOG_LEVEL", "INFO"), format="%(asctime)s %(name)s %(levelname)s %(message)s")
 log = logging.getLogger("qatarone.app")
@@ -691,6 +692,7 @@ with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60,
                                            placeholder="Tell me what you need, answer the question above, or paste a photo of a document…",
                                            sources=["upload"], file_types=COMPOSER_TYPES, file_count="multiple", submit_btn=False,
                                            max_plain_text_length=20000)
+            mic, mic_status = voice_ui.make_components()          # voice dictation: fills the composer's text, never sends
             with gr.Row(elem_id="conversation-actions"):
                 clear = gr.Button("Start a new journey", variant="secondary", size="sm", elem_id="reset-button")
                 send = gr.Button("Send  →", variant="primary", elem_id="send-button")
@@ -757,10 +759,11 @@ with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60,
     consent.input(set_consent, inputs=[consent, state], outputs=[state])
     report_button.click(download_report, inputs=[state], outputs=[report_file])
     resume_button.click(resume, inputs=[resume_input, state], outputs=OUTPUTS)
+    voice_ui.wire(mic, mic_status, message)                        # voice dictation: mic.stop_recording -> message
 
 if os.getenv("QATARONE_SKIP_HEALTH") != "1":
     threading.Thread(target=_startup_health, daemon=True).start()
 
 if __name__ == "__main__":
-    demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[], js=LAUNCH_JS, max_file_size=documents.MAX_BYTES,
+    demo.launch(css=CUSTOM_CSS + voice_ui.CSS, theme=THEME, footer_links=[], js=LAUNCH_JS, max_file_size=documents.MAX_BYTES,   # voice dictation: + voice_ui.CSS
                 head="<style>.gradio-container > .main { padding: 0 !important; }</style>")

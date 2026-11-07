@@ -10,3 +10,4 @@ onnxruntime==1.31.1
 # Optional cloud OCR (DocumentAIProvider). Uncomment, then set DOCAI_PROJECT, DOCAI_LOCATION, DOCAI_PROCESSOR
 # and GOOGLE_APPLICATION_CREDENTIALS (file) or GOOGLE_APPLICATION_CREDENTIALS_JSON (inline). Used only with user consent.
 # google-cloud-documentai>=2.30,<4
+numpy>=1.26,<3        # voice.py: WAV downmix/resample/silence check (gradio already pulls numpy in; pinned explicitly)
