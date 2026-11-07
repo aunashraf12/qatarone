@@ -1,7 +1,7 @@
 """Schema-driven form assistance (mock preparation sheets, never official forms).
 
 No verified official form-field definitions exist in the knowledge base, so every schema
-here is a *QatarOne preparation sheet*: its fields are the service's published document
+here is a *Tayseer preparation sheet*: its fields are the service's published document
 requirements plus the KB's readiness fields. Each schema says ``official=False`` and every
 export carries a "not an official government form" banner.
 
@@ -19,7 +19,7 @@ from typing import Any, Optional
 from .extract import DOC_TYPES, FIELD_LABELS, HIDDEN, SELF_REPORTED
 from .readiness import ReadinessItem
 
-DISCLAIMER = ("QatarOne preparation sheet — MOCK, NOT AN OFFICIAL GOVERNMENT FORM. It summarises what you "
+DISCLAIMER = ("Tayseer preparation sheet — MOCK, NOT AN OFFICIAL GOVERNMENT FORM. It summarises what you "
               "have confirmed so far. Submit applications only through the official service channel.")
 
 
@@ -150,7 +150,7 @@ def export_html(preview: FormPreview, reviewed: bool) -> str:
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     link = (f'<p>Official service: <a href="{escape(preview.service_url, quote=True)}">{escape(preview.service_url)}</a></p>'
             if preview.service_url and preview.service_url.startswith("https://") else "")
-    return ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>QatarOne preparation sheet (mock)</title>"
+    return ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Tayseer preparation sheet (mock)</title>"
             "<style>body{font-family:Segoe UI,Arial,sans-serif;max-width:760px;margin:32px auto;color:#30282b}"
             ".form-banner{background:#861b3e;color:#fff;padding:12px 16px;border-radius:6px;font-weight:600}"
             "table{border-collapse:collapse;width:100%}th,td{border:1px solid #e7dfd8;padding:8px;text-align:left;font-size:14px}"

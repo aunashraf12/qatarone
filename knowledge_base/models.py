@@ -1,4 +1,4 @@
-"""Strict data models for the QatarOne government-services knowledge base.
+"""Strict data models for the Tayseer government-services knowledge base.
 
 Design rules (enforced by validators and `scripts/validate_dataset.py`):
 

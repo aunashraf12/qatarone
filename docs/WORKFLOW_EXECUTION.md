@@ -98,7 +98,7 @@ Tests use a temporary database (`tests/conftest.py`).
 2. Open **My Journey**, choose *Simulation* or *Manual*, and click **Run next step**. The journey is
    saved automatically.
 3. Handle the pending action (open the official link if needed), then click
-   **I've done this outside QatarOne**.
+   **I've done this outside Tayseer**.
 4. Refresh the page: the journey, step states and pending actions are restored.
 5. **Download PDF summary** or **Download CSV**.
 

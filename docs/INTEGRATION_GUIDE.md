@@ -1,6 +1,6 @@
 # Integration Guide
 
-How other QatarOne components (LLM orchestrator, workflow engine, frontend, document-readiness module)
+How other Tayseer components (LLM orchestrator, workflow engine, frontend, document-readiness module)
 consume the knowledge base. Everything runs locally and offline; no paid API is needed.
 
 ## 1. Install and load
@@ -44,7 +44,7 @@ Field semantics you must respect:
 | `metrash: not_stated` | no such sentence | do **not** claim Metrash availability |
 | `verification_status` | `reviewed` > `source_extracted` > `catalog_only` > `stale` | lower = more caveats |
 
-QatarOne has **no authorised Metrash/MOI integration**. Present application URLs as links for the user;
+Tayseer has **no authorised Metrash/MOI integration**. Present application URLs as links for the user;
 never claim the app can submit transactions.
 
 ## 3. Search

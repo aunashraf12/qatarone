@@ -1,4 +1,4 @@
-# QatarOne 2-minute demonstration outline
+# Tayseer 2-minute demonstration outline
 
 Use the real app and the synthetic files in `data/samples/`. Do not narrate anything the screen does not show.
 

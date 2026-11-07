@@ -1,4 +1,4 @@
-"""QatarOne's Gradio interface: one assistant that plans, reads documents, prefills forms and tracks progress.
+"""Tayseer's Gradio interface: one assistant that plans, reads documents, prefills forms and tracks progress.
 
 Every callback follows the same shape: change the session state through the backend modules, persist it,
 and re-render ALL panels from that state (``render``). The plan, the next-step buttons, the form and the
@@ -48,8 +48,8 @@ THEME = gr.themes.Base(primary_hue="rose", neutral_hue="stone", font=["Segoe UI"
 )
 HEADER = """
 <header class="site-header">
-  <a class="brand" href="#" aria-label="QatarOne home"><span class="brand-mark" aria-hidden="true">Q</span>
-    <span>Qatar<span class="brand-one">One</span><small>YOUR EVERYDAY GUIDE</small></span></a>
+  <a class="brand" href="#" aria-label="Tayseer home"><span class="brand-mark" aria-hidden="true">T</span>
+    <span>Tayseer<small>تيسير · YOUR EVERYDAY GUIDE</small></span></a>
   <div class="header-note"><span class="tiny-diamond" aria-hidden="true"></span> Made for life in Qatar</div>
   <span class="prototype-tag">INDEPENDENT PROTOTYPE</span>
 </header>
@@ -230,7 +230,7 @@ def render_plan(state, views):
                        f'<h3>{escape(goal["label"])}</h3><p class="why">No current official page describes this procedure, so there are no verified steps to show.</p></article>')
     for index, view in enumerate(views, 1):
         out.append(_task_card(index, view, state, current_id))
-    out.append('<p class="plan-footnote">A guide, not a submission. QatarOne never logs in to Metrash, sends applications or takes payments.</p>')
+    out.append('<p class="plan-footnote">A guide, not a submission. Tayseer never logs in to Metrash, sends applications or takes payments.</p>')
     return "".join(out)
 
 
@@ -261,7 +261,7 @@ def render_progress(state, views):
     events = "".join(f'<li><time>{escape(e["at"][11:16])}</time><span class="chip {"done" if e["kind"] in ("user_reported", "auto", "user_approved") else "ask"}">'
                      f'{escape(e["kind"].replace("_", " "))}</span>{escape(e["text"])}</li>' for e in reversed(state.get("events", [])[-12:]))
     return ('<div class="progress-tiles">' + "".join(f"<div><b>{n}</b><span>{escape(t)}</span></div>" for t, n in tiles) + "</div>"
-            '<p class="hint">“Confirmed by an agency” stays at 0: QatarOne has no connection to government systems, so it only records what you report.</p>'
+            '<p class="hint">“Confirmed by an agency” stays at 0: Tayseer has no connection to government systems, so it only records what you report.</p>'
             + (f'<h4 class="log-title">Recent activity</h4><ul class="event-log">{events}</ul>' if events else ""))
 
 
@@ -504,7 +504,7 @@ ENTER_TO_SEND = """() => {
 }"""
 
 # --------------------------------------------------------------------------- layout
-with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60, 3600), analytics_enabled=False) as demo:
+with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60, 3600), analytics_enabled=False) as demo:
     gr.HTML(HEADER, elem_id="site-header")
     gr.HTML(HERO, elem_id="hero")
     gr.HTML('<div class="section-intro"><div><span class="eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</span><h2>Pick a starting point, or just type below.</h2></div><span>You can ask for several things in one message.</span></div>')
@@ -559,7 +559,7 @@ with gr.Blocks(title="QatarOne | Your everyday guide to Qatar", delete_cache=(60
                     with gr.Row():
                         resume_input = gr.Textbox(label="Have a resume code?", placeholder="Paste it here", scale=3)
                         resume_button = gr.Button("Resume", size="sm", scale=1)
-    gr.HTML('<footer class="site-footer"><div><strong>QatarOne</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login, no transaction submission, no payments.</p><span class="footer-arabic" lang="ar" dir="rtl">خطوتك القادمة، أوضح</span></footer>')
+    gr.HTML('<footer class="site-footer"><div><strong>Tayseer</strong><span>Local context. Clear next steps.</span></div><p>An independent hackathon prototype. Not affiliated with MOI, Kahramaa, PHCC or Hukoomi.<br>Guidance only · No government login, no transaction submission, no payments.</p><span class="footer-arabic" lang="ar" dir="rtl">تيسير · خطوتك القادمة، أوضح</span></footer>')
 
     OUTPUTS = [state, browser, chatbot, mode, plan, *quick, message, docs_html, review_box, review_title, review_table,
                form_choice, form_table, form_html, progress_html, resume_code, upload]

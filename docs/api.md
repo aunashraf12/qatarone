@@ -1,4 +1,4 @@
-# QatarOne Journey API (v1) — Frontend Integration Guide
+# Tayseer Journey API (v1) — Frontend Integration Guide
 
 A stateless FastAPI layer over `journey_engine`. The React app sends goals, facts and
 completed tasks; the backend rebuilds the journey from **trusted** service records and

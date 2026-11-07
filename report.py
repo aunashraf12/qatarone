@@ -28,15 +28,15 @@ COMPLETION_WORDS = {
 def build_markdown(state: dict) -> str:
     views = journey.task_views(state) if state.get("goals") else []
     p = execution.progress(state, views)
-    lines = ["# QatarOne progress report", "",
+    lines = ["# Tayseer progress report", "",
              f"Generated {journey.now()} · Journey started {state.get('created_at', 'unknown')}", "",
-             "> QatarOne is an independent guide. It does not log in to Metrash or any agency system, submit transactions or take payments. "
+             "> Tayseer is an independent guide. It does not log in to Metrash or any agency system, submit transactions or take payments. "
              "Requirements below are copied from the linked official pages; check them there before you apply.", "",
              "## Summary", "",
              f"- Steps in plan: **{p['total']}**",
              f"- Completed, reported by you: **{p['user_reported']}**",
              f"- Already done, as you told me: **{p['already_done']}**",
-             f"- Confirmed by an agency: **{p['externally_verified']}** (QatarOne has no agency connection, so this stays 0)",
+             f"- Confirmed by an agency: **{p['externally_verified']}** (Tayseer has no agency connection, so this stays 0)",
              f"- Practice run only (simulated, not submitted): **{p['simulated']}**",
              f"- Still pending: **{p['pending']}**", ""]
     goals = [g for g in state.get("goals", []) if g.get("status") == "resolved"]
@@ -115,6 +115,6 @@ def build_markdown(state: dict) -> str:
 def write_report(state: dict, directory: Optional[str] = None) -> str:
     directory = Path(directory or tempfile.mkdtemp(prefix="qatarone_report_"))
     directory.mkdir(parents=True, exist_ok=True)
-    path = directory / "qatarone_progress_report.md"
+    path = directory / "tayseer_progress_report.md"
     path.write_text(build_markdown(state), encoding="utf-8")
     return str(path)

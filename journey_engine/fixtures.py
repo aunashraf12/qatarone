@@ -172,7 +172,7 @@ DEPENDENCIES = [
                 "Illustrative: changing center requires an existing health card."),
 ]
 
-SOURCES = [SourceReference(id=SYN_SRC, title="Synthetic illustrative rule set", publisher="QatarOne development team",
+SOURCES = [SourceReference(id=SYN_SRC, title="Synthetic illustrative rule set", publisher="Tayseer development team",
                            verification_status=SYN, note=SYN_NOTE)]
 
 

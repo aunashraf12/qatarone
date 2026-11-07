@@ -1,6 +1,6 @@
 # Dataset Architecture
 
-QatarOne-KB is a local-first, evidence-first knowledge base of Qatar government services. It is designed
+Tayseer-KB is a local-first, evidence-first knowledge base of Qatar government services. It is designed
 so an LLM never has to (and is never allowed to) invent a requirement: every structured fact points to a
 passage of an official source, and every gap is an explicit `unknown`.
 

@@ -107,7 +107,7 @@ class Orchestrator:
                                          ExecState.RUNNING.value, acknowledged=acknowledged):
             return Outcome("This step is no longer waiting for you.")
         self.repo.record(journey_id, actor, f"acknowledge:{checkpoint['kind']}",
-                         "User confirmed the action outside QatarOne" if checkpoint["kind"] != "document_confirmation"
+                         "User confirmed the action outside Tayseer" if checkpoint["kind"] != "document_confirmation"
                          else "User chose to continue", step["step_id"], ExecState.AWAITING_USER.value,
                          ExecState.RUNNING.value, idempotency_key=request_id)
         return self._advance(journey_id, step["step_id"], documents_ready)

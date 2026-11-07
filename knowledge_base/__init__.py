@@ -1,4 +1,4 @@
-"""QatarOne government-services knowledge base.
+"""Tayseer government-services knowledge base.
 
 Module-level convenience functions use a lazily loaded default ``KnowledgeBase``::
 

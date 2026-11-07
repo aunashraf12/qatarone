@@ -3,7 +3,7 @@
 ``ActionProvider`` is the integration point for authorised government APIs: a real
 provider would call the agency's API in ``execute`` and confirm the outcome in
 ``verify`` (returning ``externally_verified`` evidence). None exists today, and
-QatarOne does not automate Metrash or any portal.
+Tayseer does not automate Metrash or any portal.
 
 * ``MockActionProvider`` — clearly labelled simulation for demos. It pauses at
   simulated sign-in and payment checkpoints and never contacts anything.
@@ -19,7 +19,7 @@ from typing import Optional, Protocol, runtime_checkable
 
 from .models import CheckpointKind, Evidence
 
-NEVER_SHARE = "Never type passwords, OTPs or card details into QatarOne."
+NEVER_SHARE = "Never type passwords, OTPs or card details into Tayseer."
 
 
 @dataclass
@@ -96,7 +96,7 @@ class MockActionProvider:
         if CheckpointKind.PAYMENT.value not in ctx.acknowledged:
             return ProviderResult("awaiting_user", "Simulated payment step.", Checkpoint(
                 CheckpointKind.PAYMENT,
-                "[Simulation] If the service has a fee, it is paid only on the official channel. QatarOne does not "
+                "[Simulation] If the service has a fee, it is paid only on the official channel. Tayseer does not "
                 f"know the fee unless the source publishes it. {NEVER_SHARE} Acknowledge to continue.", url))
         return ProviderResult("succeeded", "Simulation finished. Nothing was submitted to any agency.",
                               evidence=Evidence.MOCK)
@@ -106,7 +106,7 @@ class MockActionProvider:
 
 
 class ManualActionProvider:
-    """The user completes the step on the official channel and tells QatarOne."""
+    """The user completes the step on the official channel and tells Tayseer."""
 
     name = "manual"
     label = "Manual (you complete it on the official portal)"
@@ -127,7 +127,7 @@ class ManualActionProvider:
             f"{NEVER_SHARE} Come back and confirm when you have finished.", _safe_url(ctx.service_url)))
 
     def verify(self, ctx: StepContext) -> ProviderResult:
-        # QatarOne cannot see agency systems; the user's confirmation is recorded as self-reported.
+        # Tayseer cannot see agency systems; the user's confirmation is recorded as self-reported.
         return ProviderResult("succeeded", "Recorded as completed by you (self-reported, not verified).",
                               evidence=Evidence.USER_REPORTED)
 

@@ -1,4 +1,4 @@
-# QatarOne Journey Engine
+# Tayseer Journey Engine
 
 A deterministic, evidence-aware, multi-intent dependency graph engine. It combines
 several user goals ("I arrived for work, rented a flat, want to bring my wife and
