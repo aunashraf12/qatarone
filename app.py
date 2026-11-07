@@ -28,6 +28,7 @@ import journey
 import llm
 import report
 import storage
+import voice_ui                                                   # voice dictation (microphone beside the composer)
 
 logging.basicConfig(level=os.getenv("QATARONE_LOG_LEVEL", "INFO"), format="%(asctime)s %(name)s %(levelname)s %(message)s")
 log = logging.getLogger("qatarone.app")
@@ -523,6 +524,7 @@ with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60,
                          for i in range(N_BUTTONS)]
             message = gr.Textbox(label="Your message", show_label=False, placeholder="Tell me what you need, or answer the question above…",
                                  lines=2, max_lines=5, elem_id="message-input")
+            mic, mic_status = voice_ui.make_components()          # voice dictation: fills the textbox, never sends
             with gr.Row(elem_id="conversation-actions"):
                 clear = gr.Button("Start a new journey", variant="secondary", size="sm", elem_id="reset-button")
                 send = gr.Button("Send  →", variant="primary", elem_id="send-button")
@@ -579,10 +581,11 @@ with gr.Blocks(title="Tayseer | Your everyday guide to Qatar", delete_cache=(60,
     export.click(export_form, inputs=[form_choice, state], outputs=[form_files])
     report_button.click(download_report, inputs=[state], outputs=[report_file])
     resume_button.click(resume, inputs=[resume_input, state], outputs=OUTPUTS)
+    voice_ui.wire(mic, mic_status, message)                        # voice dictation: mic.stop_recording -> message
 
 if os.getenv("QATARONE_SKIP_HEALTH") != "1":
     threading.Thread(target=_startup_health, daemon=True).start()
 
 if __name__ == "__main__":
-    demo.launch(css=CUSTOM_CSS, theme=THEME, footer_links=[], js=ENTER_TO_SEND, max_file_size=documents.MAX_BYTES,
+    demo.launch(css=CUSTOM_CSS + voice_ui.CSS, theme=THEME, footer_links=[], js=ENTER_TO_SEND, max_file_size=documents.MAX_BYTES,   # voice dictation: + voice_ui.CSS
                 head="<style>.gradio-container > .main { padding: 0 !important; }</style>")

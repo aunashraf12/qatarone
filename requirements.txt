@@ -3,3 +3,4 @@ huggingface_hub>=1.0,<2
 pytest>=8,<10
 pypdf>=6.21.4,<7
 pydantic>=2.0,<3
+numpy>=1.26,<3        # voice.py: WAV downmix/resample/silence check (gradio already pulls numpy in; pinned explicitly)
